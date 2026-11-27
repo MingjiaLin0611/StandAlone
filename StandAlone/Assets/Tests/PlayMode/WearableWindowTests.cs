@@ -254,6 +254,8 @@ public class WearableWindowTests : GameInputFixture
         Assert.AreSame(pack.Contents,large.Owner);
 
         // Unload in the map, then exchange the same instance through its physical container.
+        // The newly shown button receives its raycast depth on the next canvas render.
+        yield return null;
         Click("卸下胸挂");
         Assert.IsNull(equipment.Get(WearableSlot.ChestRig));
         var ground = Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None)
