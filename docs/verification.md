@@ -1,5 +1,11 @@
 # Verification
 
+## 2026-11-28 · 奔跑转射击与跳跃站姿
+
+功能提交为 `93056d6`。旧港输入测试覆盖奔跑时单击不耗弹、提前松开后重新点击开火、持续按住左键半秒开始射击，以及长按右键开镜。规则测试分别检查 0.499 秒和 0.5 秒的首发边界及后续射击间隔。奔跑跳跃期间检查了基础动画层的 `Standing` 片段，着地时速度恢复混合，持续按住方向键和 Shift 时移动速度为 6 米/秒。
+
+Unity 6000.3.28f1 全套 EditMode 69/69、PlayMode 47/47，零跳过。Windows x64 已构建，交付目录的 193 个文件逐一校验。独立程序通过静音启动检查，玩法交互在 PlayMode 验证。运行时 DLL SHA-256 为 `14c63d0106f81c5953873bda08ab214b33be68d3ed36bbcc59fcaa4c7a5b64b6`。Unity 验证均使用 `NIGHTFALL_MUTE_AUDIO=1` 和 `-nosound`，本机日志及 XML 位于 `staging/sprint-jump/`。
+
 ## 2026-11-28 · 旧港物资、奔跑输入与低跳
 
 从 `aa85846` 分出物资和移动两个 worktree，统一回归源码为 `5b7fa27`。Unity 6000.3.28f1 全套 EditMode **67/67**、PlayMode **47/47**，零失败、零跳过。导航、库存、移动、武器四组 PowerShell 检查通过。所有 Unity 测试、截图、打包和启动均设置 `NIGHTFALL_MUTE_AUDIO=1` 并传入 `-nosound`；PlayMode 与独立程序日志均记录静音初始化。
