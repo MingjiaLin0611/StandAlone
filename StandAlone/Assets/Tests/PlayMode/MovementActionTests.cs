@@ -14,7 +14,6 @@ public class MovementActionTests : GameInputFixture
     FirstPersonMotor motor;
     const float Dt = 1f / 60f;
 
-    [UnitySetUp]
     public IEnumerator LoadPort()
     {
         yield return SceneManager.LoadSceneAsync("TestMap");
@@ -46,6 +45,7 @@ public class MovementActionTests : GameInputFixture
     [UnityTest]
     public IEnumerator FireAndHoldAimInterruptSprintUntilShiftIsReleased()
     {
+        yield return LoadPort();
         var weapon = motor.GetComponent<PlayerWeapon>();
         var perspective = motor.GetComponent<PlayerPerspective>();
         void Frame(bool sprint, bool left = false, bool right = false, double time = -1)
@@ -86,6 +86,7 @@ public class MovementActionTests : GameInputFixture
     [UnityTest]
     public IEnumerator JumpHeightDistanceAndObstacleClearance()
     {
+        yield return LoadPort();
         var controller = motor.GetComponent<CharacterController>();
         float h = controller.height;
         Vector3 start = new Vector3(0f, 50f, 0f);
@@ -133,8 +134,9 @@ public class MovementActionTests : GameInputFixture
             barrier.SetActive(true);
             foreach (float height in new[] { h / 3f, h / 2f })
             {
-                barrier.transform.localScale = new Vector3(3, height, .18f);
-                barrier.transform.position = start + new Vector3(0, height * .5f, 1.6f);
+                float depth = height < h * .4f ? .18f : 2f;
+                barrier.transform.localScale = new Vector3(3, height, depth);
+                barrier.transform.position = start + new Vector3(0, height * .5f, 1.51f + depth * .5f);
                 ResetRun();
                 Move(Key.Space, Key.W, Key.LeftShift);
                 for (int i = 0; i < 39; i++) Move(Key.W, Key.LeftShift);

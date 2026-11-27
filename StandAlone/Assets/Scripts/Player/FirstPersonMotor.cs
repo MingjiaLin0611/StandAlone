@@ -25,7 +25,7 @@ namespace Nightfall
 
         const float Gravity = 20f;
         bool sprintSuppressed;
-        float pitch, verticalSpeed, standingHeight, standingStep;
+        float pitch, verticalSpeed, standingHeight;
         PlayerPerspective perspective;
         PlayerWeapon weapon;
         Vector3 standingCenter;
@@ -36,7 +36,6 @@ namespace Nightfall
             controller = GetComponent<CharacterController>();
             if (!TryGetComponent(out perspective)) perspective = gameObject.AddComponent<PlayerPerspective>();
             standingHeight = controller.height;
-            standingStep = controller.stepOffset;
             standingCenter = controller.center;
         }
 
@@ -123,14 +122,29 @@ namespace Nightfall
             bool jumping = grounded && keyboard.spaceKey.wasPressedThisFrame;
             if (jumping) verticalSpeed = Mathf.Sqrt(2f * Gravity * standingHeight * .37f);
             bool airborne = jumping || !grounded;
-            float step = airborne ? 0f : standingStep;
-            if (controller.stepOffset != step) controller.stepOffset = step;
             // Integrate the arc over this frame so jump height stays stable at different frame rates.
+            if (airborne) motion = SlidePastJumpObstacles(motion, deltaTime);
             motion.y = airborne ? verticalSpeed - .5f * Gravity * deltaTime : -2f;
             verticalSpeed = airborne ? verticalSpeed - Gravity * deltaTime : -2f;
             var collisions = controller.Move(motion * deltaTime);
             if ((collisions & CollisionFlags.Above) != 0) verticalSpeed = Mathf.Min(0f, verticalSpeed);
             LocalVelocity = transform.InverseTransformDirection(Vector3.ProjectOnPlane(controller.velocity, Vector3.up));
+        }
+
+        Vector3 SlidePastJumpObstacles(Vector3 horizontal, float deltaTime)
+        {
+            // PhysX can push the rounded foot up a ledge during horizontal movement.
+            // Keep sliding along steep faces until the foot itself clears the lip.
+            if (horizontal.sqrMagnitude < .0001f) return horizontal;
+            Vector3 foot = transform.TransformPoint(controller.center) + Vector3.down * (controller.height * .5f);
+            Vector3 origin = foot + Vector3.up * controller.skinWidth * .25f;
+            float reach = controller.radius + controller.skinWidth + horizontal.magnitude * deltaTime;
+            if (!Physics.Raycast(origin, horizontal.normalized, out var face, reach,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+                Vector3.Angle(Vector3.up, face.normal) <= controller.slopeLimit)
+                return horizontal;
+            Vector3 normal = Vector3.ProjectOnPlane(face.normal, Vector3.up).normalized;
+            return Vector3.ProjectOnPlane(horizontal, normal);
         }
 
         void OnApplicationFocus(bool focus) { if (!focus) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; } }
