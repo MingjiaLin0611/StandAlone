@@ -507,7 +507,7 @@ internal sealed class PortTerminal
                 "chest_patrol", "bag_hiking", "chest_modular",
                 "armor_patrol", "bag_expedition", "armor_heavy"
             });
-        AddSupply(first, new Vector3(-7.5f, .45f, -35.5f), "Harbor provisions", "码头补给箱", false,
+        AddSupply(first, new Vector3(-12f, .45f, -35.5f), "Harbor provisions", "码头补给箱", false,
             new[] {
                 "usb", "mouse", "beans", "bread", "juice", "soda", "mess_tin", "dog_tag",
                 "wrench", "hex_nut", "tape", "gauze", "toothbrush", "pencil", "bearing",
