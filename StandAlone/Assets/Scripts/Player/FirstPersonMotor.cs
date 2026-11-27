@@ -23,16 +23,30 @@ namespace Nightfall
         // the camera, so the player sees the new aim before another shot can use it.
         public void AddShotRecoil(bool aiming) => recoil.AddShot(aiming, PitchLimit + pitch);
 
-        float pitch, verticalSpeed, standingHeight;
+        const float Gravity = 20f;
+        bool sprintSuppressed;
+        float pitch, verticalSpeed, standingHeight, standingStep;
+        PlayerPerspective perspective;
+        PlayerWeapon weapon;
         Vector3 standingCenter;
         CharacterController controller;
 
         void Awake()
         {
             controller = GetComponent<CharacterController>();
-            if (!TryGetComponent<PlayerPerspective>(out _)) gameObject.AddComponent<PlayerPerspective>();
+            if (!TryGetComponent(out perspective)) perspective = gameObject.AddComponent<PlayerPerspective>();
             standingHeight = controller.height;
+            standingStep = controller.stepOffset;
             standingCenter = controller.center;
+        }
+
+        void Start() => weapon = GetComponent<PlayerWeapon>();
+
+        internal void InterruptSprint()
+        {
+            var keys = Keyboard.current;
+            sprintSuppressed = keys != null && (keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed);
+            CurrentSpeed = MovementSpeed.Resolve(false, Quiet, Crouched);
         }
 
         public void SetInputEnabled(bool enabled)
@@ -100,11 +114,22 @@ namespace Nightfall
             float x = (keyboard.dKey.isPressed ? 1 : 0) - (keyboard.aKey.isPressed ? 1 : 0);
             float z = (keyboard.wKey.isPressed ? 1 : 0) - (keyboard.sKey.isPressed ? 1 : 0);
             Quiet = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
-            CurrentSpeed = MovementSpeed.Resolve(keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed, Quiet, Crouched);
+            bool sprintHeld = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
+            if (!sprintHeld) sprintSuppressed = false;
+            else if (perspective.AimRequested || (weapon && weapon.FireInputRequested)) sprintSuppressed = true;
+            CurrentSpeed = MovementSpeed.Resolve(sprintHeld && !sprintSuppressed, Quiet, Crouched);
             Vector3 motion = Vector3.ClampMagnitude(transform.right * x + transform.forward * z, 1) * CurrentSpeed;
-            verticalSpeed = controller.isGrounded ? -2 : verticalSpeed - 20 * deltaTime;
-            motion.y = verticalSpeed;
-            controller.Move(motion * deltaTime);
+            bool grounded = controller.isGrounded;
+            bool jumping = grounded && keyboard.spaceKey.wasPressedThisFrame;
+            if (jumping) verticalSpeed = Mathf.Sqrt(2f * Gravity * standingHeight * .37f);
+            bool airborne = jumping || !grounded;
+            float step = airborne ? 0f : standingStep;
+            if (controller.stepOffset != step) controller.stepOffset = step;
+            // Integrate the arc over this frame so jump height stays stable at different frame rates.
+            motion.y = airborne ? verticalSpeed - .5f * Gravity * deltaTime : -2f;
+            verticalSpeed = airborne ? verticalSpeed - Gravity * deltaTime : -2f;
+            var collisions = controller.Move(motion * deltaTime);
+            if ((collisions & CollisionFlags.Above) != 0) verticalSpeed = Mathf.Min(0f, verticalSpeed);
             LocalVelocity = transform.InverseTransformDirection(Vector3.ProjectOnPlane(controller.velocity, Vector3.up));
         }
 

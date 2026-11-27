@@ -72,6 +72,10 @@ namespace Nightfall
             aim = ShotPath.Resolve(perspective.GameplayCamera, motor.view.transform, origin);
         }
 
+        internal bool FireInputRequested => activeLastFrame && !fireBlockedUntilRelease &&
+            Mouse.current != null && (Mouse.current.leftButton.isPressed || Mouse.current.leftButton.wasPressedThisFrame)
+            && State.Rounds > 0 && !State.IsReloading;
+
         public bool TryShoot() => TryShoot(0f);
 
         public bool TryShoot(float heldFrameSeconds)
@@ -84,6 +88,7 @@ namespace Nightfall
         bool FireAtReticle(float heldFrameSeconds)
         {
             if (aim.blocked || !State.TryFire(clock, heldFrameSeconds)) return false;
+            motor.InterruptSprint();
             LastShotPoint = aim.point;
             if (aim.hit.collider)
             {
@@ -106,8 +111,13 @@ namespace Nightfall
         }
         void Update()
         {
-            var k=Keyboard.current;var m=Mouse.current;
             bool active=motor.InputEnabled && Application.isFocused && Cursor.lockState==CursorLockMode.Locked && !(SceneFlow.Instance && SceneFlow.Instance.IsLoading);
+            UpdateWeapon(active);
+        }
+
+        void UpdateWeapon(bool active)
+        {
+            var k=Keyboard.current;var m=Mouse.current;
             if(k!=null && k.escapeKey.wasPressedThisFrame)active=false;
             if (equipmentView) equipmentView.Paused = !active;
             if(!active)fireBlockedUntilRelease=true;
@@ -118,8 +128,7 @@ namespace Nightfall
             {
                 clock+=Time.deltaTime;State.Tick(clock);
                 if (k != null && k.rKey.wasPressedThisFrame) TryReload();
-                firing = activeLastFrame && !fireBlockedUntilRelease && m != null && m.leftButton.isPressed
-                    && !State.IsReloading && !aim.blocked;
+                firing = FireInputRequested && !aim.blocked;
                 if (firing)
                 {
                     float heldFrameSeconds = fireHeldLastFrame ? Time.deltaTime : 0f;
@@ -127,7 +136,7 @@ namespace Nightfall
                     while (FireAtReticle(heldFrameSeconds)) { }
                 }
             }
-            fireHeldLastFrame = firing && State.Rounds > 0;
+            fireHeldLastFrame = firing && m.leftButton.isPressed && State.Rounds > 0;
             if (State.IsReloading) perspective.CancelAim();
             if(!active && activeLastFrame){sound.Pause();reloadSound.Pause();}
             else if(active && !activeLastFrame){sound.UnPause();reloadSound.UnPause();}

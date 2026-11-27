@@ -21,7 +21,8 @@ namespace Nightfall
         PlayerWeapon weapon;
         InputAction aimButton;
         double pressedAt;
-        bool trackingPress, pendingTap, returnToThird, shoulderHeld;
+        bool trackingPress, pendingTap, returnToThird, shoulderHeld, heldSights;
+        internal bool AimRequested => trackingPress || pendingTap || SightsOpen;
         public bool SightsOpen { get; private set; }
         public float ShoulderAmount { get; private set; }
 
@@ -58,11 +59,12 @@ namespace Nightfall
                 pendingTap = !pendingTap;
             trackingPress = false;
             shoulderHeld = false;
+            if (heldSights) SightsOpen = heldSights = false;
         }
 
         public void CancelAim()
         {
-            pendingTap = trackingPress = shoulderHeld = SightsOpen = false;
+            pendingTap = trackingPress = shoulderHeld = heldSights = SightsOpen = false;
             if (returnToThird && motor && motor.view && chase) SetThirdPerson(true);
             returnToThird = false;
         }
@@ -107,7 +109,10 @@ namespace Nightfall
                     SightsOpen = true;
                 }
             }
-            shoulderHeld = trackingPress && thirdPerson && InputState.currentTime - pressedAt >= HoldSeconds;
+            bool holding = trackingPress && InputState.currentTime - pressedAt >= HoldSeconds;
+            shoulderHeld = holding && thirdPerson;
+            if (holding && !thirdPerson && !SightsOpen)
+                SightsOpen = heldSights = true;
         }
 
         public void SetThirdPerson(bool active)
