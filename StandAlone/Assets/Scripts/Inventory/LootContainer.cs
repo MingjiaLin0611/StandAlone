@@ -10,6 +10,8 @@ namespace Nightfall
         [Tooltip("按搜索顺序填写物品目录中的 ID。留空时使用原有分组。")]
         [SerializeField] string[] itemIds = System.Array.Empty<string>();
 
+        [SerializeField] bool allowsRestrictedLoot;
+
         public LootContents Contents { get; private set; }
         public GridInventory Grid => Contents?.Grid;
         public SearchQueue Search => Contents?.Search;
@@ -25,7 +27,7 @@ namespace Nightfall
         public void Initialize()
         {
             if (Contents == null)
-                Contents = LootContents.Create(group, itemIds);
+                Contents = LootContents.Create(group, itemIds, allowsRestrictedLoot);
         }
     }
 }

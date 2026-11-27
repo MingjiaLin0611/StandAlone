@@ -14,7 +14,7 @@ $queue.Tick(0.49)
 if($hidden.Revealed) { throw 'Search revealed early' }
 $queue.Tick(0.011)
 if(-not $hidden.Revealed) { throw 'Search did not reveal' }
-if ([Nightfall.ItemCatalog]::All.Count -ne 39) { throw 'Catalog count' }
+if ([Nightfall.ItemCatalog]::All.Count -lt 63) { throw 'Catalog count' }
 for ($group = 0; $group -lt 6; $group++) {
     $contents = [Nightfall.LootContents]::Create($group)
     if ($contents.Search.Total -ne 5) { throw 'Legacy loot count' }

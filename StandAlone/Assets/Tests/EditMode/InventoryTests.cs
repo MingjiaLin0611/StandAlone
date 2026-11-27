@@ -85,12 +85,28 @@ public class InventoryTests
             Assert.IsNotNull(UnityEngine.Resources.Load<UnityEngine.Sprite>(item.IconPath), item.Id);
     }
 
-    [Test] public void CatalogContainsUniqueIdsForLegacyLootAndNineWearables()
+    [Test] public void CatalogHasUniqueIdsAndAtLeastTwoItemsPerSupplyCategory()
     {
-        Assert.AreEqual(39,ItemCatalog.All.Count);
-        Assert.AreEqual(39,ItemCatalog.All.Select(i=>i.Id).Distinct().Count());
+        Assert.AreEqual(9, ItemCatalog.All.Count(i => i.Slot.HasValue));
+        foreach (ItemCategory category in System.Enum.GetValues(typeof(ItemCategory)))
+        {
+            if (category == ItemCategory.Loot || category == ItemCategory.Equipment) continue;
+            Assert.GreaterOrEqual(ItemCatalog.All.Count(i => i.Category == category), 2, category.ToString());
+        }
+        Assert.AreEqual(ItemCatalog.All.Count,ItemCatalog.All.Select(i=>i.Id).Distinct().Count());
         Assert.AreEqual(6,ItemCatalog.All.Select(i=>i.Quality).Distinct().Count());
     }
+    [Test] public void RestrictedItemsOfAnyCategoryRequireDesignatedSource()
+    {
+        foreach (var item in ItemCatalog.All.Where(i => i.Restricted))
+        {
+            Assert.Throws<System.InvalidOperationException>(() => LootContents.Create(0, new[] { item.Id }));
+            Assert.AreSame(item, LootContents.Create(0, new[] { item.Id }, true).Grid.Items.Single().Data);
+        }
+        Assert.IsTrue(ItemCatalog.Get("medal").Restricted);
+        Assert.AreEqual(ItemCategory.Collectible, ItemCatalog.Get("medal").Category);
+    }
+
     [Test] public void RotationChangesFootprintAndRejectsOverflow()
     {
         var bag=new GridInventory(5,10);var phone=new GridItem(ItemCatalog.Get("phone"));
