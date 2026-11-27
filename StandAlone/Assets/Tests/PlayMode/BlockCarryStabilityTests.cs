@@ -42,6 +42,7 @@ public sealed class BlockCarryStabilityTests : GameInputFixture
             motor.enabled = gun.enabled = false;
             motor.GetComponent<PlayerPerspective>().SetThirdPerson(thirdPerson);
             motor.transform.SetPositionAndRotation(new Vector3(4f, .06f, -35f), Quaternion.identity);
+            Physics.SyncTransforms();
             motor.SetInputEnabled(true);
             gun.m4.Play("base");
             gun.m4.Paused = false;

@@ -365,6 +365,7 @@ public class WeaponPoseCapture : GameInputFixture
             gun.m4.Paused = false;
             gun.m4.Play("base");
             motor.transform.SetPositionAndRotation(new Vector3(4, .06f, -35), Quaternion.identity);
+            Physics.SyncTransforms();
             Pose RelativePose(Transform parent, Transform joint) => new Pose(
                 parent.InverseTransformPoint(joint.position), Quaternion.Inverse(parent.rotation) * joint.rotation);
             var rifle = gun.weaponRoot;
@@ -513,6 +514,7 @@ public class WeaponPoseCapture : GameInputFixture
             for (int person=0;person<2;person++)
             {
                 motor.transform.position=new Vector3(4,.06f,-35);
+                Physics.SyncTransforms();
                 perspective.SetThirdPerson(person==1);
                 foreach(var state in new[]{"idle","reload","empty","charge","walk","run"})
                 {
@@ -522,7 +524,10 @@ public class WeaponPoseCapture : GameInputFixture
                     float lowFoot = 0, highFoot = 0, startPhase = actor.GetCurrentAnimatorStateInfo(0).normalizedTime;
                     float maxTriggerError = 0, maxContactError = 0, minScreenMargin = 1;
                     if (state=="walk" || state=="run")
+                    {
                         motor.transform.position = new Vector3(4,.06f,-35);
+                        Physics.SyncTransforms();
+                    }
                     float stockDistance = 0, sprintBoreX = -1, sprintBoreY = -1;
                     int frames = 0;
                     int count=state=="idle"?3:state=="reload"?86:state=="run" || state=="walk"?60:120;
