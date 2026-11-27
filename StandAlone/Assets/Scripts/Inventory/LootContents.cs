@@ -25,13 +25,18 @@ namespace Nightfall
             Search = new SearchQueue(grid.Items);
         }
 
-        public static LootContents Create(int group, IReadOnlyList<string> itemIds = null)
+        public static LootContents Create(int group, IReadOnlyList<string> itemIds = null, bool allowsRestrictedLoot = false)
         {
             var grid = new GridInventory(8, 8);
             var ids = itemIds != null && itemIds.Count > 0
                 ? itemIds : defaultGroups[Math.Max(0, Math.Min(group, GroupCount - 1))];
             foreach (string id in ids)
-                Pack(grid, ItemCatalog.Get(id));
+            {
+                var data = ItemCatalog.Get(id);
+                if (data.Restricted && !allowsRestrictedLoot)
+                    throw new InvalidOperationException($"Restricted loot '{id}' requires a designated source.");
+                Pack(grid, data);
+            }
 
             return new LootContents(grid);
         }

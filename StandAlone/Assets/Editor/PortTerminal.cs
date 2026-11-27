@@ -501,20 +501,35 @@ internal sealed class PortTerminal
             crate.displayName = "旧港物资箱 " + (i + 1).ToString("00");
         }
 
-        var supply = Object.Instantiate(first, new Vector3(-9.5f, .45f, -35.5f), Quaternion.identity);
-        supply.name = "Wearable supply crate";
-        supply.displayName = "穿戴装备箱";
+        AddSupply(first, new Vector3(-9.5f, .45f, -35.5f), "Wearable supply crate", "穿戴装备箱", false,
+            new[] {
+                "chest_canvas", "bag_sling", "armor_duty",
+                "chest_patrol", "bag_hiking", "chest_modular",
+                "armor_patrol", "bag_expedition", "armor_heavy"
+            });
+        AddSupply(first, new Vector3(-7.5f, .45f, -35.5f), "Harbor provisions", "码头补给箱", false,
+            new[] {
+                "usb", "mouse", "beans", "bread", "juice", "soda", "mess_tin", "dog_tag",
+                "wrench", "hex_nut", "tape", "gauze", "toothbrush", "pencil", "bearing",
+                "gear", "seeds", "trowel", "cards", "ring", "pearl"
+            });
+        AddSupply(first, new Vector3(-10.5f, .45f, 49), "Sealed harbor archive", "港务封存箱", true,
+            new[] { "medal", "sealed_chip", "archive_seal" });
+    }
+
+    static void AddSupply(LootContainer template, Vector3 position, string objectName, string label,
+        bool allowsRestrictedLoot, string[] ids)
+    {
+        var supply = Object.Instantiate(template, position, Quaternion.identity);
+        supply.name = objectName;
+        supply.displayName = label;
         supply.group = 5;
         var supplyConfig = new SerializedObject(supply);
+        supplyConfig.FindProperty("allowsRestrictedLoot").boolValue = allowsRestrictedLoot;
         var contents = supplyConfig.FindProperty("itemIds");
-        string[] wearables = {
-            "chest_canvas", "bag_sling", "armor_duty",
-            "chest_patrol", "bag_hiking", "chest_modular",
-            "armor_patrol", "bag_expedition", "armor_heavy"
-        };
-        contents.arraySize = wearables.Length;
-        for (int i = 0; i < wearables.Length; i++)
-            contents.GetArrayElementAtIndex(i).stringValue = wearables[i];
+        contents.arraySize = ids.Length;
+        for (int i = 0; i < ids.Length; i++)
+            contents.GetArrayElementAtIndex(i).stringValue = ids[i];
         supplyConfig.ApplyModifiedPropertiesWithoutUndo();
     }
 }

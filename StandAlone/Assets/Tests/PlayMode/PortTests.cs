@@ -39,7 +39,14 @@ public class PortTests : GameInputFixture
         var supply = crates.Single(crate => crate.name == "Wearable supply crate");
         Assert.AreEqual(9, supply.Grid.Items.Count);
         Assert.IsTrue(supply.Grid.Items.All(item => item.Data.Slot.HasValue));
-        CollectionAssert.AreEquivalent(Enumerable.Range(0, 6), crates.Where(crate => crate != supply).Select(crate => crate.group));
+        var provisions = crates.Single(crate => crate.name == "Harbor provisions");
+        var archive = crates.Single(crate => crate.name == "Sealed harbor archive");
+        Assert.AreEqual(21, provisions.Grid.Items.Count);
+        Assert.IsTrue(crates.Where(crate => crate != archive).SelectMany(crate => crate.Grid.Items).All(item => !item.Data.Restricted));
+        CollectionAssert.AreEquivalent(ItemCatalog.All.Where(item => item.Restricted),
+            archive.Grid.Items.Select(item => item.Data));
+        CollectionAssert.AreEquivalent(Enumerable.Range(0, 6),
+            crates.Where(crate => crate.name.StartsWith("Loot crate ")).Select(crate => crate.group));
         var names = objects.Select(t => t.name).ToArray();
         foreach (var obsolete in new[] { "Practice target", "Target stand", "Target ring", "Range cover", "Firing line", "Range HUD" })
             CollectionAssert.DoesNotContain(names, obsolete);
