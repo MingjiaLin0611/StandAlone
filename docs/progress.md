@@ -1,5 +1,19 @@
 # Execution ledger — 2026-11-15-extraction-prototype
 
+## 2026-11-28 · 对照装备开发清单
+
+开发基线为 `aa85846`，章节对应[装备、弹药与物资开发清单](equipment-development-checklist.md)。
+
+| 章节 | 本轮开始时已实现 | 本轮交付与后续工作 |
+| --- | --- | --- |
+| 1、2　装备与穿戴 | 九件穿戴物、三槽挂点、实例耐久与收纳、原容器换装、地面卸下、跨场景保持 | 九件三维模型接入后复查两种角色的叠穿和动作遮挡，等待玩家验收 |
+| 3　弹药与伤害 | 武器已有弹匣与换弹状态，穿戴护甲已有等级和耐久字段 | 两个弹族、分级库存扣弹、护甲与生命结算 |
+| 4　拾取物 | 六只旧箱各五件，逐件揭示，另有穿戴装备箱 | 本轮新增 12 类共 24 件拾取物、补给箱与封存箱，限定产出独立于分类 |
+| 5　携带与切换 | 已接入单把 M4A1 的持用、射击与换弹表现 | 四个携带槽、独立弹匣和收起／拿起交接 |
+| 6　移动 | 已有步行、奔跑、静步和蹲行 | 本轮加入射击／瞄准退出奔跑与空格低跳，覆盖旧港输入、跳高和障碍碰撞 |
+| 7　三栏背包 | 左栏装备、中栏实例格子、右栏场景容器已接入，已测拖放与换装回滚 | 敌军战利品与搜刮目标切换 |
+| 8　联调 | 11 月 27 日记录为 66 项 EditMode、45 项 PlayMode 通过，Windows 启动通过 | 两种角色支撑脚滑动量测，以及含装填和受击的整条流程 |
+
 ## v04 inventory iteration
 - User approved sequential quality reveal times: white/green/blue/purple/gold/red = 0.5/1/1.5/2.5/4/6 seconds. Six colors retained despite the original phrase “five qualities”.
 - Added 5-column × 10-row backpack, 30-item catalog, six map crates, immediate F opening, Tab bag, R rotation, pointer pickup/drag placement, valid/invalid preview, atomic moves and cancellation.
