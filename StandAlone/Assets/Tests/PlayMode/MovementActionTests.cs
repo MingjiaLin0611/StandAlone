@@ -60,11 +60,13 @@ public class MovementActionTests : GameInputFixture
         Frame(true);
         Assert.AreEqual(6f, motor.CurrentSpeed);
         Frame(true, left: true);
-        Assert.AreEqual(WeaponState.Capacity - 1, weapon.State.Rounds);
+        Assert.AreEqual(WeaponState.Capacity, weapon.State.Rounds);
         Assert.AreEqual(3.5f, motor.CurrentSpeed);
         Frame(true);
-        Assert.AreEqual(WeaponState.Capacity - 1, weapon.State.Rounds);
+        Assert.AreEqual(WeaponState.Capacity, weapon.State.Rounds);
         Assert.AreEqual(3.5f, motor.CurrentSpeed);
+        Frame(true, left: true);
+        Assert.AreEqual(WeaponState.Capacity - 1, weapon.State.Rounds, "A fresh walking click fires immediately.");
         Frame(false);
         Frame(true);
         Assert.AreEqual(6f, motor.CurrentSpeed);
@@ -80,6 +82,21 @@ public class MovementActionTests : GameInputFixture
         Frame(true);
         Assert.IsFalse(weapon.IsAiming);
         Assert.AreEqual(3.5f, motor.CurrentSpeed);
+        Frame(false);
+        Frame(true);
+        Frame(true, left: true);
+        int beforeHold = WeaponState.Capacity - 1;
+        Assert.AreEqual(beforeHold, weapon.State.Rounds);
+        Assert.AreEqual(3.5f, motor.CurrentSpeed);
+        // Keep the button down and advance the weapon's normal gameplay clock.
+        float dt = Time.deltaTime;
+        Assert.Greater(dt, 0f);
+        int earlyFrames = Mathf.FloorToInt(.49f / dt);
+        for (int i = 0; i < earlyFrames; i++) weapon.SendMessage("UpdateWeapon", true);
+        Assert.AreEqual(beforeHold, weapon.State.Rounds);
+        int readyFrames = Mathf.CeilToInt(.501f / dt);
+        for (int i = earlyFrames; i < readyFrames; i++) weapon.SendMessage("UpdateWeapon", true);
+        Assert.Less(weapon.State.Rounds, beforeHold);
         yield return SceneManager.LoadSceneAsync("MainMenu");
     }
 
@@ -88,6 +105,7 @@ public class MovementActionTests : GameInputFixture
     {
         yield return LoadPort();
         var controller = motor.GetComponent<CharacterController>();
+        motor.enabled = false; // The test steps the controller at 60 Hz.
         float h = controller.height;
         Vector3 start = new Vector3(0f, 50f, 0f);
         var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -114,12 +132,26 @@ public class MovementActionTests : GameInputFixture
                 var jump = new Key[travel.Length + 1];
                 travel.CopyTo(jump, 0);
                 jump[travel.Length] = Key.Space;
+                var presentation = motor.GetComponent<CharacterPresentation>();
+                if (mode == "running") presentation.Animator.SetFloat("Speed", 6f);
                 float peak = 0;
                 int tick = 0;
                 do
                 {
                     // Press a second time in mid-air to check the same arc is retained.
                     Move(tick == 0 || tick == 11 ? jump : travel);
+                    if (mode == "running")
+                    {
+                        yield return null; // Let the scene animator sample the new movement state.
+                        Assert.AreEqual(!controller.isGrounded, motor.IsJumping);
+                        float animationSpeed = presentation.Animator.GetFloat("Speed");
+                        if (motor.IsJumping) Assert.AreEqual(0f, animationSpeed);
+                        else Assert.Greater(animationSpeed, 0f, "Run blend resumes at touchdown.");
+                        if (tick == 12)
+                            Assert.IsTrue(System.Array.Exists(presentation.Animator.GetCurrentAnimatorClipInfo(0),
+                                clip => clip.clip.name == "Standing" && clip.weight > .99f));
+                        Assert.AreEqual(6f, motor.CurrentSpeed);
+                    }
                     peak = Mathf.Max(peak, motor.transform.position.y - origin.y);
                     tick++;
                 }

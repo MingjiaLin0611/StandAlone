@@ -9,13 +9,20 @@ namespace Nightfall
         public int Rounds { get; private set; } = Capacity;
         public bool IsReloading { get; private set; }
         float nextShot, reloadEnd;
+        const float SprintFireDelay = .5f;
+        float sprintFireReadyAt = float.NegativeInfinity;
+
+        public void BeginSprintFireDelay(float now) => sprintFireReadyAt = now + SprintFireDelay;
+        public void ReleaseTrigger() => sprintFireReadyAt = float.NegativeInfinity;
+
         public bool TryFire(float now) => TryFire(now, 0f);
 
         public bool TryFire(float now, float heldFrameSeconds)
         {
-            if (IsReloading || Rounds <= 0 || now < nextShot) return false;
+            float earliestShot = System.Math.Max(nextShot, sprintFireReadyAt);
+            if (IsReloading || Rounds <= 0 || now < earliestShot) return false;
             // Preserve the scheduled beat across frames, but only for time the trigger was held.
-            float shotTime = System.Math.Max(nextShot, now - heldFrameSeconds);
+            float shotTime = System.Math.Max(earliestShot, now - heldFrameSeconds);
             nextShot = shotTime + ShotInterval;
             Rounds--;
             return true;

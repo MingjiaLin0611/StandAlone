@@ -23,6 +23,28 @@ public class WeaponStateTests
         Assert.That(lastShot, Is.InRange(scheduledLastShot, scheduledLastShot + frameTime));
     }
 
+    [Test] public void ContinuousSprintPressWaitsHalfASecondAndStartsANewBeat()
+    {
+        var gun = new WeaponState();
+        gun.BeginSprintFireDelay(2f);
+        Assert.IsFalse(gun.TryFire(2f));
+        Assert.IsFalse(gun.TryFire(2.499f, .1f));
+        Assert.AreEqual(WeaponState.Capacity, gun.Rounds);
+        Assert.IsTrue(gun.TryFire(2.5f, .1f));
+        Assert.IsFalse(gun.TryFire(2.5f, .1f));
+        Assert.IsTrue(gun.TryFire(2.5f + WeaponState.ShotInterval));
+    }
+
+    [Test] public void ReleasingSprintClickAllowsANewWalkingPress()
+    {
+        var gun = new WeaponState();
+        gun.BeginSprintFireDelay(1f);
+        Assert.IsFalse(gun.TryFire(1.1f));
+        gun.ReleaseTrigger();
+        Assert.IsTrue(gun.TryFire(1.2f));
+        Assert.AreEqual(WeaponState.Capacity - 1, gun.Rounds);
+    }
+
     [Test] public void PressingAgainAfterIdleStartsANewBeat()
     {
         var gun = new WeaponState();

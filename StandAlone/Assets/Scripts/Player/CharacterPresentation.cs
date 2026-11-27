@@ -180,18 +180,20 @@ namespace Nightfall
                 bodyWeaponMount.localPosition += shoulder * new Vector3(.035f, .105f, -.065f);
                 bodyWeaponMount.localRotation = Quaternion.Euler(Mathf.Clamp(motor.Pitch, -35, 35) - 3f * shoulder, motor.AimYaw, 0);
             }
-            var velocity = motor ? motor.LocalVelocity : Vector3.zero;
+            bool jumpIdle = motor && motor.IsJumping;
+            var velocity = motor && !jumpIdle ? motor.LocalVelocity : Vector3.zero;
             var direction = velocity.normalized;
             float deltaTime = Time.unscaledDeltaTime;
-            Animator.SetFloat(Speed, velocity.magnitude, .10f, deltaTime);
+            if (jumpIdle) Animator.SetFloat(Speed, 0f);
+            else Animator.SetFloat(Speed, velocity.magnitude, .10f, deltaTime);
             // Keep the last travel direction while the speed fades to rest.
             if (velocity.sqrMagnitude > .001f)
             {
                 Animator.SetFloat(MoveX, direction.x, .08f, deltaTime);
                 Animator.SetFloat(MoveZ, direction.z, .08f, deltaTime);
             }
-            Animator.SetBool("Quiet", motor && motor.Quiet);
-            Animator.SetBool("Crouched", motor && motor.Crouched);
+            Animator.SetBool("Quiet", motor && !jumpIdle && motor.Quiet);
+            Animator.SetBool("Crouched", motor && !jumpIdle && motor.Crouched);
             var box = inventory && inventory.IsOpen ? inventory.Window.Container : null;
             grip.searching = box && !box.Search.Complete;
             Animator.SetBool("Searching", grip.searching);
@@ -263,7 +265,7 @@ namespace Nightfall
                 MovementSpeed.Resolve(true, false), Animator.GetFloat(Speed)) : 0;
             if (blockRig && freeToRun)
                 weight = motor.CurrentSpeed > MovementSpeed.Resolve(false, false) && motor.LocalVelocity.sqrMagnitude > .01f ? 1 : 0;
-            sprintAmount = Mathf.MoveTowards(sprintAmount, weight, 5f * deltaTime);
+            sprintAmount = motor.IsJumping ? 0f : Mathf.MoveTowards(sprintAmount, weight, 5f * deltaTime);
             if (!firstPerson)
             {
                 if (bodyWeaponMount)

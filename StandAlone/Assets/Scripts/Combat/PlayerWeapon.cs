@@ -76,11 +76,20 @@ namespace Nightfall
             Mouse.current != null && (Mouse.current.leftButton.isPressed || Mouse.current.leftButton.wasPressedThisFrame)
             && State.Rounds > 0 && !State.IsReloading;
 
+        // The motor processes this input before UpdateWeapon advances the gameplay clock.
+        internal void DeferSprintShot() => State.BeginSprintFireDelay(clock + Time.deltaTime);
+
         public bool TryShoot() => TryShoot(0f);
 
         public bool TryShoot(float heldFrameSeconds)
         {
             if (!motor.InputEnabled || (SceneFlow.Instance && SceneFlow.Instance.IsLoading)) return false;
+            if (motor.IsSprinting)
+            {
+                motor.InterruptSprint();
+                State.BeginSprintFireDelay(clock);
+                return false;
+            }
             RefreshAim();
             return FireAtReticle(heldFrameSeconds);
         }
@@ -136,6 +145,7 @@ namespace Nightfall
                     while (FireAtReticle(heldFrameSeconds)) { }
                 }
             }
+            if (!active || m == null || !m.leftButton.isPressed) State.ReleaseTrigger();
             fireHeldLastFrame = firing && m.leftButton.isPressed && State.Rounds > 0;
             if (State.IsReloading) perspective.CancelAim();
             if(!active && activeLastFrame){sound.Pause();reloadSound.Pause();}

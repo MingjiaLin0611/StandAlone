@@ -11,6 +11,8 @@ namespace Nightfall
         public float CurrentSpeed { get; private set; } = 3.5f;
         public Vector3 LocalVelocity { get; private set; }
         public bool Crouched { get; private set; }
+        public bool IsSprinting { get; private set; }
+        public bool IsJumping { get; private set; }
         public bool Quiet { get; private set; }
         public float EyeDrop => standingHeight - controller.height;
         const float PitchLimit = 80f;
@@ -45,13 +47,18 @@ namespace Nightfall
         {
             var keys = Keyboard.current;
             sprintSuppressed = keys != null && (keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed);
+            IsSprinting = false;
             CurrentSpeed = MovementSpeed.Resolve(false, Quiet, Crouched);
         }
 
         public void SetInputEnabled(bool enabled)
         {
             InputEnabled = enabled;
-            if (!enabled) LocalVelocity = Vector3.zero;
+            if (!enabled)
+            {
+                IsSprinting = false;
+                LocalVelocity = Vector3.zero;
+            }
             Cursor.lockState = enabled ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !enabled;
         }
@@ -115,8 +122,14 @@ namespace Nightfall
             Quiet = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
             bool sprintHeld = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
             if (!sprintHeld) sprintSuppressed = false;
-            else if (perspective.AimRequested || (weapon && weapon.FireInputRequested)) sprintSuppressed = true;
+            else if (!sprintSuppressed && (perspective.AimRequested || (weapon && weapon.FireInputRequested)))
+            {
+                if (IsSprinting && weapon && weapon.FireInputRequested)
+                    weapon.DeferSprintShot();
+                sprintSuppressed = true;
+            }
             CurrentSpeed = MovementSpeed.Resolve(sprintHeld && !sprintSuppressed, Quiet, Crouched);
+            IsSprinting = sprintHeld && !sprintSuppressed && !Quiet && !Crouched && (x != 0 || z != 0);
             Vector3 motion = Vector3.ClampMagnitude(transform.right * x + transform.forward * z, 1) * CurrentSpeed;
             bool grounded = controller.isGrounded;
             bool jumping = grounded && keyboard.spaceKey.wasPressedThisFrame;
@@ -127,6 +140,7 @@ namespace Nightfall
             motion.y = airborne ? verticalSpeed - .5f * Gravity * deltaTime : -2f;
             verticalSpeed = airborne ? verticalSpeed - Gravity * deltaTime : -2f;
             var collisions = controller.Move(motion * deltaTime);
+            IsJumping = (jumping || IsJumping) && (collisions & CollisionFlags.Below) == 0;
             if ((collisions & CollisionFlags.Above) != 0) verticalSpeed = Mathf.Min(0f, verticalSpeed);
             LocalVelocity = transform.InverseTransformDirection(Vector3.ProjectOnPlane(controller.velocity, Vector3.up));
         }
