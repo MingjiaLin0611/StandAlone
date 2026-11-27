@@ -1,0 +1,520 @@
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Nightfall;
+
+// Coordinates follow the quay. The sea lies west of x = -60; the exit is
+// visible from the northbound service road between the apron and sheds.
+internal sealed class PortTerminal
+{
+    public static readonly Vector3 Spawn = new Vector3(-7, .09f, -38);
+    public static readonly Vector3 Exit = new Vector3(2, .04f, 59);
+    readonly Material concrete, asphalt, seal, steel, zinc, ivory, ochre, brick, blue, glass, turf, leaf, bark;
+    readonly Material[] cargo;
+
+    static Color Swatch(string hex)
+    {
+        ColorUtility.TryParseHtmlString("#" + hex, out var color);
+        return color;
+    }
+
+    static Material Paint(string name, string hex, float smoothness = .22f)
+    {
+        string path = PortSection.Folder + "/" + name + ".mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (!mat)
+        {
+            mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        mat.color = Swatch(hex);
+        mat.SetFloat("_Smoothness", smoothness);
+        EditorUtility.SetDirty(mat);
+        return mat;
+    }
+
+    public PortTerminal()
+    {
+        if (!AssetDatabase.IsValidFolder(PortSection.Folder))
+            AssetDatabase.CreateFolder("Assets/Generated", "Port");
+        concrete = Paint("Quayside concrete", "B5AEA0");
+        asphalt = Paint("Service road asphalt", "505256");
+        seal = Paint("Joint seal and rubber", "383B3A");
+        steel = Paint("Graphite steel", "495458");
+        zinc = Paint("Galvanized steel", "A7AAA4", .38f);
+        ivory = Paint("Chalk white", "E4E1D2");
+        ochre = Paint("Safety yellow", "E6B551");
+        brick = Paint("Crane oxide red", "AA493A");
+        blue = Paint("Roof enamel", "416B80");
+        glass = Paint("Blue grey glazing", "5C8191", .66f);
+        turf = Paint("Grass verge", "829363");
+        leaf = Paint("Coastal foliage", "647A52");
+        bark = Paint("Aged timber", "817360");
+        cargo = new[] { Paint("Freight iron red", "9C5344"), Paint("Freight cobalt", "44647D"),
+            Paint("Freight jade", "607F75"), Paint("Freight ochre", "BF944C") };
+        PavementGrain();
+    }
+
+    void PavementGrain()
+    {
+        const int side = 128;
+        var path = PortSection.Folder + "/Mineral grain.asset";
+        var grain = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        if (!grain)
+        {
+            grain = new Texture2D(side, side, TextureFormat.RGB24, true) { name = "Mineral grain", anisoLevel = 8 };
+            var random = new System.Random(719);
+            var pixels = new Color32[side * side];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                var shade = (byte)random.Next(211, 255);
+                pixels[i] = new Color32(shade, shade, shade, 255);
+            }
+            grain.SetPixels32(pixels);
+            grain.Apply(true);
+            AssetDatabase.CreateAsset(grain, path);
+        }
+        concrete.mainTexture = grain;
+        concrete.mainTextureScale = new Vector2(40, 48);
+        asphalt.mainTexture = grain;
+        asphalt.mainTextureScale = new Vector2(5, 48);
+    }
+
+    public void Build()
+    {
+        GroundAndWater();
+        RoadAndApron();
+        Perimeter();
+        var crane = QuayCrane(new Vector3(-49, 0, -8));
+        var second = Object.Instantiate(crane, new Vector3(-49, 0, 45), Quaternion.identity);
+        second.name = "North quay crane";
+        FreightYard();
+        TransitSheds();
+        Gatehouse();
+        Loot();
+    }
+
+    void GroundAndWater()
+    {
+        var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        ground.name = "Ground";
+        ground.transform.position = new Vector3(0, -1.5f, 0);
+        ground.transform.localScale = new Vector3(120, 3, 144);
+        ground.GetComponent<Renderer>().sharedMaterial = concrete;
+        BuildHinterland();
+
+        var sea = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        sea.name = "Harbour water";
+        sea.transform.position = new Vector3(0, -2.1f, 0);
+        sea.transform.localScale = new Vector3(150, 1, 150);
+        Object.DestroyImmediate(sea.GetComponent<Collider>());
+        const string path = PortSection.Folder + "/Harbour surface.mat";
+        var surface = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (!surface)
+        {
+            surface = new Material(Shader.Find("Nightfall/Harbour Water"));
+            AssetDatabase.CreateAsset(surface, path);
+        }
+        sea.GetComponent<MeshRenderer>().sharedMaterial = surface;
+    }
+
+    static float HinterlandHeight(float x, float z)
+    {
+        float distance = Mathf.Max(0, x - 65, Mathf.Abs(z) - 78);
+        float inland = Mathf.SmoothStep(0, 1, distance / 150);
+        float broad = Mathf.PerlinNoise((x + 410) * .009f, (z + 560) * .009f);
+        float bank = Mathf.PerlinNoise((x + 220) * .023f, (z + 460) * .023f);
+        return -.75f + inland * (5 + 43 * broad + 9 * bank);
+    }
+
+    void BuildHinterland()
+    {
+        // Vary the coastline beyond the engineered quay. The play surface and
+        // its perimeter colliders stay level and independent of this backdrop.
+        const int columns = 54, rows = 101;
+        var vertices = new Vector3[columns * rows];
+        var indices = new int[(columns - 1) * (rows - 1) * 6];
+        int index = 0;
+        for (int j = 0; j < rows; j++)
+        {
+            float z = (j - rows / 2) * 12;
+            float shore = Mathf.SmoothStep(0, 1, (Mathf.Abs(z) - 72) / 72);
+            float edge = -60 - shore * (22 + 51 * Mathf.PerlinNoise(z * .012f + 10, 3));
+            for (int i = 0; i < columns; i++)
+            {
+                float x = edge + i * 12;
+                int k = j * columns + i;
+                float y = HinterlandHeight(x, z);
+                if (i == 0) y = -3.5f;
+                else if (i == 1) y = Mathf.Lerp(y, -.4f, shore);
+                vertices[k] = new Vector3(x, y, z);
+                if (i == columns - 1 || j == rows - 1) continue;
+                indices[index++] = k;
+                indices[index++] = k + columns;
+                indices[index++] = k + 1;
+                indices[index++] = k + 1;
+                indices[index++] = k + columns;
+                indices[index++] = k + columns + 1;
+            }
+        }
+        var horizon = new GameObject("Coastal horizon");
+        string path = PortSection.Folder + "/Coastal hinterland.asset";
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (!mesh) mesh = new Mesh { name = "Coastal hinterland" };
+        mesh.Clear();
+        mesh.vertices = vertices;
+        mesh.triangles = indices;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        if (AssetDatabase.Contains(mesh)) EditorUtility.SetDirty(mesh);
+        else AssetDatabase.CreateAsset(mesh, path);
+        horizon.AddComponent<MeshFilter>().sharedMesh = mesh;
+        horizon.AddComponent<MeshRenderer>().sharedMaterial = Paint("Coastal grass", "828A6B");
+
+        var hedges = new PortSection("Coastal shelterbelts", Vector3.zero);
+        var canopy = Paint("Distant canopy", "65745E");
+        Vector2[] stands = { new(-38, 107), new(38, 126), new(73, 84), new(96, 29),
+            new(97, -40), new(39, -106), new(-19, -121), new(31, 185), new(133, -15) };
+        var random = new System.Random(1421);
+        foreach (var stand in stands)
+        {
+            for (int k = 0; k < 5; k++)
+            {
+                float x = stand.x + (float)random.NextDouble() * 20 - 10;
+                float z = stand.y + (float)random.NextDouble() * 16 - 8;
+                float y = HinterlandHeight(x, z);
+                float height = 4 + (float)random.NextDouble() * 3.5f;
+                hedges.Box(bark, x, y + height * .25f, z, .34f, height * .5f, .34f);
+                hedges.Shape(k % 3 == 0 ? leaf : canopy, PrimitiveType.Sphere,
+                    new Vector3(x, y + height * .63f, z), new Vector3(height, height * .84f, height * .88f),
+                    Quaternion.identity);
+            }
+        }
+        hedges.Finish("Shelterbelts");
+    }
+    public void Daylight(Camera camera)
+    {
+        camera.farClipPlane = 640;
+        camera.clearFlags = CameraClearFlags.Skybox;
+        camera.backgroundColor = Swatch("BACBD1");
+        string path = PortSection.Folder + "/Marine daylight.mat";
+        var sky = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (!sky)
+        {
+            sky = new Material(Shader.Find("Skybox/Procedural"));
+            AssetDatabase.CreateAsset(sky, path);
+        }
+        sky.SetColor("_SkyTint", Swatch("ADC1D1"));
+        sky.SetColor("_GroundColor", Swatch("ABB6B4"));
+        sky.SetFloat("_AtmosphereThickness", .72f);
+        sky.SetFloat("_Exposure", 1.02f);
+        EditorUtility.SetDirty(sky);
+        RenderSettings.skybox = sky;
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogStartDistance = 215;
+        RenderSettings.fogEndDistance = 570;
+        RenderSettings.fogColor = Swatch("BDC9CB");
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = Swatch("CEDDE3");
+        RenderSettings.ambientEquatorColor = Swatch("A8B3B4");
+        RenderSettings.ambientGroundColor = Swatch("959082");
+        var sun = Object.FindFirstObjectByType<Light>();
+        sun.transform.rotation = Quaternion.Euler(44, 32, 0);
+        sun.color = Swatch("FFF2DB");
+        sun.intensity = 1.25f;
+        RenderSettings.sun = sun;
+    }
+
+    void RoadAndApron()
+    {
+        var p = new PortSection("Service road and wharf markings", Vector3.zero);
+        // Flat paint and drainage channels are visual only and never catch the controller.
+        p.Box(asphalt, 2, .012f, 0, 13.6f, .024f, 144);
+        p.Box(asphalt, 34.15f, .012f, 0, 50.7f, .024f, 9);
+        foreach (float x in new[] { -4.4f, 8.4f })
+            p.Box(ivory, x, .032f, 0, .14f, .012f, 143);
+        for (int z = -68; z < 69; z += 8)
+            p.Box(ochre, 2, .036f, z, .16f, .012f, 3.5f);
+        var seam = Paint("Pavement joints", "847F75");
+        for (int z = -64; z <= 64; z += 8)
+        {
+            p.Box(seam, -32.5f, .012f, z, 54, .016f, .065f);
+            if (z != 0) p.Box(seam, 34.5f, .012f, z, 50, .016f, .065f);
+        }
+        foreach (float x in new[] { -40f, -28f, -15f })
+            p.Box(seam, x, .012f, 0, .07f, .016f, 144);
+        foreach (float x in new[] { -54f, -44f })
+            p.Box(steel, x, .028f, 0, .17f, .055f, 143);
+        foreach (float x in new[] { -58.4f, -39.3f })
+            p.Box(ochre, x, .035f, 0, .16f, .015f, 142);
+        for (int z = -30; z <= 54; z += 42)
+        {
+            for (int i = 0; i < 10; i++)
+                p.Box(ivory, -3.8f + i * 1.27f, .042f, z, .62f, .015f, 2.2f);
+        }
+        for (int z = -56; z <= 60; z += 24)
+        {
+            p.Box(ivory, 5.1f, .042f, z, .24f, .012f, 2.7f);
+            foreach (int side in new[] { -1, 1 })
+                p.Beam(ivory, new Vector3(5.1f + side * .7f, .043f, z + .25f),
+                    new Vector3(5.1f, .043f, z + 1.6f), .21f, .015f);
+        }
+        p.Finish("Terminal paving");
+    }
+
+    void Perimeter()
+    {
+        var p = new PortSection("Quay edge and perimeter", Vector3.zero);
+        // A low solid curb and two rails run the full length of the waterside
+        // edge. Other edges have continuous parapets behind the verges.
+        p.Box(concrete, -59.7f, .19f, 0, .6f, .38f, 144, true);
+        p.Box(steel, -59.7f, 1.06f, 0, .075f, .09f, 144, true);
+        p.Box(zinc, -59.7f, .7f, 0, .055f, .06f, 144, true);
+        for (int z = -70; z <= 70; z += 5)
+            p.Box(steel, -59.7f, .7f, z, .1f, .86f, .1f);
+        for (int z = -62; z < 70; z += 18)
+        {
+            p.Box(seal, -60.2f, -1, z, .5f, 1.6f, .85f);
+            p.Box(ochre, -57.3f, .24f, z, .66f, .48f, .68f, true);
+            p.Box(ochre, -57.3f, .53f, z, .94f, .14f, .68f);
+        }
+        p.Box(concrete, 59.8f, .78f, 0, .4f, 1.56f, 144, true);
+        foreach (int end in new[] { -72, 72 })
+            p.Box(concrete, 0, .78f, end, 120, 1.56f, .42f, true);
+        p.Box(turf, 56.7f, .055f, 0, 5.4f, .11f, 142);
+        for (int z = -62; z <= 62; z += 15)
+        {
+            p.Box(bark, 56.8f, 1.5f, z, .41f, 3, .41f, true);
+            p.Shape(leaf, PrimitiveType.Sphere, new Vector3(56.8f, 4.3f, z),
+                new Vector3(4, 4.4f, 3.6f), Quaternion.identity);
+            p.Shape(turf, PrimitiveType.Sphere, new Vector3(56.05f, 4, z + .65f),
+                new Vector3(2.65f, 3, 2.8f), Quaternion.identity);
+        }
+        for (int z = -52; z < 70; z += 28)
+        {
+            p.Box(zinc, 10.7f, 3.4f, z, .18f, 6.8f, .18f, true);
+            p.Beam(zinc, new Vector3(10.7f, 6.7f, z), new Vector3(8.6f, 7.45f, z), .14f, .14f);
+            p.Box(steel, 8.4f, 7.4f, z, .83f, .18f, .45f);
+            p.Box(ivory, 8.4f, 7.30f, z, .65f, .04f, .35f);
+        }
+        p.Finish("Perimeter works");
+    }
+    GameObject QuayCrane(Vector3 origin)
+    {
+        var p = new PortSection("South quay crane", origin);
+        foreach (int z in new[] { -5, 5 })
+        {
+            foreach (int x in new[] { -5, 5 })
+            {
+                p.Box(steel, x, .56f, z, 1.35f, 1.12f, 3.2f, true);
+                p.Beam(brick, new Vector3(x, 1, z), new Vector3(x * .82f, 13, z), .75f, .68f);
+                p.Collider(new Vector3(x, 4.6f, z), new Vector3(.8f, 7.2f, .72f));
+            }
+            p.Box(brick, 0, 12.7f, z, 10, .8f, .7f);
+            p.Beam(brick, new Vector3(-4.9f, 5, z), new Vector3(4.1f, 12.6f, z), .34f, .34f);
+            p.Beam(brick, new Vector3(4.9f, 5, z), new Vector3(-4.1f, 12.6f, z), .34f, .34f);
+        }
+        foreach (int x in new[] { -5, 5 })
+        {
+            p.Box(brick, x, 5.2f, 0, .65f, .75f, 10.7f);
+            p.Box(brick, x * .82f, 12.8f, 0, .82f, .85f, 11);
+            p.Beam(brick, new Vector3(x, 5.2f, -5), new Vector3(x * .82f, 12.8f, 5), .35f, .35f);
+        }
+        foreach (float z in new[] { -2.2f, 2.2f })
+        {
+            // Cantilevered triangular lattice boom extends past the apron over water.
+            p.Box(brick, -6, 15.1f, z, 38, .48f, .45f);
+            p.Box(brick, -6, 16.7f, z, 38, .33f, .36f);
+            for (int x = -25; x < 13; x += 2)
+            {
+                float a = (x + 25) % 4 == 0 ? 15.2f : 16.65f;
+                p.Beam(brick, new Vector3(x, a, z), new Vector3(x + 2, 31.85f - a, z), .22f, .22f);
+            }
+            p.Beam(brick, new Vector3(-4.1f, 13, z), new Vector3(-4.1f, 23.6f, z), .6f, .6f);
+            p.Beam(brick, new Vector3(5, 13, z), new Vector3(-4.1f, 23.6f, z), .54f, .54f);
+            p.Beam(steel, new Vector3(-4.1f, 23.4f, z), new Vector3(-24.1f, 16.9f, z), .1f, .1f);
+            p.Beam(steel, new Vector3(-4.1f, 23.4f, z), new Vector3(12.2f, 16.9f, z), .1f, .1f);
+        }
+        p.Box(brick, -4.1f, 23.6f, 0, .68f, .55f, 5);
+        for (int x = -24; x <= 12; x += 6)
+            p.Box(brick, x, 15.1f, 0, .35f, .35f, 4.5f);
+        p.Box(ivory, 6, 17.65f, 0, 5.4f, 1.8f, 4.15f);
+        p.Box(steel, 6, 18.62f, 0, 5.6f, .22f, 4.4f);
+        p.Box(ivory, 4.4f, 13.65f, -3.5f, 2.6f, 2.05f, 2.35f);
+        p.Box(glass, 4.4f, 14, -4.69f, 2.18f, .85f, .05f);
+        p.Box(glass, 5.72f, 14, -3.5f, .05f, .85f, 1.94f);
+        p.Box(steel, -15.5f, 14.85f, 0, 2.8f, .49f, 3.7f);
+        foreach (float z in new[] { -1.4f, 1.4f })
+            foreach (float x in new[] { -16.4f, -14.6f })
+                p.Box(steel, x, 11.4f, z, .075f, 6.55f, .075f);
+        p.Box(ochre, -15.5f, 8.04f, 0, 3.25f, .34f, 4.1f);
+        p.Finish("Rail mounted quay crane");
+        return p.root;
+    }
+
+    void FreightYard()
+    {
+        // Eight existing ISO boxes, grouped into short rows with access aisles.
+        Vector3[] slots = {
+            new(-15, 0, -20), new(-27, 0, -20), new(-27, 2.62f, -20),
+            new(-15, 0, 6), new(-27, 0, 6), new(-15, 2.62f, 6),
+            new(-15, 0, 32), new(-27, 0, 32)
+        };
+        var p = new PortSection("Cargo container", slots[0]);
+        p.Box(cargo[0], 0, 1.31f, 0, 2.44f, 2.62f, 12.2f, true);
+        foreach (int direction in new[] { -1, 1 })
+        {
+            for (int i = 0; i < 35; i++)
+                p.Box(cargo[0], direction * 1.235f, 1.31f, -5.75f + i * .334f, .045f, 2.39f, .13f);
+            for (int i = 0; i < 2; i++)
+            {
+                p.Box(cargo[0], direction * .6f, 1.31f, (i == 0 ? -1 : 1) * 6.118f, 1.12f, 2.35f, .035f);
+                p.Box(zinc, direction * .65f, 1.31f, (i == 0 ? -1 : 1) * 6.16f, .055f, 2.34f, .045f);
+            }
+            p.Box(steel, direction * 1.19f, 2.58f, 0, .08f, .1f, 12.23f);
+        }
+        p.Box(ivory, .69f, 1.94f, -6.157f, .6f, .18f, .015f);
+        p.Finish("Corrugated freight box");
+        for (int i = 1; i < slots.Length; i++)
+        {
+            var box = Object.Instantiate(p.root, slots[i], Quaternion.identity);
+            box.name = p.root.name;
+            var renderer = box.GetComponent<MeshRenderer>();
+            var mats = renderer.sharedMaterials;
+            int paintedSurface = System.Array.IndexOf(mats, cargo[0]);
+            mats[paintedSurface] = cargo[i % cargo.Length];
+            renderer.sharedMaterials = mats;
+        }
+    }
+
+    void TransitSheds()
+    {
+        var p = new PortSection("South transit shed", new Vector3(34, 0, -30));
+        p.Box(ivory, 0, 3.15f, 0, 28, 6.3f, 28, true);
+        p.Box(concrete, 0, .5f, 0, 28.1f, 1, 28.1f);
+        // Ridge runs along the loading bays. A solid gable slice closes each end.
+        for (int i = 0; i < 14; i++)
+        {
+            float h = 1.55f * (1 - Mathf.Abs((i + .5f) / 7f - 1));
+            p.Box(ivory, -13 + i * 2, 6.3f + h * .5f, 0, 2, h, 28);
+        }
+        foreach (int side in new[] { -1, 1 })
+        {
+            Vector3 a = new Vector3(0, 8, 0), b = new Vector3(side * 14.8f, 6.24f, 0);
+            p.Beam(blue, a, b, .35f, 29.6f);
+            for (int z = -14; z < 15; z += 2)
+            {
+                a.z = b.z = z;
+                p.Beam(blue, a + Vector3.up * .17f, b + Vector3.up * .17f, .08f, .09f);
+            }
+        }
+        foreach (int z in new[] { -9, 0, 9 })
+        {
+            p.Box(steel, -14.05f, 2.18f, z, .12f, 4.35f, 5.3f);
+            p.Box(zinc, -14.14f, 2.08f, z, .12f, 3.95f, 4.85f);
+            for (int i = 1; i < 8; i++)
+                p.Box(steel, -14.22f, i * .49f, z, .018f, .038f, 4.78f);
+            p.Box(blue, -15, 4.53f, z, 2.15f, .18f, 6);
+            foreach (int side in new[] { -1, 1 })
+                p.Box(ochre, -14.58f, .57f, z + side * 2.68f, .17f, 1.14f, .17f, true);
+        }
+        foreach (int z in new[] { -1, 1 })
+        {
+            p.Box(steel, 0, 4.4f, z * 14.04f, 24, 1.42f, .12f);
+            for (int i = 0; i < 12; i++)
+                p.Box(glass, -11 + i * 2, 4.4f, z * 14.12f, 1.87f, 1.25f, .07f);
+        }
+        p.Finish("Transit shed");
+        var north = Object.Instantiate(p.root, new Vector3(34, 0, 29), Quaternion.identity);
+        north.name = "North transit shed";
+        Stencil("01   TRANSIT SHED", new Vector3(34, 2.8f, -44.2f), 0, .69f, steel.color);
+        Stencil("02   TRANSIT SHED", new Vector3(34, 2.8f, 14.8f), 0, .69f, steel.color);
+    }
+
+    void Gatehouse()
+    {
+        var p = new PortSection("North gate checkpoint", new Vector3(2, 0, 59));
+        p.Box(ivory, 9.7f, 1.6f, 0, 4.6f, 3.2f, 6.4f, true);
+        p.Box(blue, 9.7f, 3.27f, 0, 5.4f, .28f, 7.2f);
+        p.Box(glass, 9.7f, 1.95f, -3.24f, 3.7f, 1.05f, .12f);
+        p.Box(glass, 7.35f, 1.95f, 0, .12f, 1.05f, 5.4f);
+        p.Box(steel, 9.7f, 1.95f, -3.31f, .12f, 1.05f, .04f);
+        foreach (float side in new[] { -5f, 5f })
+        {
+            p.Box(zinc, side, 2.7f, 0, .27f, 5.4f, .29f, true);
+            p.Box(ochre, side, .43f, 0, .65f, .86f, .67f, true);
+        }
+        p.Box(steel, 0, 4.88f, 0, 10.55f, 1.55f, .35f);
+        p.Box(ivory, 0, 4.15f, -.18f, 10.5f, .055f, .025f);
+        p.Box(ivory, 0, .047f, -.7f, 8, .02f, .34f);
+        p.Finish("Gate checkpoint");
+        Stencil("出港   /   EXIT", new Vector3(2, 4.91f, 58.79f), 0, .91f, ivory.color);
+        var entry = new PortSection("Road direction sign", new Vector3(-6, 0, -32));
+        entry.Box(zinc, 0, 1.45f, .14f, .14f, 2.9f, .14f, true);
+        entry.Box(steel, 0, 2.65f, 0, 3.05f, 1.02f, .14f, true);
+        entry.Finish("Road direction sign");
+        Stencil("↑   出港  EXIT", new Vector3(-6, 2.66f, -32.09f), 0, .36f, ivory.color);
+    }
+
+    static void Stencil(string label, Vector3 position, float yaw, float height, Color ink)
+    {
+        var go = new GameObject(label);
+        go.transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
+        var mesh = go.AddComponent<TextMesh>();
+        mesh.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Resources/NotoSansCJKsc-Regular.otf");
+        mesh.fontSize = 64;
+        mesh.characterSize = height / 6.4f;
+        mesh.anchor = TextAnchor.MiddleCenter;
+        mesh.alignment = TextAlignment.Center;
+        mesh.text = label;
+        mesh.color = ink;
+        var r = go.GetComponent<MeshRenderer>();
+        r.sharedMaterial = mesh.font.material;
+        r.shadowCastingMode = ShadowCastingMode.Off;
+        r.receiveShadows = false;
+    }
+
+    void Loot()
+    {
+        Vector3[] positions = {
+            new(-10, 0, -32), new(-25, 0, -7), new(16, 0, -12),
+            new(-31, 0, 13), new(17, 0, 38), new(-9, 0, 49)
+        };
+        var p = new PortSection("Loot crate 1", positions[0] + Vector3.up * .45f);
+        p.Box(bark, 0, 0, 0, 1.1f, .9f, .85f, true);
+        p.Box(steel, 0, .46f, 0, 1.15f, .08f, .9f);
+        foreach (float x in new[] { -.38f, .38f })
+        {
+            p.Box(zinc, x, 0, -.431f, .06f, .9f, .04f);
+            p.Box(zinc, x, .51f, 0, .06f, .02f, .89f);
+        }
+        p.Box(ivory, 0, .06f, -.431f, .42f, .16f, .025f);
+        p.Box(ochre, -.16f, .06f, -.449f, .065f, .16f, .02f);
+        p.Finish("Supply crate");
+        var first = p.root.AddComponent<LootContainer>();
+        for (int i = 0; i < positions.Length; i++)
+        {
+            var crate = i == 0 ? first : Object.Instantiate(first, positions[i] + Vector3.up * .45f, Quaternion.identity);
+            crate.name = "Loot crate " + (i + 1);
+            crate.group = i;
+            crate.displayName = "旧港物资箱 " + (i + 1).ToString("00");
+        }
+
+        var supply = Object.Instantiate(first, new Vector3(-9.5f, .45f, -35.5f), Quaternion.identity);
+        supply.name = "Wearable supply crate";
+        supply.displayName = "穿戴装备箱";
+        supply.group = 5;
+        var supplyConfig = new SerializedObject(supply);
+        var contents = supplyConfig.FindProperty("itemIds");
+        string[] wearables = {
+            "chest_canvas", "bag_sling", "armor_duty",
+            "chest_patrol", "bag_hiking", "chest_modular",
+            "armor_patrol", "bag_expedition", "armor_heavy"
+        };
+        contents.arraySize = wearables.Length;
+        for (int i = 0; i < wearables.Length; i++)
+            contents.GetArrayElementAtIndex(i).stringValue = wearables[i];
+        supplyConfig.ApplyModifiedPropertiesWithoutUndo();
+    }
+}

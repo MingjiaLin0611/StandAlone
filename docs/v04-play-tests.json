@@ -1,0 +1,70 @@
+{
+  "success": true,
+  "command": "command test status",
+  "data": {
+    "command": "test status",
+    "parameters": {},
+    "result": {
+      "status": "completed",
+      "duration": 9.75,
+      "summary": {
+        "total": 6,
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "inconclusive": 0
+      },
+      "results": [
+        {
+          "fullName": "FlowSmokeTests.TwoRoundTripsKeepOnePlayerListenerAndUsableViews",
+          "status": "Passed",
+          "duration": 6.9244979,
+          "message": null,
+          "stackTrace": null
+        },
+        {
+          "fullName": "InventoryFlowTests.ContainerSearchRotationCancellationAndSceneRetention",
+          "status": "Passed",
+          "duration": 0.7439029,
+          "message": null,
+          "stackTrace": null
+        },
+        {
+          "fullName": "LeanTests.WallsLimitBothSidesButOpenSpaceAllowsFullLean",
+          "status": "Passed",
+          "duration": 0.0170448,
+          "message": null,
+          "stackTrace": null
+        },
+        {
+          "fullName": "RangeTests.CameraOrMuzzleObstructionPreventsTargetHit",
+          "status": "Passed",
+          "duration": 0.6281052,
+          "message": null,
+          "stackTrace": null
+        },
+        {
+          "fullName": "RangeTests.KeyboardModifiersDriveMotorAndDiagonalIsNormalized",
+          "status": "Passed",
+          "duration": 0.6778597,
+          "message": null,
+          "stackTrace": null
+        },
+        {
+          "fullName": "RangeTests.ShotHitsTargetAndPauseBlocksAmmoConsumption",
+          "status": "Passed",
+          "duration": 0.6981531,
+          "message": null,
+          "stackTrace": null
+        }
+      ]
+    },
+    "target": {
+      "host": "127.0.0.1",
+      "port": 7800,
+      "projectPath": "C:\\Users\\林\\Desktop\\programming\\Unity\\Nightfall"
+    }
+  },
+  "errors": [],
+  "warnings": []
+}

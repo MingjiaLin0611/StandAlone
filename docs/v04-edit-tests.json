@@ -1,0 +1,140 @@
+{
+  "success": true,
+  "command": "command test run",
+  "data": {
+    "command": "test run",
+    "parameters": {
+      "mode": "editor",
+      "filter": "Nightfall",
+      "filter-type": "Assembly"
+    },
+    "result": [
+      {
+        "fullName": "GripAnatomyTests.AnatomicalHandOccupiesItsOwnSideAndCurlsTowardPalm(\"R\",1.0f)",
+        "status": "Passed",
+        "duration": 0.0208231,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "GripAnatomyTests.AnatomicalHandOccupiesItsOwnSideAndCurlsTowardPalm(\"L\",-1.0f)",
+        "status": "Passed",
+        "duration": 0.0006688,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "InventoryTests.CatalogContainsThirtyUniqueItemsAndSixRarities",
+        "status": "Passed",
+        "duration": 0.0095307,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "InventoryTests.FailedTransferRetainsSourceAndSuccessfulMoveHasOneOwner",
+        "status": "Passed",
+        "duration": 0.0022258,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "InventoryTests.HiddenItemsCannotBeTransferred",
+        "status": "Passed",
+        "duration": 0.0001894,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "InventoryTests.RotationChangesFootprintAndRejectsOverflow",
+        "status": "Passed",
+        "duration": 0.0005597,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "InventoryTests.SearchRevealsSequentiallyAtExactQualityDurations",
+        "status": "Passed",
+        "duration": 0.0020804,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "MovementSpeedTests.HeldModifiersChooseExpectedSpeed(False,False,3.5f)",
+        "status": "Passed",
+        "duration": 0.0011738,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "MovementSpeedTests.HeldModifiersChooseExpectedSpeed(True,False,6.0f)",
+        "status": "Passed",
+        "duration": 0.0000619,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "MovementSpeedTests.HeldModifiersChooseExpectedSpeed(False,True,1.5f)",
+        "status": "Passed",
+        "duration": 0.0000246,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "MovementSpeedTests.HeldModifiersChooseExpectedSpeed(True,True,1.5f)",
+        "status": "Passed",
+        "duration": 0.0000209,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "NavigationTests.DuplicateClickIsRejectedUntilLoadCompletes",
+        "status": "Passed",
+        "duration": 0.0002464,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "NavigationTests.InvalidDestinationDoesNotLockNavigation(null)",
+        "status": "Passed",
+        "duration": 0.0002325,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "NavigationTests.InvalidDestinationDoesNotLockNavigation(\"\")",
+        "status": "Passed",
+        "duration": 0.0000303,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "NavigationTests.InvalidDestinationDoesNotLockNavigation(\"Unknown\")",
+        "status": "Passed",
+        "duration": 0.0000209,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "WeaponStateTests.CadenceAndEmptyMagazineDoNotConsumeExtraRounds",
+        "status": "Passed",
+        "duration": 0.000288,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "WeaponStateTests.ReloadBlocksShootingAndCannotRestartItsTimer",
+        "status": "Passed",
+        "duration": 0.0002784,
+        "message": null,
+        "stackTrace": null
+      }
+    ],
+    "target": {
+      "host": "127.0.0.1",
+      "port": 7800,
+      "projectPath": "C:\\Users\\林\\Desktop\\programming\\Unity\\Nightfall"
+    }
+  },
+  "errors": [],
+  "warnings": []
+}

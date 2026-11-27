@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ArmedLocomotion
+  m_Controller: {fileID: 9100000, guid: 56573bbe73e009945ba489455241c2ca, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: 57c64011b9f22de48ba8e5c39f92d519, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 07e30fb6560e3db4f982c5c6142e33c8, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: a646beab28ddfda46ab0ca11cb4b5aca, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: c4178b36ce4279c4a8763c3f194e3994, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 789a246fab58891418bd4cda47a6cb76, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: f79d95617436bb646966a9068c7ddfa9, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 87421c2e9bc445b4a9871e379113c442, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 4c0fa3235f251dc4e901b7a28b90923f, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 78c155c41609e3b459d4b41e49882daa, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: a11044d4143da0d44a64b185f23d0001, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 0524020e1ca096642a1d72c0bd349820, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: e7b8414abe4ca224c84b709e0e0bd3b3, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 027105250be2e364890150e69d1a6962, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 4e567a6b7b03a07448146477a03b0672, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: f4d851d2ec555be418c1f14d20a17295, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: e3cee5829475de04eb8936059fe9cab6, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 73899dc04c561984a8569f50fbe26775, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: e2148136b5fa4b7409a90b6ec08e2f8d, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 9a417127674466447ad6e09b7ae895b4, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 517e200969e49cf4c8d1b3e43553e029, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 8b1deedde2fc04146b0acc25be522989, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 8b3aaa363e00acd4ca5651d27653d332, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 67251df00fecf6c479052d4c3bdf4700, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: deb28cf78ff295449a8f295d7711ebdd, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: ef50dd8f11b50fb4086b820b98006d1d, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: e1d61026b8dccb74e9524242d8710b55, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 6d06e4eae9831d9408d05153d6a9a4be, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: f3bd178ed048a1b4e9c5f96fe1e6a12d, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 95c9291a90c3c4940a0af617db14ea04, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 7c2121e3ce084804f8cf021d3b194d02, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: b8ca287f245e80344b91132f64966694, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: ee96c60730d06db45a2a3953a4ef48e2, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 7a840e3a64a825c449c973d691a130b0, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 1758527238b06db4ea7d13b73f7fb409, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 55f2d897de5815c4ca873e565902f131, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: f1af03703cb63324880e30ffb95538af, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: fe296e1331655504ba40381bdeeadcae, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 7d5cc0f5e6026dc43828859c01bf9b9b, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: ac0dc191d5cd3a04b99107211dfa284e, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 747b9db89249a9e409bb6f81cbcd66ad, type: 2}

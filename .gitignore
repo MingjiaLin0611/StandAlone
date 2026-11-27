@@ -1,0 +1,14 @@
+.downloads/
+staging/
+.superpowers/
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Oo]bj/
+**/[Ll]ogs/
+**/[Uu]serSettings/
+Builds/
+*.csproj
+*.sln
+*.slnx
+.vs/
+.DS_Store

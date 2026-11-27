@@ -1,0 +1,13 @@
+AR-15 firing recordings: The Free Firearm Sound Library / Still North Media, Ben Jaszczak and contributors.
+License: CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://opengameart.org/content/the-free-firearm-sound-library
+Download mirror (D_24P.wav): https://github.com/petroulacl/fps-asset-kit/tree/main/sfx/firearm_sfx/Prepared%20SFX%20Library/AR-15
+Edits: two transient-aligned excerpts, 96 -> 48 kHz PCM, attenuation and tail fades.
+Reproducible edit script: tools/Prepare-RifleAudio.py
+
+Rifle reload: SpringySpringo, Gun reload sounds.
+License: CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://opengameart.org/content/gun-reload-sounds
+Original: https://opengameart.org/sites/default/files/assaultriflereload1_0.wav
+Renamed RifleReload.wav, no waveform edits.
+Retrieved 2026-11-15. No paid audio used.

@@ -1,0 +1,181 @@
+# Verification
+
+## 2026-11-27 · 收纳滚动边界与拖拽图标
+
+随身储物调整为 4 列 1 行，固定在胸挂上方。PlayMode 用巡逻胸挂和远行背包连续向上、向下各滚动 12 次，检查两端的实际位置、反向滚动和最后一行的点击命中。跨栏拖放测试检查拖拽图标的精灵、透明度、指针位置和松手后的清理。[背包界面](screenshots/inventory-horizontal-pocket.png)
+
+Unity 6000.3.28f1 通过 66 项 EditMode、45 项 PlayMode 和四组 PowerShell 规则测试。Windows x64 构建及静音启动检查通过。日志和测试结果位于 `staging/storage-scroll-drag/`。工作区基于 `9883af0`，运行时 DLL SHA-256 为 `4e0557f4fa137838bfdb24c63f2cffeb6cfe4a699b29158ae96d02eb84612375`。
+
+## 2026-11-27 · 来源容器换装、地面方盒与四格随身储物
+
+中栏胸挂上方固定显示 1 列 4 行。旧港码头的场景测试覆盖搜索中换装、原容器容纳失败回滚、背包内换装及从地面方盒交换装备。直接卸下后，方盒保留物品实例、耐久及内容物。第一与第三人称均验证了按品质显示名称、F 打开、重新穿戴及空盒清理。主菜单缺少落地点，卸下按钮禁用。[背包界面](screenshots/inventory-ground-storage.png) · [地面方盒](screenshots/ground-equipment-hover.png)
+
+Unity 6000.3.28f1 通过 66 项 EditMode、45 项 PlayMode，零跳过。四组 PowerShell 规则测试通过。Windows x64 构建和首场景静音启动检查通过；交互在 PlayMode 验证。自动验证传入 `-nosound` 和 `NIGHTFALL_MUTE_AUDIO=1`，PlayMode 和独立程序日志确认静音初始化。结果位于 `staging/ground-equipment/`。工作区基于 `9883af0`，本轮未提交；运行时 DLL SHA-256 为 `26d3510abac866c7c031670c8c72eb53b5ea41125afa513492bc9ca04c598e0a`。
+
+## 2026-11-27 · 双击换装与护甲容量
+
+三档护甲均无内部格子，穿戴槽、护甲等级、耐久和外部占格保留。旧港场景的鼠标输入测试覆盖双击穿戴、双击和拖至已占用槽换装、空间不足时的静默回滚，以及返回主菜单后收纳状态的保留。[游戏画面](screenshots/wearable-inventory-current.png)
+
+Unity 6000.3.28f1 通过 61 项 EditMode 和 44 项 PlayMode，零跳过；库存 PowerShell 检查通过。Windows x64 构建及启动检查通过，交互验证在 PlayMode 执行。结果在 `staging/wearable-gestures/`。当前工作区基于 `9883af0`，本轮未另行提交。打包运行时 DLL 的 SHA-256 为 `f0c10def59e7307f755c577781b0b2a572b0d7a623c421ac8a6f12d6712a7a2f`。
+
+## 2026-11-27 · 穿戴装备与三栏收纳
+
+旧港出生点左前方增设「穿戴装备箱」。原有六箱各五件，默认物品和搜索顺序已回归。胸挂、背包和护甲各三档，耐久和内部格子属于单个实例。保留原有 5×10 储物区作为换下装备的目的地。护甲等级暂取 1、3、5。
+
+左栏显示人物、武器和穿戴槽，中栏同时列出各装备的实际格子，右栏搜刮目标依搜索进度逐件揭示。已保存场景的鼠标与按钮回归覆盖从右栏拖到左栏穿戴、从右栏拖到中栏存放、重叠放置和满格换装时原状保留、滚动前后命中区域、返回主菜单后继续整理同一批物品。[已穿三件装备时的游戏画面](screenshots/wearable-inventory.png)
+
+Unity 6000.3.28f1 全部 61 项 EditMode、44 项 PlayMode 通过，零跳过。四组 PowerShell 规则检查通过。原版和方块角色的三个挂点已验证重复准备、视角切换和模型绑定。穿戴物的三维模型按要求延后，实际叠穿、奔跑和换弹遮挡待接入模型后验收。
+
+Windows x64 构建通过，启动检查观察到 Direct3D 11、程序集、PhysX 和首场景加载；拖放与切图操作在编辑器 PlayMode 实测。工程基于 `9883af0` 所在工作区，本轮源码未提交。打包的 `Nightfall.Runtime.dll` SHA-256 为 `ac08b06fae88a9c1dddcb7912e2c8cf0914e9b40661cc3f8cf8030eab26e00e7`。完整结果在 `staging/wearables/final-EditMode.xml`、`final-PlayMode.xml`、`final-build.log` 和 `player.log`。
+
+## 2026-11-26 · 随机后坐、开镜连射与中心命中
+
+在旧港码头对准 13.9 米外的靶板，保持鼠标静止，开镜连射八发。逐发用击发时刻的画面中心独立求出靶面交点，并核对命中记录、曳光终点和弹孔位置。这一轮第八发比首发高 0.947 米，八发左右总跨度为 0.171 米。每发都会重新抽取偏移。对准具孔心的 144 次采样中，最大水平偏移为画面宽度的 0.25%，最大垂直偏移为画面高度的 0.31%。[开镜连射原速与慢放](screenshots/block-saki-aim-burst.mp4)
+
+第三人称使用当前镜头的中心选取落点。近处掩体单独挡住枪口时，中心点变为琥珀色，保留弹量。测试也覆盖连发间接续、暂停、松开后的视角回正，以及普通射击和末发的枪身复位。[第一与第三人称后坐实拍](screenshots/block-saki-recoil.mp4)
+
+Unity 6000.3.28f1 通过 43 项 EditMode 和 40 项 PlayMode，零跳过。四组 PowerShell 规则检查通过。Windows x64 构建通过 D3D11、程序集、PhysX 和首场景启动检查。原始测试与构建日志位于 `staging/aim-trajectory/`。运行时 DLL 的 SHA-256 为 `82b3fa1999479a9c3580ad00d9f3d933f7b95c21a91186555d355c13f1d98f15`。
+
+## 2026-11-26 · 奔跑起伏、射击后坐与末发复位
+
+第一人称奔跑时，持物画面在一个步态周期里的上下总行程为 3.4 厘米，左右总行程为 2.0 厘米。走路时持物稳定，第三人称持物跟随肩膀起伏。[双视角走跑实拍](screenshots/block-saki-movement.mp4)
+
+同一站姿下逐帧比较，第一人称单发上跳从 8.89° 降到 1.40°。两个视角共用斜后退动作，机身实测后退 3.2 厘米并向右移动 0.9 厘米。复原用时 0.20 秒。到达末发的制作片段尾部后，局部零件回到持枪姿势，归零的弹药仍隐藏。连续射击在进行中的位移上接续，暂停冻结进度。该版的逐帧录像源保存在 `staging/shot-motion/shot/`。
+
+`ShotRecoilTests` 覆盖两个人称的普通射击与末发、射击判定起点、重复触发与暂停。Unity 6000.3.28f1 通过 43 项 EditMode 和 36 项 PlayMode，零跳过。四套 PowerShell 规则检查通过。原始结果位于 `staging/shot-motion/baseline.xml`、`edit.xml`、`play.xml`。Windows x64 构建完成，启动检查通过 D3D11、程序集、PhysX 和初始场景加载，动作交互在 PlayMode 验证。运行时 DLL SHA-256 为 `9dd67e7e9ac3a5a5e4f9c3617cba3aae5441e9492d6482a373ab8081ac4662dd`。
+
+## 2026-11-26 · 经典方块祥子与换弹重定向
+
+内置皮肤只使用六个 Classic 基础区，共 1,632 个不透明像素、10 种颜色。游戏中实测方块角色身高 1.706 米，肩至腕 0.458 米，掌宽 0.092 米，装备长 0.895 米。第一人称与全身模型使用相同的网格尺寸。关节截面从切口旁的皮肤像素取色。[全身同机位对照](screenshots/block-saki-scale.jpg)
+
+以每秒 60 帧检查原包的三段换弹。第一人称在六组左右臂采样中，上臂、前臂和手掌之间的弯折均为 0.0°。第三人称保留肩部挂点，前臂与手掌保持共线，动作超过可达距离时保持骨长。覆盖了换弹途中从第一人称切到第三人称并切回，以及回到静止姿势。[两个视角的三段完整换弹](screenshots/block-saki-reload.mp4)
+
+持物走跑测试在每个视角下分别驱动行走和奔跑，读取完成姿态求解后的两侧上臂、前臂和手腕。以镜头或玩家为参照，修复前的最大步态摆幅为 36.60°。本次 24 组采样的最大摆幅为 0.00°。本次版本的连续画面位于 `staging/steve-style/motion/`。
+
+Unity 6000.3.28f1 通过 43 项 EditMode、31 项 PlayMode，零跳过。四套 PowerShell 规则检查通过。原始结果在 `staging/steve-style/edit-final.xml`、`play-final.xml`、`baseline.xml`。Windows x64 出包成功，启动检查确认 Direct3D 11、程序集、物理和首场景完成初始化。运行时 DLL SHA-256 为 `4dd6e4b1ac41a15ed9af7ea556fe19e62abb88becf065ace09ec83f4a17fc949`。动作与视角交互在 PlayMode 验证。
+
+## 2026-11-26 · 方块祥子与 MC 模型导入
+
+方块祥子已设为活动玩家。Unity 6000.3.28f1 在相同的地图、机位、站姿和装备下测量了两种角色。下表为世界单位（米），掌宽取持枪时右手蒙皮沿掌横轴的投影跨度。方块祥子的全身与第一人称版本使用相同的手臂顶点尺度。
+
+| 角色 | 可见身高 | 左右上臂关节间距 | 肩至腕骨链 | 掌宽 | 装备长度 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 原版祥子 | 1.704 | 0.208 | 0.454 | 0.072 | 0.895 |
+| 方块祥子 | 1.710 | 0.249 | 0.458 | 0.094 | 0.895 |
+
+本次初版的全身与第一人称原图保存在 `staging/block-saki/frames/`。38 项 EditMode、26 项 PlayMode 全数通过，零跳过。测试涵盖经典与 Slim 皮肤反复生成、双视角手臂尺寸、.bbmodel 分组与贴图、外部模型重新导入后的骨架快照、换弹后恢复和视角往返。四个 PowerShell 规则检查通过。XML 在 `staging/block-saki/edit-final.xml`、`staging/block-saki/proportions-play.xml`。
+
+`BuildPlayer.Windows` 成功构建 `Builds/Nightfall-Windows/Nightfall.exe`，其运行时 DLL SHA-256 为 `35d6b5dc5e61850dc767fd8b3630f9b9c6ea9cbcb5d6be8c68208ebdff5e0335`。独立程序启动冒烟通过 Direct3D 11、程序集、PhysX 和场景加载检查，动作交互在 PlayMode 验证。源码未另行提交。
+
+## 2026-11-26 · 主工程架构审查
+
+重构前的 PlayMode 基线为 22/22。重构后，Unity 6000.3.28f1 完整 EditMode 为 30/30，PlayMode 为 23/23，均为零跳过。四个 PowerShell 规则检查均通过。运行记录位于 `staging/review-20261126/` 的 `baseline-play.xml`、`edit-final.xml`、`play-final.xml`。检查包括已有场景读取旧的设备引用、卸下与重新绑定、两轮真实菜单按钮回调、两个人称之间的往返、容器顺序、连续旋转、越界转移、生成角色恢复动画引用。
+
+新的 Windows x64 包由 `BuildPlayer.Windows` 生成，Unity 构建进程退出码为 0。启动入口为 `Builds/Nightfall-Windows/Nightfall.exe`，运行时 DLL 的 SHA-256 为 `270ae3e8c905a77e8236a2a26d641d854e70ab6b4c1f40142e23b4ae8b9c0414`。检查了三个打包场景、运行库和素材说明，素材说明与来源文件逐字节一致。独立程序在 Direct3D 11 下启动，完成程序集和 PhysX 初始化。独立程序做了启动冒烟，全流程交互回归在编辑器 PlayMode 执行。构建与启动日志分别见 `staging/review-20261126/build.log`、`standalone.log`。
+
+新包验证后，把下表中的 22 个旧开发包移入 Windows 回收站。共 4,147 个文件，4,014,116,982 字节。已逐项核对回收站原路径，`Builds/` 下剩余 `Nightfall-Windows`。GCR 的早期独立试玩构建也在这 22 项中，其工程副本位于 `staging/GCR-M4A1-FirstPerson`。
+
+### 历史包和代码的对应关系
+
+Git 在审查时只有设计文档提交 `9883af0`。下面是清理前直接从包内提取的运行时程序集 SHA-256。构建时刻按本地记录排列。同列相同表示运行代码相同，资源和编辑器工具需要独立核查。
+
+- v03 → v04 的运行时增加了 110 个方法，涉及物品、搜索与 UI。v08 与 v09 的运行程序集完全相同，但包中的资源文件有差异。
+- 角色整合的八个样本（Saki-M4A1 至 MenuToon，取下表末八项）做了七次相邻方法体对比。`CharacterPresentation.Start` 和 `UpdateCarryMotion` 各变 5 次，`CharacterPresentation.LateUpdate` 与 `GcrView.LateUpdate` 各变 4 次，`CharacterGrip.LateUpdate` 变 3 次。模块级计数与扩展约定见 [AGENTS.md](../AGENTS.md)。
+- 审查开始时，主工程玩家编译缓存的运行时程序集与 MenuToon 一致，此包由 `staging/saki-menu-render/build.ps1` 导出。GCR 独立试玩包及 Saki-Aim 的 DLL、PDB 文档校验和分别与 `staging/GCR-M4A1-FirstPerson` 和 `.downloads/rig-validation/Nightfall` 的缓存和源码对应。其余包的完整可重建源码版本未知。
+
+<details>
+<summary>展开 22 个历史构建的运行时代码指纹</summary>
+
+| 构建目录 | Nightfall.Runtime.dll SHA-256 |
+| --- | --- |
+| `Nightfall` | `e575c01f113abc2674fb350489704d3ab0b4574ab7d2e869705c6c76d778209a` |
+| `Nightfall-v02` | `ba08101b381a480f14262d2abd7edbebe6e4b990f31f2840df9c6db83a03bfa6` |
+| `Nightfall-v03` | `6d534c14b6541e5d8e34b9982a72288f57859133ad4289c91a35b0435686c924` |
+| `Nightfall-v04` | `48d1a446acaa82bfc9a8be6211e406c9e2614f3ce36c31009270aeda85353c7a` |
+| `Nightfall-CharacterRig` | `ba6f0347e3c7f46c5d43e07865570e485cdd9b9f92db93bad8f1ee476b7fe1f0` |
+| `Nightfall-v06` | `cdcbb092b35d69e62d2d84aaffb1374909b2b306b46b8bdf603920181a081161` |
+| `Nightfall-Saki-Local` | `83420f20e51761bb0bb60071ebeaeb1fa64e1acd233f258756f445f275d23548` |
+| `Nightfall-v07` | `d37fc1d66e325f72f55d0ae1eb08746377ca974c5e0c4403be66dd8b04dbe835` |
+| `Nightfall-v08` | `71fdcd98416bb064c7bd21c11281bc3abe99a2ad2b0b761d2b0506cba2dd238c` |
+| `Nightfall-Saki-Perspective` | `3c51985799cb10b30fbb72424ac62a956b3ac1c1711e0bb1a39788f6ae8560a2` |
+| `Nightfall-v09` | `71fdcd98416bb064c7bd21c11281bc3abe99a2ad2b0b761d2b0506cba2dd238c` |
+| `Nightfall-v10` | `758d3fe7a69d049c73dc42b1fea3dd61867c7d0bdeeaa2838256dc4281c44e2f` |
+| `Nightfall-Saki-Aim` | `6be9a19cbfa6dbd6883bbed97bf7f806c956573bfcd9ea217ad2314c075e4ef3` |
+| `GCR-M4A1-FirstPerson` | `235407f5e103758b9bd19e2bc5c7bfedcc962c57f957fb4658f72fd1954dab89` |
+| `Nightfall-Saki-M4A1` | `cf68ecb73817e8c96d018a441e61bf894e6a5a926ddc2a12a4a7aed3ce5c3c09` |
+| `Nightfall-Saki-M4A1-GripFix` | `4ebf461ddb01b261224357d537d4588b1781bfbd89ccc63c25c24730b1c2f3ca` |
+| `Nightfall-Saki-ArmedMotion` | `1f96a0de360baa1dca56f33f622526e031eab4e93701b702adc1606627eb6bef` |
+| `Nightfall-Saki-FPView` | `71af07f50f7072f212cc113eda66ae25fd33b8b1094e9c53aec1cc9e24a3b77c` |
+| `Nightfall-Saki-M4A1-FP` | `3de76855dd1e7e5142648a8e491ed8d640a701f4d179c16d03033433b3015953` |
+| `Nightfall-Saki-M4A1-WristFix` | `55582c44c1d4007fb0bfbf4208e186779b7596187cb0316c276761aca5a02337` |
+| `Nightfall-Saki-M4A1-SteadyCarry` | `201968642f810e1f529aa7286f50c813dd571022c0b47a8daa48c1c4812c8a8f` |
+| `Nightfall-Saki-MenuToon` | `28fde3390e75e1b31319bd3a887c92d9b12bd374144df4af093da0ec52a4f796` |
+
+</details>
+
+以下章节记录当时的版本，历史路径用于识别构建。
+
+## v06 — Old Port terminal, 2026-11-22
+
+- Unity 6000.3.28f1 regenerated MainMenu, Hideout and TestMap. The port scene has a 120 × 144 m quay, eight freight containers and six searchable crates. The port regression checks the two container types and the removal of training props.
+- Twenty EditMode tests and eight PlayMode gameplay tests passed. An additional temporary PlayMode capture rendered the menu, photo card, arrival view and terminal overview. The reviewed frames are in `docs/screenshots/v06-*.png`.
+- The Windows x64 build completed at `Builds/Nightfall-v06/Nightfall.exe`. The startup smoke check initialized Direct3D 11, loaded managed assemblies and initialized physics. Interaction checks ran in Unity PlayMode.
+
+## v04 — backpack and container search
+- Windows build succeeded: Editor logged `NIGHTFALL_BUILD_READY v04 — backpack and sequential container search`; output `Builds/Nightfall-v04/Nightfall.exe` with companion data. An initial build hit the known Pipeline dynamic-assembly metadata error; explicitly calling `EditorUtility.RequestScriptReload()` and then invoking the compiled build menu resolved it. `command recompile` alone reports `up_to_date` when sources have not changed and does not force this reload.
+- Final EditMode: 17 passed, 0 failed (`docs/v04-edit-tests.json`). Final PlayMode: 6 passed, 0 failed, 9.75 seconds (`docs/v04-play-tests.json`).
+- Core inventory checks cover a 30-item / six-quality catalog, rotation and grid bounds, overlap rejection, atomic transfer, hidden-item transfer denial, exact reveal thresholds and carrying leftover time into the next item. The standalone PowerShell core test passed after a missing-implementation failure.
+- Runtime test opens an actual scene container by raycast; checks immediate open before reveal, disabled movement/shooting, close/reopen pause continuity, invalid placement and cancellation retaining the item, R rotating without reload, transfer, and backpack retention after loading MainMenu.
+- Independent review identified keyboard navigation reaching hidden menu buttons. Opening the inventory now deactivates the lower scene Canvas and clears EventSystem selection. Runtime regression selects the menu backpack button first, verifies it becomes inactive with no selected control, and verifies restoration on close. Reviewer confirmed the fix.
+- Final native Game View captures inspected: `v04-empty-search.png` (no premature item names/footprints), `v04-partial-search.png` (2 of 5 revealed, timer/progress), `v04-backpack.png` (rotated 3×2 drill transferred and selected, 6/50 capacity, details). Background made opaque and capacity label height increased after visual inspection. Earlier `v04-container*.png` images are intermediate diagnostics, not the final UI.
+- UI testing used the editor and simulated Input System R, not physical mouse drag in the standalone player. Item visuals are text and quality-color placeholders. Backpack persists only for the current process; map containers reset each visit. No disk save, stash transfer, stacking, weight or item use yet.
+
+## v03 — anatomical grip correction
+- User correctly identified that v02's grip remained anatomically wrong despite the previous visual review.
+- Root cause: right/left wrist anchors occupied opposite sides of the rifle in its +Z muzzle coordinate frame. The mirrored finger order made the same cross product point toward the back of the right hand and the palm of the left hand; using it identically bent right fingers backward.
+- Fixed right wrist on +X, left on -X, with side-aware palmar normals. Right middle/ring/little fingers flex around the grip; index reaches forward to the trigger area. Left palm faces upward under the fore-end. Forearm roll follows the palm to reduce wrist twisting.
+- New GripAnatomyTests failed both sides on v02, then passed after correction. Final EditMode run: 12 passed, 0 failed, recorded in docs/v03-edit-tests.json.
+- Final PlayMode regression: 5 passed, 0 failed (8.21s), recorded in docs/v03-play-tests.json.
+- Front and FPS captures are v03-grip-front.png and v03-grip-fps.png. v02 screenshots and review are retained only as history; they do not validate v03.
+
+## v02 — fitted hands, range, movement, lean and audio
+- EditMode: 10 passed, 0 failed (movement priority, navigation, ammo/cadence/reload).
+- Final PlayMode run: 5 passed, 0 failed, 7.75 seconds: two scene round trips, both-side lean wall limits, muzzle obstruction, actual keyboard reads plus CharacterController movement including diagonal speed, hit registration and pause gating. Audio and skinned-arm references are asserted.
+- A first movement integration test failed because the editor released its cursor between test frames. The test now advances the production Update synchronously after queued keyboard state and cursor lock; all speed checks pass. This is not a substitute for physical-keyboard standalone testing.
+- Menu close-up inspected: docs/screenshots/grip-fit.png. Right fingers wrap the grip, left hand meets the fore-end. FPS hip pose inspected: arms-fitted.png. ADS inspected: arms-ads.png, followed by a small 0.013m height correction to bring the front sight onto center.
+- Independent review found no blocker and closed the prior open-palm pose issue.
+- Full Ultimate Guns Pack FBX set imported; current actor remains Shino. First-person mesh retains arm triangles and positions shoulders/elbows separately from the menu pose.
+- AR-15 clips (0.954s / 0.973s) and rifle reload (1.556s) confirmed loaded in Unity. Sources are CC0; waveform excerpts/format conversion documented. Perceived loudness and sound character still need user listening feedback.
+- Q/E are hold-to-lean; F now returns from the map. Ctrl is slow movement; no footstep-audio stealth simulation yet.
+- Limitations: static grip and simple whole-rig reload motion, no articulated magazine handling, physical bullets, penetration, inventory or loot. Gun mesh can still visually meet/clip very close cover; camera lean and shooting rays have obstruction checks.
+- The original verification below describes v01 and is retained as history.
+
+## Verified
+- Unity 6000.3.28f1 installed; URP project created and opened with a working license.
+- Runtime/editor scripts compile. Initial SceneView naming conflict fixed.
+- Navigation PowerShell behavior test passed after observed failing stub.
+- Unity test run: **5 passed, 0 failed** — four EditMode cases, one PlayMode test running two full menu/hideout/map round trips.
+- PlayMode test covers duplicate load rejection, invalid scene rejection, pause/input enable state, viewpoint switching without teleport, and one player/Audio Listener per scene.
+- Live Editor frame count advanced from 1 to 8489; subsequent status reported playerLoopTicking=true.
+- Actual 1280×720 captures inspected for main menu, hideout overview, first-person room and test map; Chinese labels readable.
+- Fixed character facing direction and gun orientation; static hand pose remains prototype quality.
+- Fixed overlapping wall-base surfaces, added a ceiling visible in first person, and a directly visible return button in overview.
+- Independent source review found no blocking issues; its missing overview return button finding was fixed and observed in the built player.
+- Windows build completed: Editor logged NIGHTFALL_BUILD_READY. Output: Builds/Nightfall/Nightfall.exe plus companion files.
+- Launched the executable (PID 46140 at test time), observed its menu, clicked 藏身处, observed progress screen and completed room load.
+
+## Limitations
+- Built-player UI testing stopped when user input was detected, leaving the game open for the user. Physical keyboard movement, focus recovery, and map exit E interaction have not all been manually exercised in the standalone player. Scene transitions/view/input state were tested in Editor PlayMode.
+- The screenshot main-menu.png predates the last wrist-pose adjustment; the final executable was visually inspected separately.
+- No combat, looting, inventory, persistence or final-quality character animation.
+- Initial build through dynamic Pipeline eval failed because one PipelineEval assembly's GetName raised an illegal-byte-sequence error. Reloading assemblies and building through the compiled Nightfall/Build Windows Player menu succeeded. Use this menu for future builds.
+- CLI recompile occasionally reports HTTP 400 during domain reload; readiness and compilation were subsequently checked. This was not a game runtime failure.
+- Local repository is initialized on codex/first-prototype; Git author identity is not configured, so no commit was created.
+
+## 2026-11-22 · 人形角色换装与动画
+
+在 Unity 6000.3.28f1 中验证了 Shino GLB、CG-CA Gene 的 PMX 和 PMD，以及 Polygonal Mind 的 Crimsom Humanoid FBX。四个文件均复用了同一个控制器。准备后参考姿势高度均为 1.750 米；播放待机后的蒙皮高度为 1.690–1.707 米。逐模型检查了蹲姿髋部下降、脚踝高度、四向移动、蹲行、潜行和搜索时的手部位移，以及菜单与地图的实际 PlayMode 画面。
+
+调试阶段跑通了四个文件的实际预制体和第一人称握持。临时样例移出 Assets，默认恢复为 Shino。含旧港码头并行修改的独立项目副本通过 20 项 EditMode 和 8 项 PlayMode 测试，Windows 独立构建成功，无窗口启动检查通过。构建位于 Builds/Nightfall-CharacterRig/Nightfall.exe。独立版的完整手动操作未另行重测。
+
+原始验证记录在 .downloads/rig-complete-EditMode.xml、rig-complete-PlayMode.xml、rig-complete-Build.log、v05-rig2.log、v05-play3.log。

@@ -1,0 +1,8 @@
+Ultimate Guns Pack / Quaternius
+Author source: https://quaternius.com/packs/ultimategun.html
+Author upload: https://opengameart.org/content/low-poly-guns-pack
+Download: https://opengameart.org/sites/default/files/ultimate_gun_pack_by_quaternius.zip
+Retrieved 2026-11-15. License: CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+Used: AssaultRifle2_1.fbx, renamed AssaultRifle.fbx.
+Material colors adapted to Unity URP. Grip and muzzle anchors authored in this project.

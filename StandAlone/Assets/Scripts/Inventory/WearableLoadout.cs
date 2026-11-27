@@ -1,0 +1,50 @@
+namespace Nightfall
+{
+    public sealed class WearableLoadout
+    {
+        readonly GridItem[] equipped = new GridItem[3];
+
+        public GridItem Get(WearableSlot slot) => equipped[(int)slot];
+
+        public bool TryEquip(GridItem item) => TryEquip(item, item?.Owner);
+
+        // Unplaced items can be supplied by character setup with an explicit return grid.
+        // Items selected from a container can only be exchanged with that same container.
+        public bool TryEquip(GridItem item, GridInventory returnDestination)
+        {
+            if (item == null || !item.Data.Slot.HasValue || !item.Revealed || item.EquippedBy != null)
+                return false;
+
+            if (item.Owner != null && returnDestination != null && returnDestination != item.Owner)
+                return false;
+            returnDestination = item.Owner ?? returnDestination;
+            var slot = item.Data.Slot.Value;
+            var previous = Get(slot);
+            int x = 0, y = 0;
+            bool rotated = false;
+            if (previous != null && (returnDestination == null ||
+                !returnDestination.FindSpace(previous, item, out x, out y, out rotated))) return false;
+
+            item.Owner?.Remove(item);
+            if (previous != null)
+            {
+                previous.EquippedBy = null;
+                returnDestination.CommitPlacement(previous, x, y, rotated);
+            }
+            equipped[(int)slot] = item;
+            item.EquippedBy = this;
+            return true;
+        }
+
+        public bool TryUnequip(WearableSlot slot, GridInventory destination)
+        {
+            var item = Get(slot);
+            if (item == null || destination == null ||
+                !destination.FindSpace(item, null, out int x, out int y, out bool rotated)) return false;
+            equipped[(int)slot] = null;
+            item.EquippedBy = null;
+            destination.CommitPlacement(item, x, y, rotated);
+            return true;
+        }
+    }
+}

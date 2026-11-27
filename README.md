@@ -1,0 +1,88 @@
+# StandAlone
+
+Unity 单机二次元搜打撤原型。当前包含主菜单、藏身处、旧港码头、靶场、可替换人形角色、手部握持、Q/E 探头、4×1 随身储物、可穿戴胸挂与背包及逐件搜索容器。
+
+## 打开项目
+
+**直接试玩：双击 `Builds/StandAlone-Windows/StandAlone.exe`。** 保留同目录下的 `StandAlone_Data`、`MonoBleedingEdge` 和 DLL，不能只移动 exe。当前玩家角色是方块版丰川祥子。像素画参考了工程内很ying的哈呵制作的祥子模型。进入旧港码头后可使用来自 MC 模组 GCR 的 M4A1，右键点按开镜，第三人称长按肩射，R 换弹。
+
+在 Unity Hub 中添加本目录下的 `StandAlone` 文件夹，使用 Unity **6000.3.28f1**。
+打开 `Assets/Scenes/MainMenu.unity`，点击 Play。
+
+主菜单中央展示当前角色：
+- **藏身处**：进入房间。
+- **选择行动区域**：点击“开始行动”进入旧港码头，或点击“进入靶场”练习射击。
+- **背包**：查看本次运行中带回的物资。
+- **退出游戏**：关闭独立运行版本；编辑器中使用 Stop。
+
+## 操作
+
+| 场景 | 操作 |
+|---|---|
+| 藏身处总览 | 按住鼠标右键旋转，滚轮缩放 |
+| 藏身处视角 | V 或右上按钮切换总览 / 第一人称 |
+| 玩家视角 | Enter 或小键盘回车切换第一 / 第三人称；关镜后回到开镜前的人称 |
+| 移动 | WASD 移动，鼠标观察；按住 Shift 奔跑，Ctrl 静步，C 切换站立 / 下蹲；蹲姿按 Ctrl 潜行 |
+| 探头 | 按住 Q 左探、E 右探，松开回正；同时按下居中 |
+| 射击 | 按住左键连射，M4A1 射速为每分钟 850 发。右键点按开镜 / 关镜，第三人称按住右键约 0.22 秒进入肩射，松开恢复，R 换弹 |
+| 瞄准 | 腰射和肩射显示中心白点，枪口受阻时变橙。开镜时隐藏白点，通过枪上准具瞄准，着弹仍取击发瞬间的画面中心。持续射击时视角逐发上扬并略向两侧偏移，可用鼠标修正 |
+| 靶场 | 击中三个固定靶中任一靶面，屏幕中央会短暂闪出 X，并播放一声命中提示音 |
+| 背包 | Tab 打开 / 关闭；5 列 × 10 行，默认空背包 |
+| 容器 | 对准 2.8 米内的带金属包边和白色标签的物资箱，按 F 立即打开 |
+| 物品摆放 | 点击拿起再点击放置，或拖放；R 旋转；预览显示「放置」或「无效」 |
+| 取消摆放 | 右键或 Esc 取消，物品留在原处；未拿起物品时 Esc 关闭背包 |
+| 菜单 | Esc 打开 / 关闭，可返回主菜单 |
+| 旧港码头 | 沿主路箭头走到「出港 / EXIT」门架下，按 F 返回 |
+| 切回游戏窗口 | 点击游戏画面恢复第一人称鼠标控制 |
+
+## 更换玩家角色
+
+当前试玩版包含角色系统。更换角色后，使用下列编辑器流程更新试玩版。
+
+1. 把角色及贴图放入 Unity 项目的 Assets 文件夹，保留素材包的相对目录。原始 PMX、PMD 会自动导入。对于 FBX，可在 Inspector 的 Rig 页选择 Humanoid → Create From This Model → Apply。VRChat 角色可直接选择带有效人形 Avatar 的预制体。
+2. 在 Project 面板选中模型，打开 **StandAlone → 设为玩家角色**。窗口可预览全身动作、第一人称和瞄准姿势。遇到特殊骨名时，展开骨骼映射补选提示的关节，再点击「检查骨骼并预览」。
+3. 点击 **使用此角色**，从 MainMenu 开始 Play。主菜单、藏身处和地图都会读取当前角色。需要更新独立试玩版时，执行 **StandAlone → Build Windows Player** 并保留整个输出文件夹。
+4. 恢复方块祥子可执行 **StandAlone → 方块角色 → 生成并使用方块 Saki**。想使用原版祥子时，选择 `Assets/Art/Character/Saki/Saki.fbx` 并执行上面相同的角色设置流程。
+
+### 导入 Minecraft 角色
+
+| 手头的文件 | 在 Unity 中的操作 |
+| --- | --- |
+| 现代玩家皮肤 PNG | 将图片放进 `Assets`，在 Project 面板右击 PNG，选择 **StandAlone → 从皮肤生成并使用角色**。Steve 选经典手臂（4 px），Alex 选纤细手臂（3 px）。可以使用 64×64 及其整数倍方形贴图，包括帽子、袖套和裤腿外层。 |
+| Blockbench 的 `.bbmodel` 工程 | 把文件和相对路径引用的 PNG 一起放进 `Assets`，也可在 Blockbench 保存时嵌入 PNG。Unity 自动生成带层级、材质和蒙皮的模型。普通道具可以直接拖入场景。有完整人形关节的模型可用上面的角色设置流程。只有六个身体块的标准玩家模型，可将它的皮肤导出成 PNG，走上一行自动补齐肘、腕、膝、踝。 |
+
+模型导入器读取 Blockbench 4.5–5.x 保存的 Generic、Skin、Bedrock Entity 和 Java Block 方块工程，导入绑定姿态、方块 UV 或逐面 UV、旋转中心和分组。非方块网格、Blockbench 动画片段，以及 Minecraft 运行时使用的原始 JSON 需要先在 Blockbench 中处理。玩家动作由 StandAlone 的 Humanoid 控制器驱动。
+
+内置祥子使用史蒂夫式方头、直筒躯干与等截面四肢，蓝发和服装画在基础皮肤上。可编辑像素源稿为 `ArtSource/BlockSaki/draw_skin.py`，成品为 `StandAlone/Assets/Art/Character/BlockSaki/SakiSkin.png`。修改内置皮肤后，执行 **生成并使用方块 Saki** 可以更新角色。第一人称使用从全身模型提取的同尺寸手臂网格，双手按整块手掌定位，允许与设备局部相交。[同机位全身对照](docs/screenshots/block-saki-scale.jpg) · [第一人称动作截图](docs/screenshots/block-saki-actions.jpg) · [旧版开镜连射与实际落点](docs/screenshots/block-saki-aim-burst.mp4) · [双视角射击与末发复位](docs/screenshots/block-saki-recoil.mp4) · [双视角换弹录像](docs/screenshots/block-saki-reload.mp4) · [双视角持物走跑录像](docs/screenshots/block-saki-movement.mp4)。
+
+移动使用原地 Humanoid 动画。方向和步频跟随玩家实际移动速度，C 蹲起，Ctrl 静步或蹲姿潜行，F 搜索时支撑手暂时松开。搜索距离继续使用 2.8 米。
+
+首版处理带权重的人形模型、基础漫反射贴图和线性蒙皮。MMD 的 SDEF、QDEF 采用线性近似；表情、衣发专用物理、Toon/Sphere 材质及 VRChat 专属逻辑需要单独适配。未绑定骨骼的网格需要先在建模软件中完成蒙皮。
+
+## 工程
+
+- [AGENTS.md](AGENTS.md) 记录模块边界、推荐设计模式、Unity 开发资料和分支约定。
+- `StandAlone/Assets/Scripts`：导航、界面与角色控制。
+- `StandAlone/Assets/Editor/PrototypeBuilder.cs`：可复现的场景搭建工具。菜单 `StandAlone > Build Prototype Scenes` 会重建四个原型场景，覆盖手动场景调整。
+- `StandAlone/Assets/Editor/BuildPlayer.cs`：编辑器菜单 `StandAlone > Build Windows Player`，输出 `Builds/StandAlone-Windows/StandAlone.exe`。
+- `StandAlone/Assets/Tests`：导航与场景往返测试。
+- `docs/asset-sources.md`：免费资源来源与许可。
+- `StandAlone/Assets/Art/UltimateGuns/FBX`：Ultimate Guns Pack 完整模型集。
+- `StandAlone/Assets/GcrTrial`：旧港装备的 M4A1 部件、动画和换弹声音，取自本地 GCR 1.3.3-BETA 试玩工程。
+- `StandAlone/Assets/Audio/Weapons`：CC0 AR-15 单发与突击步枪换弹声。
+- `docs/progress.md`：当前实现和验证记录。
+- `docs/item-catalog.md`：30 种物品的品质、占格和搜索规则。
+
+## 搜刮规则
+
+旧港沿路放有 6 个物资箱，每箱 5 件，合计 30 种测试物品。打开后逐件揭示，白 / 绿 / 蓝 / 紫 / 金 / 红分别耗时 0.5 / 1 / 1.5 / 2.5 / 4 / 6 秒。未揭示物品隐藏名字和占格；搜索中可取走已发现的物品，搜完后可向容器放回物品。
+
+关闭容器或切出游戏会暂停搜索；同一地图内再次打开会继续。背包在主菜单、藏身处、地图之间保留，**关闭游戏后重置**；重新进入地图会刷新箱内物品。选择物品可查看名称、品质、尺寸和说明。
+
+导航核心可以脱离 Unity 验证：
+
+```powershell
+pwsh -NoProfile -File tools/Test-Navigation.ps1 -Source StandAlone/Assets/Scripts/Flow/NavigationState.cs
+```
+
+完整验证状态以 `docs/verification.md` 为准；文件存在或脚本编写完成不代表已通过运行验证。

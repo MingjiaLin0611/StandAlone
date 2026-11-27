@@ -1,0 +1,48 @@
+{
+  "status": "completed",
+  "duration": 8.21,
+  "summary": {
+    "total": 5,
+    "passed": 5,
+    "failed": 0,
+    "skipped": 0,
+    "inconclusive": 0
+  },
+  "results": [
+    {
+      "fullName": "FlowSmokeTests.TwoRoundTripsKeepOnePlayerListenerAndUsableViews",
+      "status": "Passed",
+      "duration": 6.345988,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "LeanTests.WallsLimitBothSidesButOpenSpaceAllowsFullLean",
+      "status": "Passed",
+      "duration": 0.0144822,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "RangeTests.CameraOrMuzzleObstructionPreventsTargetHit",
+      "status": "Passed",
+      "duration": 0.542301,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "RangeTests.KeyboardModifiersDriveMotorAndDiagonalIsNormalized",
+      "status": "Passed",
+      "duration": 0.6128057,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "RangeTests.ShotHitsTargetAndPauseBlocksAmmoConsumption",
+      "status": "Passed",
+      "duration": 0.6515874,
+      "message": null,
+      "stackTrace": null
+    }
+  ]
+}

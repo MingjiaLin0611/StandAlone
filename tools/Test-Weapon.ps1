@@ -1,0 +1,15 @@
+$ErrorActionPreference='Stop'
+Add-Type -Path "$PSScriptRoot/../StandAlone/Assets/Scripts/Combat/WeaponState.cs"
+$gun=[Nightfall.WeaponState]::new()
+if(-not $gun.TryFire(0)) { throw 'First shot rejected' }
+if($gun.TryFire(0.05)) { throw 'Cadence bypassed' }
+for($i=1;$i -lt 30;$i++) { if(-not $gun.TryFire($i * 0.2)) { throw 'Early empty magazine' } }
+if($gun.Rounds -ne 0 -or $gun.TryFire(10)) { throw 'Empty weapon fired' }
+if(-not $gun.BeginReload(10)) { throw 'Reload rejected' }
+if($gun.BeginReload(10.5) -or $gun.TryFire(11)) { throw 'Reload gating failed' }
+$gun.Tick(11.5)
+if($gun.Rounds -ne 0) { throw 'Reload completed early' }
+$gun.Tick(11.61)
+if($gun.Rounds -ne 30 -or $gun.IsReloading) { throw 'Reload failed' }
+if(-not $gun.TryFire(11.61)) { throw 'Reload did not release weapon' }
+'PASS: cadence, magazine capacity, empty fire, reload timer and shooting gate'

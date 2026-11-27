@@ -1,0 +1,105 @@
+{
+  "success": true,
+  "command": "command test run",
+  "data": {
+    "command": "test run",
+    "parameters": {
+      "mode": "editor",
+      "filter": "Nightfall",
+      "filter-type": "Assembly"
+    },
+    "result": [
+      {
+        "fullName": "GripAnatomyTests.AnatomicalHandOccupiesItsOwnSideAndCurlsTowardPalm(\"R\",1.0f)",
+        "status": "Passed",
+        "duration": 0.0171521,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "GripAnatomyTests.AnatomicalHandOccupiesItsOwnSideAndCurlsTowardPalm(\"L\",-1.0f)",
+        "status": "Passed",
+        "duration": 0.0007303,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "MovementSpeedTests.HeldModifiersChooseExpectedSpeed(False,False,3.5f)",
+        "status": "Passed",
+        "duration": 0.0057875,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "MovementSpeedTests.HeldModifiersChooseExpectedSpeed(True,False,6.0f)",
+        "status": "Passed",
+        "duration": 0.0000698,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "MovementSpeedTests.HeldModifiersChooseExpectedSpeed(False,True,1.5f)",
+        "status": "Passed",
+        "duration": 0.0000266,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "MovementSpeedTests.HeldModifiersChooseExpectedSpeed(True,True,1.5f)",
+        "status": "Passed",
+        "duration": 0.0000221,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "NavigationTests.DuplicateClickIsRejectedUntilLoadCompletes",
+        "status": "Passed",
+        "duration": 0.0008119,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "NavigationTests.InvalidDestinationDoesNotLockNavigation(null)",
+        "status": "Passed",
+        "duration": 0.0002883,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "NavigationTests.InvalidDestinationDoesNotLockNavigation(\"\")",
+        "status": "Passed",
+        "duration": 0.0000408,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "NavigationTests.InvalidDestinationDoesNotLockNavigation(\"Unknown\")",
+        "status": "Passed",
+        "duration": 0.0000204,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "WeaponStateTests.CadenceAndEmptyMagazineDoNotConsumeExtraRounds",
+        "status": "Passed",
+        "duration": 0.0010069,
+        "message": null,
+        "stackTrace": null
+      },
+      {
+        "fullName": "WeaponStateTests.ReloadBlocksShootingAndCannotRestartItsTimer",
+        "status": "Passed",
+        "duration": 0.0003906,
+        "message": null,
+        "stackTrace": null
+      }
+    ],
+    "target": {
+      "host": "127.0.0.1",
+      "port": 7800,
+      "projectPath": "C:\\Users\\林\\Desktop\\programming\\Unity\\Nightfall"
+    }
+  },
+  "errors": [],
+  "warnings": []
+}
