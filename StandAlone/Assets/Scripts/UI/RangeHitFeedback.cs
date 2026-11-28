@@ -43,7 +43,7 @@ namespace Nightfall
         {
             weapon.SurfaceHit -= OnHit;
             remaining = 0;
-            marker.alpha = 0;
+            if (marker) marker.alpha = 0;
         }
 
         void OnHit(Collider surface)

@@ -109,17 +109,17 @@ public class WeaponSwitchTests : GameInputFixture
         {
             firingGap = Vector3.Distance(BlockPalm(actor, true), holder.TransformPoint(new Vector3(.015f, -.035f, -.01f)));
             supportGap = Vector3.Distance(BlockPalm(actor, false), holder.TransformPoint(new Vector3(-.022f, .051f, .33f)));
+            WeaponPoseCapture.Shot(Camera.main, "mcx-spear-first-person");
         };
         yield return null;
-        WeaponPoseCapture.Shot(Camera.main, "mcx-spear-first-person");
         Assert.Less(firingGap, .025f, "The rendered block palm meets the model grip.");
         Assert.Less(supportGap, .025f, "The rendered support palm meets the fore-end.");
         observer.capture = null;
         perspective.SetThirdPerson(true);
+        observer.capture = () => WeaponPoseCapture.Shot(Camera.main, "mcx-spear-third-person");
         yield return null;
         Assert.IsFalse(spear.transform.IsChildOf(gun.motor.view.transform));
         Assert.IsTrue(spear.gameObject.activeInHierarchy);
-        WeaponPoseCapture.Shot(Camera.main, "mcx-spear-third-person");
         var grip = gun.GetComponent<CharacterPresentation>().Animator.GetComponent<CharacterGrip>();
         Assert.AreSame(gun.weaponRoot, spear.transform.parent);
         Assert.AreSame(gun.weaponRoot, grip.rightWrist.parent);
