@@ -15,8 +15,13 @@ public class AmmunitionSourceTests
         {
             yield return SceneManager.LoadSceneAsync(scene);
             yield return null;
-            var crate = Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None)
-                .Single(source => source.name == "Ammunition supply crate");
+            var boxes = Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None);
+            var matches = boxes.Where(source => source.displayName == "弹药补给箱").ToArray();
+            Assert.AreEqual(1, matches.Length, $"{scene}: expected one searchable ammo crate among " +
+                string.Join(", ", boxes.Select(source => source.displayName)));
+            var crate = matches[0];
+            Assert.IsNotNull(crate.GetComponent<Collider>(), scene);
+            Assert.IsTrue(crate.GetComponent<Collider>().enabled, scene);
             CollectionAssert.AreEquivalent(ItemCatalog.Ammunition, crate.Grid.Items.Select(item => item.Data));
             Assert.IsTrue(crate.Grid.Items.All(item => !item.Revealed && item.AmmoCount == 30));
             crate.Search.Tick(120);
