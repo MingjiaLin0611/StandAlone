@@ -49,6 +49,7 @@ public class WearableWindowTests : GameInputFixture
         Assert.IsTrue(card.GetComponentsInChildren<Text>().Any(t => t.text == weaponName), weaponName);
         var grid = card.transform.Find(slotName + "格子");
         Assert.IsNotNull(grid);
+        Assert.IsTrue(card.GetComponentsInChildren<Text>().Any(t => t.text == "5 × 2"));
         Assert.AreEqual(10,grid.Cast<Transform>().Count(child => child.name == "Cell"));
         var rect = (RectTransform)grid;
         Assert.AreEqual(2.5f,rect.rect.width / rect.rect.height,.001f);

@@ -160,6 +160,8 @@ namespace Nightfall
             weaponNames[index] = Label(card,"",9,45,102,35,17,Ui.Muted);
             var grid = new InventoryGridView(card,weapons.Grid(weaponSlots[index]),113,17,cellSize: 28);
             grid.Root.name = title+"格子";
+            var capacity = Label(card,$"{grid.Grid.Width} × {grid.Grid.Height}",113,73,138,19,15,Ui.Muted);
+            capacity.alignment = TextAnchor.MiddleCenter;
             weaponGrids[index] = grid;
         }
 
@@ -199,7 +201,7 @@ namespace Nightfall
             container?.Initialize();
             activeWeapon = weapon;
             selection = new InventorySelection(backpack,container?.Contents,equipment,weapons,
-                () => activeWeapon && activeWeapon.IsSwitching);
+                () => activeWeapon && activeWeapon.IsSlotSelectionPending);
             dragStarted = false;
             ClearChildren(targetContent);
             boxView = box ? new InventoryGridView(targetContent,box.Grid,0,0) : null;
@@ -325,7 +327,7 @@ namespace Nightfall
             if (selection.PlacementWaitsForSearch(grid))
                 status.text = "搜索完成后才能向容器放入或换回物品。";
             else if (selection.IsWeaponSlot(grid) || selection.IsWeaponSlot(Selected?.Owner))
-                status.text = activeWeapon && activeWeapon.IsSwitching ? "切换武器中，请稍后再试。" :
+                status.text = activeWeapon && activeWeapon.IsSlotSelectionPending ? "切换武器中，请稍后再试。" :
                     "无法放置：请检查武器类型和换装所需空间。";
             else status.text = "无法放置：检查空位、重叠和边界。";
         }
