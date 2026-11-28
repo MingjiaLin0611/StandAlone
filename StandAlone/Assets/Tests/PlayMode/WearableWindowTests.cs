@@ -32,12 +32,7 @@ public class WearableWindowTests : GameInputFixture
         view.inventory.Close();
         gun.motor.SetInputEnabled(true);
         Assert.IsTrue(gun.TrySwapSecondary());
-        for (int i = 0; i < 600 && gun.IsSwitching; i++)
-        {
-            gun.SendMessage("UpdateWeapon", true);
-            yield return null;
-        }
-        Assert.IsFalse(gun.IsSwitching);
+        yield return WeaponSwitchTests.FinishSwitch(gun);
         yield return SceneManager.LoadSceneAsync("MainMenu");
         yield return null;
         view = Object.FindFirstObjectByType<SceneView>();
