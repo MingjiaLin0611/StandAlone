@@ -30,6 +30,21 @@ public class WearableWindowTests : GameInputFixture
         CheckWeaponCard("手枪", "手枪", "Phase2Weapons/SidearmIcon");
         CheckWeaponCard("近战武器", "短刀", "Phase2Weapons/KnifeIcon");
         view.inventory.Close();
+        gun.motor.SetInputEnabled(true);
+        Assert.IsTrue(gun.TrySwapSecondary());
+        for (int i = 0; i < 600 && gun.IsSwitching; i++)
+        {
+            gun.SendMessage("UpdateWeapon", true);
+            yield return null;
+        }
+        Assert.IsFalse(gun.IsSwitching);
+        yield return SceneManager.LoadSceneAsync("MainMenu");
+        yield return null;
+        view = Object.FindFirstObjectByType<SceneView>();
+        view.inventory.OpenBackpack();
+        CheckWeaponCard("副武器", hasSpear ? "AKMN" : "MCX SPEAR",
+            hasSpear ? "Phase2Weapons/AkmnIcon" : "Phase2Weapons/McxSpearIcon");
+        view.inventory.Close();
     }
 
     static void CheckWeaponCard(string slotName, string weaponName, string iconPath)

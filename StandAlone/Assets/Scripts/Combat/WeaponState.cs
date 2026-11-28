@@ -17,7 +17,9 @@ namespace Nightfall
         public int MagazineCapacity { get; }
         public int Rounds => magazine.Count;
         public ItemData LastFiredRound { get; private set; }
-        public int AvailableRounds => CompatibleStacks().Sum(stack => stack.AmmoCount);
+        public int AvailableRounds => CountRounds(pockets) +
+            CountRounds(equipment.Get(WearableSlot.ChestRig)?.Contents) +
+            CountRounds(equipment.Get(WearableSlot.Backpack)?.Contents);
 
         public WeaponState(AmmoFamily family = AmmoFamily.Nato556, int capacity = Capacity)
             : this(family, capacity, InventorySession.Backpack, InventorySession.Equipment) { }
@@ -42,8 +44,21 @@ namespace Nightfall
             if (backpack != null) yield return backpack;
         }
 
-        IEnumerable<GridItem> CompatibleStacks() => CarriedGrids().SelectMany(grid => grid.Items)
-            .Where(item => item.Revealed && item.Data.Family == Family && item.AmmoCount > 0);
+        bool CanLoad(GridItem item) => item.Revealed && item.Data.Family == Family && item.AmmoCount > 0;
+
+        int CountRounds(GridInventory grid)
+        {
+            if (grid == null) return 0;
+            int count = 0;
+            for (int i = 0; i < grid.Items.Count; i++)
+            {
+                var stack = grid.Items[i];
+                if (CanLoad(stack)) count += stack.AmmoCount;
+            }
+            return count;
+        }
+
+        IEnumerable<GridItem> CompatibleStacks() => CarriedGrids().SelectMany(grid => grid.Items).Where(CanLoad);
 
         public bool IsReloading { get; private set; }
         float nextShot, reloadEnd;

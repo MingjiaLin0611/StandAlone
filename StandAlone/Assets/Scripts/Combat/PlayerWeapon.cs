@@ -24,6 +24,7 @@ namespace Nightfall
         public AudioClip[] shotClips;
         public AudioClip reloadClip;
         WeaponCarry carry = new();
+        static WeaponCarry lastLoadout;
         readonly Dictionary<CarriedWeapon, WeaponState> magazines = new();
         readonly Dictionary<CarriedWeapon, CarriedModelView> modelViews = new();
         EquipmentView primaryView;
@@ -32,6 +33,10 @@ namespace Nightfall
         public CarrySlot ActiveSlot => carry.Active;
         public bool IsSwitching => carry.IsSwitching;
         public CarriedWeapon GetCarriedWeapon(CarrySlot slot) => carry.Get(slot);
+        public static CarriedWeapon GetLastCarriedWeapon(CarrySlot slot) => lastLoadout?.Get(slot) ?? CarriedWeapon.None;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetLastLoadout() => lastLoadout = null;
         CarriedWeapon Held => carry.Get(ActiveSlot);
         public WeaponState State => magazines.TryGetValue(Held, out var magazine) ? magazine : null;
         public bool CanAim => !IsSwitching && State != null && !State.IsReloading;
@@ -88,6 +93,7 @@ namespace Nightfall
             primaryView = equipmentView;
             primaryMuzzle = muzzle;
             carry = new WeaponCarry(primaryView != null);
+            lastLoadout = carry;
             magazines[CarriedWeapon.M4A1] = new WeaponState(AmmoFamily.Nato556, 30);
             magazines[CarriedWeapon.Akmn] = new WeaponState(AmmoFamily.Soviet762, 30);
             magazines[CarriedWeapon.McxSpear] = new WeaponState(AmmoFamily.Hybrid68, 20);

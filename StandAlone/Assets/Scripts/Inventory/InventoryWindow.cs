@@ -13,7 +13,6 @@ namespace Nightfall
         static readonly Color panelColor = new Color32(28, 31, 32, 255);
         static readonly Color insetColor = new Color32(36, 40, 41, 255);
         static readonly CarrySlot[] weaponSlots = { CarrySlot.Primary, CarrySlot.Secondary, CarrySlot.Sidearm, CarrySlot.Melee };
-        static readonly CarriedWeapon[] lastWeapons = new CarriedWeapon[weaponSlots.Length];
         readonly Text[] weaponNames = new Text[weaponSlots.Length];
         readonly Image[] weaponIcons = new Image[weaponSlots.Length];
 
@@ -48,11 +47,6 @@ namespace Nightfall
         public GridItem Selected => selection?.Item;
         public LootContainer Container => container;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetWeaponDisplay()
-        {
-            Array.Clear(lastWeapons, 0, lastWeapons.Length);
-        }
         public static Color QualityColor(ItemQuality q)
         {
             switch(q){case ItemQuality.Green:return new Color(.39f,.88f,.59f);case ItemQuality.Blue:return new Color(.32f,.67f,1);case ItemQuality.Purple:return new Color(.75f,.49f,.98f);case ItemQuality.Gold:return new Color(1,.77f,.28f);case ItemQuality.Red:return new Color(1,.35f,.39f);default:return new Color(.82f,.87f,.89f);}
@@ -215,8 +209,7 @@ namespace Nightfall
             container?.Initialize();
             for (int i = 0; i < weaponSlots.Length; i++)
             {
-                if (weapon) lastWeapons[i] = weapon.GetCarriedWeapon(weaponSlots[i]);
-                var item = lastWeapons[i];
+                var item = weapon ? weapon.GetCarriedWeapon(weaponSlots[i]) : PlayerWeapon.GetLastCarriedWeapon(weaponSlots[i]);
                 weaponNames[i].text = WeaponLabel(item);
                 weaponIcons[i].sprite = item == CarriedWeapon.None ? null : Resources.Load<Sprite>(
                     item == CarriedWeapon.M4A1 ? "InventoryPrimaryWeapon" : $"Phase2Weapons/{item}Icon");
