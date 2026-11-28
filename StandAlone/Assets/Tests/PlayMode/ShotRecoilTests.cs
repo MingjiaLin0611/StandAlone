@@ -222,9 +222,23 @@ public sealed class ShotRecoilTests : GameInputFixture
                     Path.Combine(output, index.ToString("D3") + ".png"));
             }
 
-            // Seed the magazine only. The measured shot still enters through the player's normal fire command.
-            // Each variant loads a fresh scene with its own cadence timer.
-            if (empty) typeof(WeaponState).GetProperty(nameof(WeaponState.Rounds)).SetValue(gun.State, 1);
+            if (empty)
+            {
+                // Spend the setup rounds without playing recoil. Advance the player's clock in
+                // step with cadence so the measured last shot can use the normal fire command.
+                yield return null;
+                float step = Time.deltaTime;
+                Assert.Greater(step, 0);
+                int frames = Mathf.CeilToInt(gun.State.MagazineCapacity * (WeaponState.ShotInterval + step) / step);
+                for (int i = 0; i < frames && gun.State.Rounds > 1; i++)
+                {
+                    gun.State.TryFire(i * step);
+                    gun.SendMessage("UpdateWeapon", true);
+                }
+                Assert.AreEqual(1, gun.State.Rounds);
+                for (int i = 0; i <= Mathf.CeilToInt(WeaponState.ShotInterval / step); i++)
+                    gun.SendMessage("UpdateWeapon", true);
+            }
             view.Play("base");
             for (int i = 0; i < 20; i++)
             {
