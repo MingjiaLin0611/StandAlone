@@ -158,9 +158,9 @@ namespace Nightfall
             var card = Panel(parent,title+"槽",x,y,width,94,insetColor).rectTransform;
             Label(card,title,9,11,101,33,19);
             weaponNames[index] = Label(card,"",9,45,102,35,17,Ui.Muted);
-            var grid = new InventoryGridView(card,weapons.Grid(weaponSlots[index]),113,17,cellSize: 28);
+            var grid = new InventoryGridView(card,weapons.Grid(weaponSlots[index]),113,11,cellSize: 28);
             grid.Root.name = title+"格子";
-            var capacity = Label(card,$"{grid.Grid.Width} × {grid.Grid.Height}",113,73,138,19,15,Ui.Muted);
+            var capacity = Label(card,$"{grid.Grid.Width} × {grid.Grid.Height}",113,67,138,27,15,Ui.Muted);
             capacity.alignment = TextAnchor.MiddleCenter;
             weaponGrids[index] = grid;
         }
