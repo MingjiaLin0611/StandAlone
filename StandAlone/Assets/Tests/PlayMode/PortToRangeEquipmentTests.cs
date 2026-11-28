@@ -73,10 +73,14 @@ public class PortToRangeEquipmentTests : GameInputFixture
             var armor = wearables.Grid.Items.Single(item => item.Data.Id == "armor_patrol");
             Assert.IsFalse(armor.Revealed);
             Search(interaction, wearables);
+            var firstArmor = wearables.Grid.Items.Single(item => item.Data.Id == "armor_duty");
+            Assert.IsTrue(interaction.Window.SelectAt(wearables.Grid, firstArmor.X, firstArmor.Y));
+            Assert.IsTrue(interaction.Window.EquipSelected());
             Assert.IsTrue(interaction.Window.SelectAt(wearables.Grid, armor.X, armor.Y));
             Assert.IsTrue(interaction.Window.EquipSelected());
             interaction.Close();
 
+            Assert.AreSame(wearables.Grid, firstArmor.Owner);
             var supplies = boxes.Single(box => box.Grid.Items.Any(item => item.Data.Id == "ammo_68_3"));
             var stack = supplies.Grid.Items.Single(item => item.Data.Id == "ammo_68_3");
             Assert.IsFalse(stack.Revealed);
@@ -87,7 +91,12 @@ public class PortToRangeEquipmentTests : GameInputFixture
             motor.GetComponent<HitPoints>().ApplyHit(20f, 1);
             Assert.AreEqual(80f, armor.Durability);
 
-            yield return SceneManager.LoadSceneAsync("ShootingRange");
+            SceneFlow.Instance.Load(SceneCatalog.MainMenu.Id);
+            yield return new WaitUntil(() => !SceneFlow.Instance.IsLoading);
+            Assert.AreEqual(SceneCatalog.MainMenu.Id, SceneManager.GetActiveScene().name);
+            SceneFlow.Instance.Load(SceneCatalog.Range.Id);
+            yield return new WaitUntil(() => !SceneFlow.Instance.IsLoading);
+            Assert.AreEqual(SceneCatalog.Range.Id, SceneManager.GetActiveScene().name);
             yield return null;
             Assert.AreSame(armor, InventorySession.Equipment.Get(WearableSlot.Armor));
             Assert.AreEqual(80f, armor.Durability);
