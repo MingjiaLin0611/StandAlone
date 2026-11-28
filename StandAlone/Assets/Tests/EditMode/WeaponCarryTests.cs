@@ -25,6 +25,25 @@ public class WeaponCarryTests
     }
 
     [Test]
+    public void SwappingThroughAnEmptySecondarySlotReturnsTheSameItemToReserve()
+    {
+        var loadout = new WeaponLoadout();
+        var standby = loadout.Reserve;
+        Assert.IsTrue(new GridInventory(5, 2).TryPack(loadout.Get(CarrySlot.Secondary)));
+        var carry = new WeaponCarry(loadout);
+        Assert.IsTrue(carry.Select(CarrySlot.Secondary, true));
+        carry.Handoff();
+        carry.FinishDraw();
+        Assert.AreSame(standby, carry.HeldItem);
+        Assert.IsNull(loadout.Reserve);
+        Assert.IsTrue(carry.Select(CarrySlot.Secondary, true));
+        carry.Handoff();
+        Assert.AreSame(standby, loadout.Reserve);
+        Assert.AreEqual(CarrySlot.Unarmed, carry.Active);
+        Assert.IsFalse(carry.IsSwitching);
+    }
+
+    [Test]
     public void SecondaryExchangeCommitsOnlyWhenTheOldWeaponHasHolstered()
     {
         var loadout = new WeaponLoadout();

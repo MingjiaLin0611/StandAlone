@@ -34,7 +34,7 @@ namespace Nightfall
             if (IsSwitching || (swapSecondary && slot != CarrySlot.Secondary)) return false;
             if (swapSecondary)
             {
-                if (loadout.Reserve == null) return false;
+                if (loadout.Reserve == null && loadout.Get(slot) == null) return false;
             }
             else if (slot == Active || (slot != CarrySlot.Unarmed && loadout.Get(slot) == null)) return false;
             destination = slot;
