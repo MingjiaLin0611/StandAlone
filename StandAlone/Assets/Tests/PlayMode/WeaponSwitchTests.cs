@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using Nightfall;
 using NUnit.Framework;
 using UnityEngine;
@@ -16,6 +17,37 @@ public class WeaponSwitchTests : GameInputFixture
             yield return null;
         }
         Assert.IsFalse(gun.IsSwitching, "The transition should return control to the equipped slot.");
+    }
+
+    [UnityTest]
+    public IEnumerator KnifeHitsTheRangeBoardWithinReachAndLeavesPlayerUnharmed()
+    {
+        yield return SceneManager.LoadSceneAsync("ShootingRange");
+        yield return null;
+        var gun = Object.FindFirstObjectByType<PlayerWeapon>();
+        var motor = gun.motor;
+        motor.SetInputEnabled(true);
+        motor.GetComponent<PlayerPerspective>().SetThirdPerson(false);
+        Assert.IsTrue(gun.TrySelectSlot(CarrySlot.Melee));
+        yield return FinishSwitch(gun);
+
+        var board = Object.FindObjectsByType<RangeTarget>(FindObjectsSortMode.None)
+            .OrderBy(target => Mathf.Abs(target.transform.position.x)).First();
+        var face = board.GetComponent<Collider>();
+        var eye = motor.view.transform;
+        // Bring the board into the clear lane in front of the stationary player.
+        board.transform.position += eye.position + eye.forward * 1.2f - face.bounds.center;
+        Physics.SyncTransforms();
+        var health = motor.GetComponent<HitPoints>();
+        float before = health.Current;
+        int hits = 0;
+        gun.SurfaceHit += hit => { if (hit == face) hits++; };
+        Assert.IsTrue(gun.TryStrike());
+        Assert.IsFalse(gun.TryStrike());
+        Assert.AreEqual(1, hits);
+        Assert.AreEqual(88f, board.Current);
+        Assert.AreEqual(before, health.Current);
+        yield return SceneManager.LoadSceneAsync("MainMenu");
     }
 
     [UnityTest]
@@ -54,6 +86,12 @@ public class WeaponSwitchTests : GameInputFixture
         yield return null;
         Assert.IsFalse(spear.transform.IsChildOf(gun.motor.view.transform));
         Assert.IsTrue(spear.gameObject.activeInHierarchy);
+        var grip = gun.GetComponent<CharacterPresentation>().Animator.GetComponent<CharacterGrip>();
+        Assert.AreSame(gun.weaponRoot, spear.transform.parent);
+        Assert.AreSame(gun.weaponRoot, grip.rightWrist.parent);
+        Assert.AreSame(gun.weaponRoot, grip.leftWrist.parent);
+        Assert.AreEqual(1, gun.weaponRoot.GetComponentsInChildren<CarriedModelView>().Length);
+        Assert.Less(Vector3.Distance(grip.rightWrist.position, spear.transform.TransformPoint(new Vector3(.035f, -.015f, -.07f))), .035f);
         perspective.SetThirdPerson(false);
         yield return null;
         Assert.IsTrue(spear.transform.IsChildOf(gun.motor.view.transform));
