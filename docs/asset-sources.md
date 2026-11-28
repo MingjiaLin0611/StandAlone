@@ -73,3 +73,7 @@ The full FBX set (including accessory models) is now retained in Assets/Art/Ulti
 MCX SPEAR 与 AKMN 使用本地 GCR 1.3.3-BETA 的游戏网格和贴图。该版本的武器名称表列有 M4A1、AK74M、AK24、MCX SPEAR、AKMN 五款长枪。随身手枪和短刀来自 Ultimate Guns Pack 的 `Pistol_1` 与 `Bayonet_2`（CC0）。四件模型及使用 Unity 渲染的透明背包图标位于 `Assets/Resources/Phase2Weapons/`。
 
 原型采用 MCX SPEAR 的美军 M7 型号与 6.8×51 mm 弹族。弹药等级用于游戏内的护甲结算。[美国陆军的 M7 定型公告](https://www.army.mil/article/285678) · [SIG 的 MCX SPEAR 型号说明](https://www.sigsauer.com/media/sigsauer/resources/FULL_DEFENSE_CAT_26_PRINT.pdf)
+
+AKMN 和 MCX SPEAR 的可动模型由 `tools/Prepare-GcrWeaponRigs.py` 从同版本模组生成，保留骨架、蒙皮和弹匣挂点。AKMN 换弹取自 `akmn.animation.json`，射击沿用模组的 AK 系列动作。SPEAR 的射击与换弹取自 `mcx_spear.animation.json`。两者使用包内共用的拿起、收起与入镜片段。
+
+三把长枪按模组注册分别播放 `m4a1_fire`、`akmn_fire` 和 `mcx_spear_fire`。换弹声使用源动作的事件时间。手枪和短刀保留静态握持，未绑定武器动作或音效。
