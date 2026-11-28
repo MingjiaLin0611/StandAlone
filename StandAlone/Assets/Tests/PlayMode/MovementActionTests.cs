@@ -43,6 +43,32 @@ public class MovementActionTests : GameInputFixture
     }
 
     [UnityTest]
+    public IEnumerator SidearmRequiresAPressForEachShot()
+    {
+        yield return LoadPort();
+        var gun = motor.GetComponent<PlayerWeapon>();
+        Assert.IsTrue(gun.TrySelectSlot(CarrySlot.Sidearm));
+        yield return WeaponSwitchTests.FinishSwitch(gun);
+        void Frame(bool down)
+        {
+            var buttons = new MouseState().WithButton(MouseButton.Left, down);
+            InputSystem.QueueStateEvent(mouse, buttons);
+            InputSystem.Update();
+            gun.SendMessage("UpdateWeapon", true);
+        }
+        int steps = Mathf.CeilToInt(.5f / Time.deltaTime);
+        Frame(false);
+        int initial = gun.State.Rounds;
+        Frame(true);
+        Assert.AreEqual(initial - 1, gun.State.Rounds);
+        for (int i = 0; i < steps; i++) Frame(true);
+        Assert.AreEqual(initial - 1, gun.State.Rounds);
+        Frame(false);
+        Frame(true);
+        Assert.AreEqual(initial - 2, gun.State.Rounds);
+    }
+
+    [UnityTest]
     public IEnumerator FireAndHoldAimInterruptSprintUntilShiftIsReleased()
     {
         yield return LoadPort();

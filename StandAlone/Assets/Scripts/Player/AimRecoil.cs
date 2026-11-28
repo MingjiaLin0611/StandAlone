@@ -15,13 +15,13 @@ namespace Nightfall
         public Vector2 Offset => current;
         public bool Moving => holdRemaining > 0f || current.sqrMagnitude > 0f;
 
-        public void AddShot(bool aiming, float pitchRoom)
+        public void AddShot(bool aiming, float pitchRoom, float scale = 1f)
         {
             if (holdRemaining <= 0f) peak = current;
             float sideways = (float)(random.NextDouble() * 2 - 1);
             float rise = Mathf.Lerp(.63f, .94f, (float)random.NextDouble());
-            peak.x = Mathf.Clamp(peak.x + sideways * (aiming ? .18f : .42f), -MaxSide, MaxSide);
-            peak.y = Mathf.Min(peak.y + rise * (aiming ? .72f : 1f), Mathf.Min(MaxRise, pitchRoom));
+            peak.x = Mathf.Clamp(peak.x + sideways * scale * (aiming ? .18f : .42f), -MaxSide, MaxSide);
+            peak.y = Mathf.Min(peak.y + rise * scale * (aiming ? .72f : 1f), Mathf.Min(MaxRise, pitchRoom));
             holdRemaining = Hold;
         }
 
