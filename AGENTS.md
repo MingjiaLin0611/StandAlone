@@ -34,6 +34,9 @@ StandAlone 是 Windows 单机搜打撤原型。用 Unity 6000.3.28f1 打开 `Sta
 
 ## 分支与验证
 
-- `main` 是开发基线。每项新功能或修复都从最新的 `main` 创建独立分支。例如先运行 `git switch main` 和 `git pull --ff-only`，再运行 `git switch -c codex/inventory-sort`。验证后合并回 `main`。
+- 每个原型使用独立的集成分支。新原型开始时，从最新的 `main` 创建对应的原型分支。当前原型 2 的集成分支是 `codex/prototype-2`。
+- 每轮开发先同步对应的远端原型分支，再以它为基准创建新的功能分支。并行开发时，每个 worktree 都从同一原型分支切出自己的功能分支。例如原型 2 可运行 `git fetch origin`，再运行 `git switch --no-track -c codex/proto2-inventory-sort origin/codex/prototype-2`。
+- 每个功能分支每轮只做 1–2 个功能或修复。相关测试通过后，先推送功能分支，再将它合并到对应的原型分支。如果原型分支已有其他改动，需对合并结果重新验证。最后显式推送原型分支，例如 `git push origin codex/prototype-2`。
+- 只有对应原型的全部开发完成并通过整体验证后，才将原型分支合并到 `main` 并推送 `main`。原型开发期间，单轮交付的合并与推送目标始终是对应的原型分支。
 - 纯规则用 EditMode 测试，输入、动画和场景交互用 PlayMode 测试。跨模块修改运行两套完整测试。自动测试、截图和独立程序冒烟时设置 `NIGHTFALL_MUTE_AUDIO=1` 并传入 `-nosound`。
 - Windows 出包使用 **StandAlone → Build Windows Player**。交付整个 `Builds/StandAlone-Windows/` 目录。试玩说明见 [README](README.md)，历史结果见[验证记录](docs/verification.md)。
