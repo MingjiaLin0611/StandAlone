@@ -52,6 +52,44 @@ public class PortTests : GameInputFixture
             CollectionAssert.DoesNotContain(names, obsolete);
         yield return SceneManager.LoadSceneAsync("MainMenu");
     }
+    [UnityTest] public IEnumerator WarehouseDoorsAdmitPlayerAndCargoCanBeSearched()
+    {
+        yield return SceneManager.LoadSceneAsync("TestMap");
+        yield return null;
+        var motor = Object.FindFirstObjectByType<FirstPersonMotor>();
+        motor.enabled = false;
+        var controller = motor.GetComponent<CharacterController>();
+        foreach (int center in new[] { -30, 29 })
+        {
+            foreach (int bay in new[] { -9, 0, 9 })
+            {
+                controller.enabled = false;
+                controller.transform.position = new Vector3(18, .09f, center + bay);
+                controller.enabled = true;
+                for (int step = 0; step < 36; step++)
+                    controller.Move(new Vector3(.25f, -.04f, 0));
+                Assert.Greater(controller.transform.position.x, 25.8f, $"Blocked loading bay at z={center + bay}");
+                Assert.IsTrue(controller.isGrounded);
+            }
+        }
+        var containers = Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None);
+        foreach (string name in new[] { "Parts rack", "Slatted crate", "Drum pallet", "Survey case" })
+        {
+            var copies = containers.Where(c => c.name == name).ToArray();
+            Assert.GreaterOrEqual(copies.Length, 2, name);
+            Assert.AreNotSame(copies[0].Contents, copies[1].Contents);
+            foreach (var copy in copies)
+            {
+                var bounds = copy.GetComponent<BoxCollider>().bounds;
+                foreach (var box in copy.GetComponents<BoxCollider>()) bounds.Encapsulate(box.bounds);
+                var face = new Vector3(bounds.min.x, bounds.min.y + Mathf.Min(.9f, bounds.size.y * .55f), bounds.center.z);
+                Assert.IsTrue(Physics.Raycast(face - Vector3.right, Vector3.right, out var hit, 1.5f), name);
+                Assert.AreSame(copy, hit.collider.GetComponentInParent<LootContainer>());
+                Assert.IsNotEmpty(copy.Grid.Items);
+            }
+        }
+        yield return SceneManager.LoadSceneAsync("MainMenu");
+    }
     [UnityTest] public IEnumerator KeyboardModifiersDriveMotorAndDiagonalIsNormalized()
     {
         var previousKeyboard=Keyboard.current;var previousMouse=Mouse.current;
