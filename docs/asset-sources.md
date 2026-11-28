@@ -77,3 +77,5 @@ MCX SPEAR 与 AKMN 使用本地 GCR 1.3.3-BETA 的游戏网格和贴图。该版
 AKMN 和 MCX SPEAR 的可动模型由 `tools/Prepare-GcrWeaponRigs.py` 从同版本模组生成，保留骨架、蒙皮和弹匣挂点。AKMN 换弹取自 `akmn.animation.json`，射击沿用模组的 AK 系列动作。SPEAR 的射击与换弹取自 `mcx_spear.animation.json`。两者使用包内共用的拿起、收起与入镜片段。
 
 三把长枪按模组注册分别播放 `m4a1_fire`、`akmn_fire` 和 `mcx_spear_fire`。换弹声使用源动作的事件时间。手枪和短刀保留静态握持，未绑定武器动作或音效。
+
+AKMN 与 MCX SPEAR 的第一人称整枪后坐来自 GCR 的运行时表现层。模组的射击片段驱动枪机等部件，整枪的后移、旋转和回位另由后坐控制器计算。两把枪各自采用模组注册的视觉参数。游戏镜头的逐发上扬由玩家移动组件单独处理。

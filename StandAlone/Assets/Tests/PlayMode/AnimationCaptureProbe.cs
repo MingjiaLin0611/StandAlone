@@ -113,7 +113,9 @@ public class AnimationCaptureProbe : GameInputFixture
         try
         {
             motor.enabled = false;
-            motor.transform.SetPositionAndRotation(new Vector3(4,.06f,-28),Quaternion.identity);
+            // Start on the same open stretch as CharacterRunTests, then sync the controller before moving it.
+            motor.transform.SetPositionAndRotation(new Vector3(4,.06f,-35),Quaternion.identity);
+            Physics.SyncTransforms();
             motor.SetInputEnabled(true);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W, Key.LeftShift));
             InputSystem.Update();

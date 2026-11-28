@@ -53,7 +53,7 @@ public class GcrRifleRecoilTests : GameInputFixture
             var rest = gun.weaponRoot.InverseTransformPoint(body.position);
             var orientation = Quaternion.Inverse(gun.weaponRoot.rotation) * body.rotation;
             var gameplayOrigin = gun.weaponRoot.InverseTransformPoint(view.UnrecoiledPoint(gun.muzzle.position));
-            float travel = 0, turn = 0, finalGap = 0, originDrift = 0;
+            float backward = 0, turn = 0, finalGap = 0, originDrift = 0;
             int rounds = gun.State.Rounds;
             int burstShots = 0;
             for (int i = 0; i < 150; i++)
@@ -64,10 +64,11 @@ public class GcrRifleRecoilTests : GameInputFixture
                 if (i >= 60 && i < 90 && burstShots < 5 && gun.TryShoot()) burstShots++;
                 observer.capture = () =>
                 {
-                    finalGap = Vector3.Distance(rest, gun.weaponRoot.InverseTransformPoint(body.position));
+                    var position = gun.weaponRoot.InverseTransformPoint(body.position);
+                    finalGap = Vector3.Distance(rest, position);
                     if (frame >= 12 && frame < 60)
                     {
-                        travel = Mathf.Max(travel, finalGap);
+                        backward = Mathf.Max(backward, rest.z - position.z);
                         turn = Mathf.Max(turn, Quaternion.Angle(orientation,
                             Quaternion.Inverse(gun.weaponRoot.rotation) * body.rotation));
                     }
@@ -77,9 +78,9 @@ public class GcrRifleRecoilTests : GameInputFixture
                 };
                 yield return null;
             }
-            Debug.Log($"RIFLE_RECOIL {rifle} {mode} travel={travel:F4} m rotation={turn:F2} deg returnGap={finalGap:F4} m gameplayDrift={originDrift:F4} m");
+            Debug.Log($"RIFLE_RECOIL {rifle} {mode} setback={backward:F4} m rotation={turn:F2} deg returnGap={finalGap:F4} m gameplayDrift={originDrift:F4} m");
             Assert.AreEqual(rounds - 6, gun.State.Rounds);
-            Assert.Greater(travel, .003f, "The whole receiver must move relative to its mount.");
+            Assert.Greater(backward, .003f, "The receiver must visibly move back toward the player.");
             Assert.Greater(turn, .1f, "The whole receiver must rotate on a single shot.");
             Assert.Less(finalGap, .003f);
             Assert.Less(originDrift, .001f, "Visual recoil must not move the gameplay ray origin.");
