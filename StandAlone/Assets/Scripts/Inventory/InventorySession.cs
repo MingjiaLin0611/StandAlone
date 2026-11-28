@@ -1,5 +1,3 @@
-using UnityEngine;
-
 namespace Nightfall
 {
     public static class InventorySession
@@ -7,7 +5,9 @@ namespace Nightfall
         public static GridInventory Backpack { get; private set; } = new GridInventory(4, 1);
         public static WearableLoadout Equipment { get; private set; } = new WearableLoadout();
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+#if UNITY_5_3_OR_NEWER
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+#endif
         static void Reset()
         {
             Backpack = new GridInventory(4, 1);

@@ -17,6 +17,7 @@ public sealed class BlockFirstPersonTests : GameInputFixture
     [UnityTest]
     public IEnumerator BlockHandsCarryFireReloadAndReturnToIdle()
     {
+        using var reloadAmmo = new ReloadAmmoFixture();
         UseBlockSaki();
         yield return SceneManager.LoadSceneAsync("TestMap");
         yield return null;
@@ -149,6 +150,7 @@ public sealed class BlockFirstPersonTests : GameInputFixture
     [UnityTest]
     public IEnumerator SwitchingViewMidReloadRestoresBodyShouldersAndKeepsTheMovingHand()
     {
+        using var reloadAmmo = new ReloadAmmoFixture();
         UseBlockSaki();
         yield return SceneManager.LoadSceneAsync("TestMap");
         yield return null;

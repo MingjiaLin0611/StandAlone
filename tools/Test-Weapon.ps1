@@ -1,5 +1,8 @@
 $ErrorActionPreference='Stop'
-Add-Type -Path "$PSScriptRoot/../StandAlone/Assets/Scripts/Combat/WeaponState.cs"
+$scripts = "$PSScriptRoot/../StandAlone/Assets/Scripts"
+Add-Type -Path @("$scripts/Combat/WeaponState.cs","$scripts/Inventory/ItemCatalog.cs","$scripts/Inventory/GridInventory.cs","$scripts/Inventory/WearableLoadout.cs","$scripts/Inventory/InventorySession.cs")
+$ammo = [Nightfall.GridItem]::new([Nightfall.ItemCatalog]::Get('ammo_556_2'))
+if (-not [Nightfall.InventorySession]::Backpack.TryPack($ammo)) { throw 'Reserve setup' }
 $gun=[Nightfall.WeaponState]::new()
 if(-not $gun.TryFire(0)) { throw 'First shot rejected' }
 if($gun.TryFire(0.05)) { throw 'Cadence bypassed' }
@@ -12,4 +15,5 @@ if($gun.Rounds -ne 0) { throw 'Reload completed early' }
 $gun.Tick(11.61)
 if($gun.Rounds -ne 30 -or $gun.IsReloading) { throw 'Reload failed' }
 if(-not $gun.TryFire(11.61)) { throw 'Reload did not release weapon' }
+if ($ammo.Owner -or $ammo.AmmoCount -ne 0 -or $gun.LastFiredRound.AmmoTier -ne 2) { throw 'Ammo conservation or tier' }
 'PASS: cadence, magazine capacity, empty fire, reload timer and shooting gate'

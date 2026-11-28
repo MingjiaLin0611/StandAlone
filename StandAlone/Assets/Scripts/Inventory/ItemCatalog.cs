@@ -4,8 +4,9 @@ using System.Linq;
 
 namespace Nightfall
 {
+    public enum AmmoFamily { None, Nato556, Soviet762, Hybrid68, Pistol9 }
     public enum WearableSlot { ChestRig, Armor, Backpack }
-    public enum ItemCategory { Loot, Equipment, Electronics, Food, Drink, Military, Tools, Medical, Household, Machinery, Garden, Collectible, Valuable, Contraband }
+    public enum ItemCategory { Loot, Equipment, Electronics, Food, Drink, Military, Tools, Medical, Household, Machinery, Garden, Collectible, Valuable, Contraband, Ammunition }
     public enum ItemQuality { White,Green,Blue,Purple,Gold,Red }
     public static class QualityInfo
     {
@@ -24,11 +25,14 @@ namespace Nightfall
         public readonly int StorageWidth, StorageHeight, ArmorLevel;
         public readonly ItemCategory Category;
         public readonly bool Restricted;
+        public readonly AmmoFamily Family;
+        public readonly int AmmoTier;
         public string IconPath => "LootIcons/" + Id;
 
         public ItemData(string id,string name,string shortName,ItemQuality quality,int width,int height,string description,
             WearableSlot? slot = null, int storageWidth = 0, int storageHeight = 0, int armorLevel = 0,
-            ItemCategory category = ItemCategory.Loot, bool restricted = false)
+            ItemCategory category = ItemCategory.Loot, bool restricted = false,
+            AmmoFamily family = AmmoFamily.None, int ammoTier = 0)
         {
             if (width < 1) throw new ArgumentOutOfRangeException(nameof(width));
             if (height < 1) throw new ArgumentOutOfRangeException(nameof(height));
@@ -47,6 +51,10 @@ namespace Nightfall
             else if (storageWidth != 0 || storageHeight != 0)
                 throw new ArgumentException("Only backpacks and chest rigs have internal storage.");
             Category = slot.HasValue ? ItemCategory.Equipment : category;
+            if (family == AmmoFamily.None ? ammoTier != 0 : ammoTier < 1 || ammoTier > 6)
+                throw new ArgumentOutOfRangeException(nameof(ammoTier));
+            Family = family;
+            AmmoTier = ammoTier;
             Restricted = restricted;
             Slot = slot;
             StorageWidth = storageWidth;
@@ -66,6 +74,26 @@ namespace Nightfall
         static ItemData Wearable(string id, string name, WearableSlot slot, ItemQuality quality,
             int width, int height, int storageWidth, int storageHeight, string description, int armorLevel = 0)
             => new ItemData(id, name, name, quality, width, height, description, slot, storageWidth, storageHeight, armorLevel);
+
+        public static readonly IReadOnlyList<ItemData> Ammunition = Array.AsReadOnly(CreateAmmunition().ToArray());
+
+        static IEnumerable<ItemData> CreateAmmunition()
+        {
+            foreach (var (family, idCode, label, caliber, tierCount) in new[] {
+                (AmmoFamily.Nato556, "556", "5.56", "5.56×45 mm", 6),
+                (AmmoFamily.Soviet762, "762", "7.62", "7.62×39 mm", 6),
+                (AmmoFamily.Hybrid68, "68", "6.8", "6.8×51 mm", 6),
+                (AmmoFamily.Pistol9, "9", "9 mm", "9 mm", 1) })
+            {
+                for (int tier = 1; tier <= tierCount; tier++)
+                {
+                    string name = $"{label}-{tier}级";
+                    yield return new ItemData($"ammo_{idCode}_{tier}", name, name,
+                        (ItemQuality)(tier - 1), 1, 1, $"{caliber} 弹药盒。游戏弹级 {tier}，每盒 30 发。",
+                        category: ItemCategory.Ammunition, family: family, ammoTier: tier);
+                }
+            }
+        }
 
         public static readonly IReadOnlyList<ItemData> All = Array.AsReadOnly(new[]{
             D("battery","碱性电池","电池",ItemQuality.White,1,1,"一对常见的备用电池。",ItemCategory.Electronics),
@@ -131,7 +159,7 @@ namespace Nightfall
             Wearable("armor_duty", "勤务背心", WearableSlot.Armor, ItemQuality.White, 2, 2, 0, 0, "轻型勤务防护背心。", 1),
             Wearable("armor_patrol", "巡防护甲", WearableSlot.Armor, ItemQuality.Green, 2, 3, 0, 0, "前后护片覆盖躯干。", 3),
             Wearable("armor_heavy", "重装护甲", WearableSlot.Armor, ItemQuality.Blue, 3, 3, 0, 0, "宽大的护片覆盖躯干与肩侧。", 5)
-        });
+        }.Concat(Ammunition).ToArray());
         static readonly IReadOnlyDictionary<string, ItemData> byId =
             All.ToDictionary(item => item.Id, StringComparer.Ordinal);
 

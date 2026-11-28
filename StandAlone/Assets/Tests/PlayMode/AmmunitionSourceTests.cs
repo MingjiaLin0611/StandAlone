@@ -1,0 +1,39 @@
+using System.Collections;
+using System.Linq;
+using Nightfall;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+public class AmmunitionSourceTests
+{
+    [UnityTest]
+    public IEnumerator BothPlayableScenesSupplySearchableAmmoForAMixedMagazine()
+    {
+        foreach (string scene in new[] { "TestMap", "ShootingRange" })
+        {
+            yield return SceneManager.LoadSceneAsync(scene);
+            yield return null;
+            var crate = Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None)
+                .Single(source => source.name == "Ammunition supply crate");
+            CollectionAssert.AreEquivalent(ItemCatalog.Ammunition, crate.Grid.Items.Select(item => item.Data));
+            Assert.IsTrue(crate.Grid.Items.All(item => !item.Revealed && item.AmmoCount == 30));
+            crate.Search.Tick(120);
+            Assert.IsTrue(crate.Search.Complete);
+            var stack = crate.Grid.Items.Single(item => item.Data.Id == "ammo_68_4");
+            var bag = new GridInventory(1, 1);
+            Assert.IsTrue(bag.TryPack(stack));
+            var gun = new WeaponState(AmmoFamily.Hybrid68, 2, bag, new WearableLoadout());
+            Assert.IsTrue(gun.TryFire(0));
+            Assert.IsTrue(gun.BeginReload(1));
+            gun.Tick(3);
+            Assert.AreEqual(29, stack.AmmoCount);
+            Assert.IsTrue(gun.TryFire(3));
+            Assert.AreEqual(1, gun.LastFiredRound.AmmoTier);
+            Assert.IsTrue(gun.TryFire(4));
+            Assert.AreSame(stack.Data, gun.LastFiredRound);
+        }
+        yield return SceneManager.LoadSceneAsync("MainMenu");
+    }
+}

@@ -35,6 +35,7 @@ public class IntegratedWeaponTests
     [UnityTest]
     public IEnumerator SelectedCharacterUsesM4InBothViews()
     {
+        using var reloadAmmo = new ReloadAmmoFixture();
         yield return SceneManager.LoadSceneAsync("TestMap");
         yield return null;
         var gun = Object.FindFirstObjectByType<PlayerWeapon>();

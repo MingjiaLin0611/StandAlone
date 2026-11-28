@@ -17,16 +17,20 @@ namespace Nightfall
             get => durability;
             set => durability = float.IsNaN(value) ? 0 : Math.Max(0, Math.Min(MaxDurability, value));
         }
+        public int AmmoCount { get; internal set; }
         public int X { get; internal set; }
         public int Y { get; internal set; }
         public bool Rotated { get; internal set; }
         public int Width => Data.WidthAt(Rotated);
         public int Height => Data.HeightAt(Rotated);
 
-        public GridItem(ItemData data, bool revealed = true)
+        public GridItem(ItemData data, bool revealed = true, int ammoCount = 30)
         {
             Data = data ?? throw new ArgumentNullException(nameof(data));
             Revealed = revealed;
+            if (data.Family != AmmoFamily.None && (ammoCount < 1 || ammoCount > 30))
+                throw new ArgumentOutOfRangeException(nameof(ammoCount));
+            AmmoCount = data.Family == AmmoFamily.None ? 0 : ammoCount;
             if (data.StorageWidth > 0)
                 Contents = new GridInventory(data.StorageWidth, data.StorageHeight, this);
             durability = MaxDurability;
@@ -84,6 +88,7 @@ namespace Nightfall
         // During an equipment swap the incoming item will leave its grid before the outgoing one is stored.
         bool CanReceive(GridItem item, GridItem incoming)
         {
+            if (item.Data.Family != AmmoFamily.None && item.AmmoCount <= 0) return false;
             if (items.Count >= maxItems && item.Owner != this && incoming?.Owner != this) return false;
             for (var parent = containerItem; parent != null; parent = parent.Owner?.containerItem)
             {
