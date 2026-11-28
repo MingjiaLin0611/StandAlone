@@ -99,10 +99,10 @@ def compile_rig(archive, name, body, pivot, attachments):
             n = sub["nodes"][i]
             pos = [a+b for a,b in zip(pos,n.get("translation", [0,0,0]))]
             key = part + "/" + n["name"]
-            if key in [s for _,s in attachments]:
+            if key in [s for _,s in attachments] or (socket == "SCOPE" and n["name"] == "SIGHT_POSE"):
                 ids[key] = len(nodes)
                 nodes[entry].setdefault("children", []).append(len(nodes))
-                nodes.append(dict(name=part+"_"+n["name"], translation=pos))
+                nodes.append(dict(name=n["name"] if n["name"] == "SIGHT_POSE" else part+"_"+n["name"], translation=pos))
             for child in n.get("children", []):
                 copy_sockets(child, pos)
         for i in sub["scenes"][0]["nodes"]:

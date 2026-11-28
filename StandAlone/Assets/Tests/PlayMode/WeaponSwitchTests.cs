@@ -118,7 +118,7 @@ public class WeaponSwitchTests : GameInputFixture
         yield return SceneManager.LoadSceneAsync("MainMenu");
     }
 
-    static Vector3 BlockPalm(Animator actor, bool right)
+    internal static Vector3 BlockPalm(Animator actor, bool right)
     {
         var forearm = actor.GetBoneTransform(right ? HumanBodyBones.RightLowerArm : HumanBodyBones.LeftLowerArm);
         var wrist = actor.GetBoneTransform(right ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);

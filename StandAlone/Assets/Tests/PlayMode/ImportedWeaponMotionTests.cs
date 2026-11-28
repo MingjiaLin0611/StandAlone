@@ -9,6 +9,51 @@ using UnityEngine.TestTools;
 public class ImportedWeaponMotionTests : GameInputFixture
 {
     [UnityTest]
+    public IEnumerator PistolIronSightsFrameTheFrontBlade()
+    {
+        UseBlockSaki();
+        yield return SceneManager.LoadSceneAsync("TestMap");
+        yield return null;
+        var gun = Object.FindFirstObjectByType<PlayerWeapon>();
+        gun.motor.SetInputEnabled(true);
+        Assert.IsTrue(gun.TrySelectSlot(CarrySlot.Sidearm));
+        yield return WeaponSwitchTests.FinishSwitch(gun);
+        var perspective = gun.GetComponent<PlayerPerspective>();
+        perspective.SetThirdPerson(false);
+        perspective.enabled = false;
+        float oldStep = Time.captureDeltaTime;
+        try
+        {
+            Time.captureDeltaTime = 1f / 60;
+            typeof(PlayerPerspective).GetProperty(nameof(PlayerPerspective.SightsOpen)).SetValue(perspective, true);
+            gun.enabled = false;
+            for (int i = 0; i < 60; i++)
+            {
+                gun.SendMessage("UpdateWeapon", true);
+                yield return null;
+            }
+            var model = gun.equipmentView.transform.Find("Model grip origin").GetChild(0);
+            var camera = gun.motor.view;
+            var tip = camera.WorldToViewportPoint(model.TransformPoint(new Vector3(0, .1055f, .177f)));
+            var notch = camera.WorldToViewportPoint(model.TransformPoint(new Vector3(0, .1035f, -.012f)));
+            Assert.That(tip.x, Is.EqualTo(.5f).Within(.005f));
+            Assert.That(tip.y, Is.EqualTo(.5f).Within(.005f));
+            Assert.That(notch.x, Is.EqualTo(tip.x).Within(.005f));
+            Assert.That(notch.y, Is.EqualTo(tip.y).Within(.015f));
+            var observer = gun.gameObject.AddComponent<PoseFrameObserver>();
+            observer.capture = () => WeaponPoseCapture.Shot(camera, "pistol-iron-sight");
+            yield return null;
+            observer.capture = null;
+        }
+        finally
+        {
+            perspective.CancelAim();
+            perspective.enabled = gun.enabled = true;
+            Time.captureDeltaTime = oldStep;
+        }
+    }
+
+    [UnityTest]
     public IEnumerator SidearmAndKnifeStayInTheirHoldingPoseWithoutImportedMedia()
     {
         yield return SceneManager.LoadSceneAsync("TestMap");

@@ -61,7 +61,8 @@ namespace Nightfall
 
         public Transform Tip { get; private set; }
         public override bool Paused { get; set; }
-        public override Vector3 SightPosition => new(0f, -.09f, .29f);
+        Vector3 sightPosition = new(0f, -.09f, .29f);
+        public override Vector3 SightPosition => sightPosition;
         public override float ReloadViewWeight => 0;
         public override bool AnimatesShotPose => true;
 
@@ -78,6 +79,12 @@ namespace Nightfall
             modelMount.SetParent(transform, false);
             modelMount.localPosition = RestMountPosition;
             model = Instantiate(asset, modelMount, false);
+            if (item == CarriedWeapon.Sidearm)
+            {
+                // The static pistol mesh has no sight node. Its front blade tip is in model space.
+                var blade = model.transform.TransformPoint(new Vector3(0, .1055f, .177f));
+                sightPosition = CentreSight(transform.InverseTransformPoint(blade), sightPosition.z);
+            }
             left = mount.Find("Left wrist");
             right = mount.Find("Right wrist");
             leftContact = left.Find("Palm contact");
@@ -111,6 +118,12 @@ namespace Nightfall
             foreach (var animator in model.GetComponentsInChildren<Animator>(true)) animator.enabled = false;
             clips = Resources.LoadAll<AnimationClip>("Phase2Weapons/" + item).ToDictionary(c => c.name);
             var nodes = model.GetComponentsInChildren<Transform>(true);
+            var scopeSocket = nodes.FirstOrDefault(n => n.name == "SCOPE");
+            var opticSight = scopeSocket ? scopeSocket.GetComponentsInChildren<Transform>()
+                .FirstOrDefault(n => n.name == "SIGHT_POSE") : null;
+            var sight = opticSight ? opticSight : nodes.First(n => n.name == "SIGHT_POSE" &&
+                (!scopeSocket || !n.IsChildOf(scopeSocket)));
+            sightPosition = CentreSight(transform.InverseTransformPoint(sight.position), sightPosition.z);
             bindPose = nodes.Select(n => new BindPose {node = n, position = n.localPosition,
                 rotation = n.localRotation, scale = n.localScale}).ToArray();
             leftTrack = new HandTrack(nodes.First(n => n.name == "L_MALE"), modelMount.TransformPoint(supportPalm), modelMount.rotation);

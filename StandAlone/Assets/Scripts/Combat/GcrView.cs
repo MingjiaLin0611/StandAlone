@@ -136,6 +136,7 @@ namespace Nightfall
             var scope = rest.Single(node => node.t.name == "SCOPE").t;
             var rearSight = scope.GetComponentsInChildren<Transform>(true).Single(t => t.name == "SIGHT_POSE");
             sightPivot = receiver.transform.parent.InverseTransformPoint(rearSight.position) - receiverRest.position;
+            sightPosition = CentreSight(gun.weaponRoot.InverseTransformPoint(rearSight.position), .34f);
             Play("base");
         }
         public override float PlayHolster()
@@ -182,7 +183,8 @@ namespace Nightfall
         public float Duration => library[Motion].length;
         float SampleTime => Mathf.Min(Elapsed + (Paused ? 0 : Time.deltaTime), Duration);
 
-        public override Vector3 SightPosition => new(0, -.135f, .34f);
+        Vector3 sightPosition;
+        public override Vector3 SightPosition => sightPosition;
         public override bool AnimatesShotPose => true;
         public override Vector3 UnrecoiledPoint(Vector3 renderedPoint)
         {

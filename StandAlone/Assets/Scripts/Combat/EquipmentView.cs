@@ -9,6 +9,9 @@ namespace Nightfall
 
         public abstract bool Paused { get; set; }
         public abstract Vector3 SightPosition { get; }
+        // Translate the shared weapon/hand mount so the sight line crosses the camera centre.
+        protected static Vector3 CentreSight(Vector3 mountLocalSight, float depth)
+            => new(-mountLocalSight.x, -mountLocalSight.y, depth);
         public abstract float ReloadViewWeight { get; }
         public virtual float ShotViewWeight => 0;
         public virtual bool AnimatesShotPose => false;
