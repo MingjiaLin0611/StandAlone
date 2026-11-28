@@ -47,7 +47,12 @@ public class WearableWindowTests : GameInputFixture
         var card = GameObject.Find(slotName + "槽");
         Assert.IsNotNull(card, slotName);
         Assert.IsTrue(card.GetComponentsInChildren<Text>().Any(t => t.text == weaponName), weaponName);
-        var icon = card.transform.Find(slotName + "图标").GetComponent<Image>();
+        var grid = card.transform.Find(slotName + "格子");
+        Assert.IsNotNull(grid);
+        Assert.AreEqual(10,grid.Cast<Transform>().Count(child => child.name == "Cell"));
+        var rect = (RectTransform)grid;
+        Assert.AreEqual(2.5f,rect.rect.width / rect.rect.height,.001f);
+        var icon = grid.Find("Items").GetComponentsInChildren<Image>().Single(image => image.sprite);
         Assert.IsTrue(icon.enabled, iconPath);
         Assert.IsNotNull(icon.sprite, iconPath);
         Assert.AreSame(Resources.Load<Sprite>(iconPath), icon.sprite);
@@ -73,13 +78,14 @@ public class WearableWindowTests : GameInputFixture
     static void Equip(InventoryWindow window, GridItem item)
     {
         Assert.IsTrue(window.SelectAt(item.Owner, item.X, item.Y));
-        Click("穿戴所选物品");
+        Click("装备所选物品");
         Assert.AreSame(item, InventorySession.Equipment.Get(item.Data.Slot.Value));
     }
 
     static Vector2 CellCenter(RectTransform root,int x,int y)
     {
-        float cell = InventoryGridView.Cell;
+        var firstCell = root.Find("Cell") as RectTransform;
+        float cell = firstCell ? firstCell.rect.width + 2 : InventoryGridView.Cell;
         var local = new Vector3((x+.5f)*cell,-(y+.5f)*cell);
         return RectTransformUtility.WorldToScreenPoint(null,root.TransformPoint(local));
     }
@@ -127,6 +133,74 @@ public class WearableWindowTests : GameInputFixture
     {
         Drag(window,item,source,source,item.X,item.Y);
         Drag(window,item,source,source,item.X,item.Y);
+    }
+
+    [UnityTest]
+    public IEnumerator SearchWeaponCrateSwapDragToStorageAndRestoreSlot()
+    {
+        yield return SceneManager.LoadSceneAsync("TestMap");
+        yield return null;
+        var box = Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None)
+            .Single(b => b.displayName == "武器箱");
+        var found = box.Grid.Items[0];
+        var loadout = InventorySession.Weapons;
+        var slot = WeaponLoadout.PreferredSlot(found.Data.Weapon);
+        var equipped = loadout.Grid(slot);
+        var original = loadout.Get(slot);
+        Assert.IsNotNull(original);
+        var interaction = Object.FindFirstObjectByType<SceneView>().inventory;
+        var motor = interaction.view.player;
+        motor.enabled = false;
+        interaction.enabled = false;
+        motor.GetComponent<CharacterController>().enabled = false;
+        motor.GetComponent<PlayerPerspective>().SetThirdPerson(false);
+        motor.transform.position = box.transform.position + new Vector3(0,-.25f,-1.5f);
+        motor.view.transform.LookAt(box.transform.position);
+        motor.SetInputEnabled(true);
+        Physics.SyncTransforms();
+        var equipment = InventorySession.Equipment;
+        var previousPack = equipment.Get(WearableSlot.Backpack);
+        var returns = new GridInventory(10,10);
+        var pack = new GridItem(ItemCatalog.Get("bag_expedition"));
+        Assert.IsTrue(equipment.TryEquip(pack,returns));
+        try
+        {
+            Assert.IsTrue(interaction.TryOpenFocusedContainer());
+            var window = interaction.Window;
+            Assert.AreSame(box,window.Container);
+            yield return null;
+            var crateGrid = (RectTransform)GameObject.Find("目标物品").transform.Find("Grid");
+            var storageGrid = (RectTransform)GameObject.Find("背包格子").transform;
+            string[] labels = { "", "主武器", "副武器", "手枪", "近战武器" };
+            var slotGrid = (RectTransform)GameObject.Find(labels[(int)slot]+"格子").transform;
+            Assert.IsFalse(window.SelectAt(box.Grid,found.X,found.Y));
+            window.Tick(QualityInfo.Seconds(found.Data.Quality));
+            Assert.IsFalse(box.Search.Complete);
+            Assert.IsTrue(window.SelectAt(box.Grid,found.X,found.Y));
+            Assert.IsFalse(window.EquipSelected(),"The displaced gun would return to a crate that is still being searched");
+            window.CancelSelection();
+            window.Tick(120);
+            var wrong = slot == CarrySlot.Melee ? CarrySlot.Primary : CarrySlot.Melee;
+            Assert.IsTrue(window.SelectAt(box.Grid,found.X,found.Y));
+            Assert.IsFalse(window.PlaceAt(loadout.Grid(wrong),0,0));
+            window.CancelSelection();
+            DoubleClick(window,found,crateGrid);
+            Assert.AreSame(found,loadout.Get(slot));
+            Assert.AreSame(box.Grid,original.Owner);
+            CaptureWhenRequested(motor.view,"NIGHTFALL_WEAPON_INVENTORY_CAPTURE");
+            Drag(window,found,slotGrid,storageGrid,0,0);
+            Assert.AreSame(pack.Contents,found.Owner);
+            Assert.IsNull(loadout.Get(slot));
+            Drag(window,original,crateGrid,slotGrid,4,1);
+            Assert.AreSame(original,loadout.Get(slot));
+        }
+        finally
+        {
+            interaction.Close();
+            if (original.Owner != equipped) loadout.TryMove(original,equipped,0,0,false);
+            if (previousPack != null) equipment.TryEquip(previousPack,returns);
+            else equipment.TryUnequip(WearableSlot.Backpack,returns);
+        }
     }
 
     [UnityTest]
@@ -340,9 +414,9 @@ public class WearableWindowTests : GameInputFixture
         interaction.Close();
     }
 
-    static void CaptureWhenRequested(Camera camera)
+    static void CaptureWhenRequested(Camera camera,string variable = "NIGHTFALL_WEARABLE_CAPTURE")
     {
-        string path = System.Environment.GetEnvironmentVariable("NIGHTFALL_WEARABLE_CAPTURE");
+        string path = System.Environment.GetEnvironmentVariable(variable);
         if (string.IsNullOrEmpty(path)) return;
         path = Path.GetFullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(path));

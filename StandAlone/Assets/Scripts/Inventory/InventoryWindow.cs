@@ -14,7 +14,9 @@ namespace Nightfall
         static readonly Color insetColor = new Color32(36, 40, 41, 255);
         static readonly CarrySlot[] weaponSlots = { CarrySlot.Primary, CarrySlot.Secondary, CarrySlot.Sidearm, CarrySlot.Melee };
         readonly Text[] weaponNames = new Text[weaponSlots.Length];
-        readonly Image[] weaponIcons = new Image[weaponSlots.Length];
+        readonly InventoryGridView[] weaponGrids = new InventoryGridView[weaponSlots.Length];
+        readonly WeaponLoadout weapons;
+        PlayerWeapon activeWeapon;
 
         readonly GridInventory backpack;
         readonly WearableLoadout equipment;
@@ -65,6 +67,7 @@ namespace Nightfall
         public InventoryWindow(GridInventory backpack, Action close, WearableLoadout equipment = null, Func<WearableSlot,bool> dropWearable = null)
         {
             this.backpack = backpack;
+            weapons = InventorySession.Weapons;
             this.equipment = equipment ?? InventorySession.Equipment;
             this.dropWearable = dropWearable;
             canvas = Ui.Canvas("Backpack and container",20);
@@ -97,10 +100,10 @@ namespace Nightfall
                 unequip[i] = ActionButton(card,"卸下",87,80,88,34,() => Unequip(slot));
                 unequip[i].name = "卸下" + slotNames[i];
             }
-            AddWeaponCard(character,0,"主武器",16,490,332);
-            AddWeaponCard(character,1,"副武器",16,595,332);
-            AddWeaponCard(character,2,"手枪",356,490,194);
-            AddWeaponCard(character,3,"近战武器",356,595,194);
+            AddWeaponCard(character,0,"主武器",16,490,261);
+            AddWeaponCard(character,1,"副武器",16,595,261);
+            AddWeaponCard(character,2,"手枪",289,490,261);
+            AddWeaponCard(character,3,"近战武器",289,595,261);
 
             var pocketHeader = Panel(storage,"随身储物",16,78,420,38,insetColor).rectTransform;
             Label(pocketHeader,"随身储物",10,1,290,36,20);
@@ -131,8 +134,8 @@ namespace Nightfall
             Panel(sheet,"操作区",20,741,1560,139,panelColor);
             details = Label(sheet,"",40,748,1120,55,21);
             status = Label(sheet,"",40,808,1120,32,19,Ui.Paper);
-            Label(sheet,"双击或拖至装备槽换装    换下装备放回原容器    卸下装备放到地面    R 旋转    右键取消    滚轮浏览收纳",40,844,1130,25,17,Ui.Muted);
-            equip = ActionButton(sheet,"穿戴所选物品",1200,762,173,50,() => EquipSelected());
+            Label(sheet,"双击装备 · 拖至指定槽换装 · 武器可移回收纳或箱子 · R 旋转 · 右键取消 · 滚轮浏览收纳",40,844,1130,25,17,Ui.Muted);
+            equip = ActionButton(sheet,"装备所选物品",1200,762,173,50,() => EquipSelected());
             ActionButton(sheet,"关闭 [Tab]",1384,762,173,50,close.Invoke);
             dragIcon = Ui.Panel(sheet,Vector2.one*.5f,Vector2.one*.5f,new Color(1,1,1,.65f));
             dragIcon.name = "拖拽物品图标";
@@ -153,24 +156,11 @@ namespace Nightfall
         void AddWeaponCard(Transform parent, int index, string title, int x, int y, int width)
         {
             var card = Panel(parent,title+"槽",x,y,width,94,insetColor).rectTransform;
-            Label(card,title,12,4,width-24,28,20);
-            int labelWidth = width > 200 ? 119 : 78;
-            weaponNames[index] = Label(card,"",12,41,labelWidth,40,18,Ui.Muted);
-            weaponIcons[index] = Panel(card,title+"图标",labelWidth+10,27,width-labelWidth-18,60,Color.white);
-            weaponIcons[index].preserveAspect = true;
-        }
-
-        static string WeaponLabel(CarriedWeapon item)
-        {
-            switch (item)
-            {
-                case CarriedWeapon.M4A1: return "M4A1";
-                case CarriedWeapon.Akmn: return "AKMN";
-                case CarriedWeapon.McxSpear: return "MCX SPEAR";
-                case CarriedWeapon.Sidearm: return "手枪";
-                case CarriedWeapon.Knife: return "短刀";
-                default: return "空";
-            }
+            Label(card,title,9,11,101,33,19);
+            weaponNames[index] = Label(card,"",9,45,102,35,17,Ui.Muted);
+            var grid = new InventoryGridView(card,weapons.Grid(weaponSlots[index]),113,17,cellSize: 28);
+            grid.Root.name = title+"格子";
+            weaponGrids[index] = grid;
         }
 
         static void EmptySlot(Transform parent,string name,int x,int y,int width,int height)
@@ -207,15 +197,9 @@ namespace Nightfall
         {
             container = box;
             container?.Initialize();
-            for (int i = 0; i < weaponSlots.Length; i++)
-            {
-                var item = weapon ? weapon.GetCarriedWeapon(weaponSlots[i]) : PlayerWeapon.GetLastCarriedWeapon(weaponSlots[i]);
-                weaponNames[i].text = WeaponLabel(item);
-                weaponIcons[i].sprite = item == CarriedWeapon.None ? null : Resources.Load<Sprite>(
-                    item == CarriedWeapon.M4A1 ? "InventoryPrimaryWeapon" : $"Phase2Weapons/{item}Icon");
-                weaponIcons[i].enabled = weaponIcons[i].sprite;
-            }
-            selection = new InventorySelection(backpack,container?.Contents,equipment);
+            activeWeapon = weapon;
+            selection = new InventorySelection(backpack,container?.Contents,equipment,weapons,
+                () => activeWeapon && activeWeapon.IsSwitching);
             dragStarted = false;
             ClearChildren(targetContent);
             boxView = box ? new InventoryGridView(targetContent,box.Grid,0,0) : null;
@@ -265,11 +249,16 @@ namespace Nightfall
         public bool EquipSelected()
         {
             var item = Selected;
-            if (item?.Data.Slot == null) return false;
-            if (!selection.TryEquip()) return false;
+            if (item == null) return false;
+            if (!selection.TryEquip())
+            {
+                if (item.Data.Weapon != CarriedWeapon.None)
+                    ShowPlacementFailure(weapons.Grid(WeaponLoadout.PreferredSlot(item.Data.Weapon)));
+                return false;
+            }
             dragStarted = false;
-            status.text = "已穿戴：" + item.Data.Name;
-            RebuildStorage();
+            status.text = "已装备：" + item.Data.Name;
+            if (item.Data.Slot.HasValue) RebuildStorage();
             Render();
             return true;
         }
@@ -290,6 +279,7 @@ namespace Nightfall
             canvas.gameObject.SetActive(false);
             selection = null;
             container = null;
+            activeWeapon = null;
         }
         public bool CancelSelection()
         {
@@ -320,9 +310,7 @@ namespace Nightfall
             var item = Selected;
             if (!selection.TryPlace(grid, x, y))
             {
-                status.text = selection.WaitingForSearch(grid)
-                    ? "搜索完成后才能向容器放入物品。"
-                    : "无法放置：检查空位、重叠和边界。";
+                ShowPlacementFailure(grid);
                 return false;
             }
 
@@ -332,8 +320,20 @@ namespace Nightfall
             return true;
         }
 
+        void ShowPlacementFailure(GridInventory grid)
+        {
+            if (selection.PlacementWaitsForSearch(grid))
+                status.text = "搜索完成后才能向容器放入或换回物品。";
+            else if (selection.IsWeaponSlot(grid) || selection.IsWeaponSlot(Selected?.Owner))
+                status.text = activeWeapon && activeWeapon.IsSwitching ? "切换武器中，请稍后再试。" :
+                    "无法放置：请检查武器类型和换装所需空间。";
+            else status.text = "无法放置：检查空位、重叠和边界。";
+        }
+
         InventoryGridView Hover(Vector2 screen,out int x,out int y)
         {
+            foreach (var grid in weaponGrids)
+                if (grid.CellAt(screen,out x,out y)) return grid;
             if (personalGrid.CellAt(screen,out x,out y)) return personalGrid;
             foreach (var grid in storageGrids)
                 if (grid.CellAt(screen,out x,out y)) return grid;
@@ -387,7 +387,7 @@ namespace Nightfall
                 dragStarted = false;
                 if (hover != null)
                 {
-                    bool grabbedSameCell = clicked != null && clicked == Selected && clicked.Data.Slot.HasValue &&
+                    bool grabbedSameCell = clicked != null && clicked == Selected && (clicked.Data.Slot.HasValue || clicked.Data.Weapon != CarriedWeapon.None) &&
                         x == clicked.X + selection.GrabX && y == clicked.Y + selection.GrabY && selection.Rotated == clicked.Rotated;
                     if (Selected == null || secondClick || grabbedSameCell) dragStarted = SelectAt(hover.Grid, x, y);
                     else PlaceAt(hover.Grid, x - selection.GrabX, y - selection.GrabY);
@@ -405,7 +405,7 @@ namespace Nightfall
                     if (hover != null) PlaceAt(hover.Grid,left,top);
                     else DropOnSlot(cursor);
                 }
-                else if (Selected?.Data.Slot != null && hover?.Grid.At(x,y) == Selected)
+                else if (Selected != null && (Selected.Data.Slot.HasValue || Selected.Data.Weapon != CarriedWeapon.None) && hover?.Grid.At(x,y) == Selected)
                 {
                     if (secondClick) EquipSelected();
                     else
@@ -417,6 +417,7 @@ namespace Nightfall
                 }
             }
 
+            foreach (var grid in weaponGrids) grid.Preview(null,0,0,false,false);
             personalGrid.Preview(null,0,0,false,false);
             foreach (var grid in storageGrids) grid.Preview(null, 0, 0, false, false);
             boxView?.Preview(null, 0, 0, false, false);
@@ -424,7 +425,11 @@ namespace Nightfall
             if (dragging) UpdateDragIcon(cursor);
             else dragIcon.enabled = false;
             if (!dragging && Selected != null && hover != null)
-                hover.Preview(Selected, left, top, selection.Rotated, selection.CanPlace(hover.Grid, left, top));
+            {
+                bool slot = selection.IsWeaponSlot(hover.Grid);
+                hover.Preview(Selected, slot ? 0 : left, slot ? 0 : top, !slot && selection.Rotated,
+                    selection.CanPlace(hover.Grid, left, top));
+            }
         }
 
         void UpdateDragIcon(Vector2 cursor)
@@ -448,6 +453,11 @@ namespace Nightfall
         void Render()
         {
             if (!dragStarted || Selected == null) dragIcon.enabled = false;
+            for (int i = 0; i < weaponSlots.Length; i++)
+            {
+                weaponGrids[i].Render(Selected);
+                weaponNames[i].text = weapons.Get(weaponSlots[i])?.Data.Name ?? "空";
+            }
             personalGrid.Render(Selected);
             foreach (var grid in storageGrids) grid.Render(Selected);
             boxView?.Render(Selected);
@@ -461,7 +471,8 @@ namespace Nightfall
                 unequip[i].gameObject.SetActive(item != null);
                 unequip[i].interactable = dropWearable != null;
             }
-            equip.interactable = Selected?.Data.Slot != null;
+            equip.interactable = Selected != null && (Selected.Data.Slot.HasValue ||
+                Selected.Data.Weapon != CarriedWeapon.None && !selection.IsWeaponSlot(Selected.Owner));
             RefreshDetails();
         }
 
