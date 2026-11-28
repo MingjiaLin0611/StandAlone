@@ -93,6 +93,7 @@ public static class BlockCharacterBuilder
             if (!marker || !marker.arms)
                 throw new InvalidOperationException("未生成第一人称手臂。");
             if (!builtInSaki) FitFirstPersonArms(marker.arms, slim);
+            RunContactBaker.Prepare(root);
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, folder + "/Character.prefab");
             if (!prefab) throw new IOException("无法保存方块角色预制体：" + folder);
             AssetDatabase.SaveAssets();

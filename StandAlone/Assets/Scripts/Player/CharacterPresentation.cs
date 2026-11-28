@@ -42,6 +42,8 @@ namespace Nightfall
         CharacterMeshView meshView;
         CharacterWearables wearables;
         BlockCharacterRig blockRig;
+        RunFootContacts contacts;
+        float runContactWeight;
 
         // Invert the presentation-only transform for simulation and world-camera tracks.
         public Vector3 GameplayPoint(Vector3 point) => firstPerson && viewFrame
@@ -62,6 +64,7 @@ namespace Nightfall
             model = Instantiate(profile.prefab, transform, false);
             Animator = model.GetComponentInChildren<Animator>();
             blockRig = Animator.GetComponent<BlockCharacterRig>();
+            contacts = model.GetComponent<RunFootContacts>();
             var armed = weapon && motor ? Resources.Load<AnimatorOverrideController>("ArmedLocomotion") : null;
             Animator.runtimeAnimatorController = armed && armed.runtimeAnimatorController == profile.controller
                 ? armed : profile.controller;
@@ -184,7 +187,8 @@ namespace Nightfall
             bool jumpIdle = motor && motor.IsJumping;
             var velocity = motor && !jumpIdle ? motor.LocalVelocity : Vector3.zero;
             var direction = velocity.normalized;
-            float deltaTime = Time.unscaledDeltaTime;
+            bool worldRun = !firstPerson && contacts && contacts.cycleDistance > 0 && motor && !jumpIdle && motor.IsGrounded;
+            float deltaTime = worldRun && motor.IsSprinting ? Time.deltaTime : Time.unscaledDeltaTime;
             if (jumpIdle) Animator.SetFloat(Speed, 0f);
             else Animator.SetFloat(Speed, velocity.magnitude, .10f, deltaTime);
             // Keep the last travel direction while the speed fades to rest.
@@ -198,7 +202,17 @@ namespace Nightfall
             var box = inventory && inventory.IsOpen ? inventory.Window.Container : null;
             grip.searching = box && !box.Search.Complete;
             Animator.SetBool("Searching", grip.searching);
-            Animator.speed = Application.isFocused || Application.isBatchMode ? 1 : 0;
+            float runSpeed = MovementSpeed.Resolve(true, false);
+            float forwardSpeed = Mathf.Min(velocity.z, Animator.GetFloat(Speed));
+            float target = worldRun && motor.IsSprinting
+                ? Mathf.InverseLerp(MovementSpeed.Resolve(false, false), runSpeed, forwardSpeed)
+                    * Mathf.InverseLerp(.90f, 1f, direction.z) : 0;
+            runContactWeight = worldRun ? Mathf.MoveTowards(runContactWeight, target, 8f * Time.deltaTime) : 0;
+            float playback = runContactWeight > 0
+                ? Mathf.Lerp(1f, runSpeed * RunFootContacts.ClipPeriod / contacts.cycleDistance, runContactWeight) : 1f;
+            var clock = runContactWeight > 0 ? AnimatorUpdateMode.Normal : AnimatorUpdateMode.UnscaledTime;
+            if (Animator.updateMode != clock) Animator.updateMode = clock;
+            Animator.speed = Application.isFocused || Application.isBatchMode ? playback : 0;
             if (carryPivot) UpdateCarryMotion(deltaTime);
         }
 
@@ -206,6 +220,12 @@ namespace Nightfall
         // samples its clip and before CharacterGrip solves the elbows and fingers.
         void LateUpdate()
         {
+            if (contacts && motor && !firstPerson)
+            {
+                model.transform.localPosition = armsHome;
+                model.transform.position += contacts.GroundOffset(Animator.GetCurrentAnimatorStateInfo(0).normalizedTime,
+                    motor.transform, runContactWeight);
+            }
             var equipmentFraming = equipment ? equipment.Framing : null;
             if (equipmentFraming == null)
             {

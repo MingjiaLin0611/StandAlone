@@ -13,6 +13,7 @@ namespace Nightfall
         public bool Crouched { get; private set; }
         public bool IsSprinting { get; private set; }
         public bool IsJumping { get; private set; }
+        internal bool IsGrounded => controller.isGrounded;
         public bool Quiet { get; private set; }
         public float EyeDrop => standingHeight - controller.height;
         const float PitchLimit = 80f;
