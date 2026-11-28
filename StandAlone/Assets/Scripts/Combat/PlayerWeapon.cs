@@ -54,7 +54,7 @@ namespace Nightfall
         Material tracerMaterial;
         GameObject flash;
         AudioSource sound,reloadSound;
-        int shotIndex;
+        AudioClip heldShot;
         float clock, tracerUntil, kick;
         bool activeLastFrame;
         bool fireHeldLastFrame;
@@ -156,6 +156,7 @@ namespace Nightfall
 
         void BindHeldView()
         {
+            heldShot = GcrWeaponAudio.Shot(Held);
             if (equipmentView is GcrView previousRig && Held != CarriedWeapon.M4A1) previousRig.SetEquipped(false);
             else if (equipmentView is CarriedModelView previousModel) previousModel.gameObject.SetActive(false);
             equipmentView = null;
@@ -260,7 +261,7 @@ namespace Nightfall
             motor.AddShotRecoil(IsAiming);
             if (!equipmentView || !equipmentView.AnimatesShotPose)
                 kick = Mathf.Min(kick + .04f, .09f);
-            if(shotClips!=null && shotClips.Length>0)sound.PlayOneShot(shotClips[shotIndex++%shotClips.Length]);
+            if (heldShot) sound.PlayOneShot(heldShot);
             return true;
         }
         void Update()
