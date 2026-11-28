@@ -41,6 +41,9 @@ namespace Nightfall
         CharacterPresentation actor;
         CharacterGrip grip;
         PlayerWeapon weapon;
+        PlayerPerspective perspective;
+        GcrVisualRecoil recoil;
+        static readonly Vector3 RestMountPosition = new(0, -.0125f, -.079f);
         bool wasAiming;
         GcrMotionAudio motionAudio;
         Dictionary<string, AnimationClip> clips;
@@ -62,6 +65,10 @@ namespace Nightfall
         public override float ReloadViewWeight => 0;
         public override bool AnimatesShotPose => true;
 
+        public override Vector3 UnrecoiledPoint(Vector3 renderedPoint) => recoil != null && recoil.Active
+            ? transform.TransformPoint(RestMountPosition + modelMount.InverseTransformPoint(renderedPoint))
+            : renderedPoint;
+
         public void Bind(GameObject asset, Transform mount, CarriedWeapon item, CharacterPresentation presentation)
         {
             this.item = item;
@@ -69,7 +76,7 @@ namespace Nightfall
             transform.SetParent(mount, false);
             modelMount = new GameObject("Model grip origin").transform;
             modelMount.SetParent(transform, false);
-            modelMount.localPosition = new Vector3(0, -.0125f, -.079f);
+            modelMount.localPosition = RestMountPosition;
             model = Instantiate(asset, modelMount, false);
             left = mount.Find("Left wrist");
             right = mount.Find("Right wrist");
@@ -111,6 +118,8 @@ namespace Nightfall
             motionAudio = gameObject.AddComponent<GcrMotionAudio>();
             motionAudio.Bind(item);
             weapon = presentation.GetComponent<PlayerWeapon>();
+            perspective = presentation.GetComponent<PlayerPerspective>();
+            recoil = new GcrVisualRecoil(item, 60f / WeaponHandling.For(item).Rpm);
         }
 
         void RestorePose()
@@ -130,8 +139,23 @@ namespace Nightfall
             return clip.length;
         }
 
-        public override float PlayHolster() => Play("holster");
-        public override float PlayDraw() => Play("draw");
+        void ClearRecoil()
+        {
+            if (recoil == null || !recoil.Active) return;
+            recoil.Reset();
+            modelMount.SetLocalPositionAndRotation(RestMountPosition, Quaternion.identity);
+        }
+
+        void OnDisable() => ClearRecoil();
+
+        float PlayHandling(string name)
+        {
+            ClearRecoil();
+            return Play(name);
+        }
+
+        public override float PlayHolster() => PlayHandling("holster");
+        public override float PlayDraw() => PlayHandling("draw");
         public override float PlayFirstDraw() => PlayDraw();
         public override void FinishDraw()
         {
@@ -148,8 +172,13 @@ namespace Nightfall
             return clips[empty ? emptyReload : "mag_reload"].length;
         }
 
-        public override void PlayReload(bool empty) => Play(empty ? emptyReload ?? "mag_reload_empty" : "mag_reload");
-        public override void PlayShot(bool lastRound) => Play(lastRound ? "shoot_last" : "shoot");
+        public override void PlayReload(bool empty) => PlayHandling(empty ? emptyReload ?? "mag_reload_empty" : "mag_reload");
+        public override void PlayShot(bool lastRound)
+        {
+            Play(lastRound ? "shoot_last" : "shoot");
+            if (recoil != null && !(perspective && perspective.IsThirdPerson))
+                recoil.Fire(weapon && weapon.IsAiming);
+        }
         public void Strike() { }
 
         void LateUpdate()
@@ -167,6 +196,15 @@ namespace Nightfall
                 clip.SampleAnimation(model, elapsed);
                 motionAudio.Sample(elapsed);
                 if (elapsed >= clip.length && clip.name != "holster") FinishDraw();
+            }
+            if (recoil != null && recoil.Active)
+            {
+                if (perspective && perspective.IsThirdPerson) ClearRecoil();
+                else if (!Paused)
+                {
+                    var pose = recoil.Advance(Time.deltaTime, weapon && weapon.IsAiming);
+                    modelMount.SetLocalPositionAndRotation(RestMountPosition + pose.position, pose.rotation);
+                }
             }
             if (!grip && actor && actor.Animator) grip = actor.Animator.GetComponent<CharacterGrip>();
             var leftPose = clip ? leftTrack.Evaluate() : new Pose(modelMount.TransformPoint(supportPalm), modelMount.rotation);
