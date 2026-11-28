@@ -124,13 +124,14 @@ def compile_rig(archive, name, body, pivot, attachments):
         return len(doc["accessors"])-1
 
     clips = motions("ar.global")
+    clips.update(motions("aim"))
     if name == "Akmn":
         clips.update(motions("ak74m"))
     clips.update(motions("akmn" if name == "Akmn" else "mcx_spear"))
     pivots = json.loads(source(f"common/pivot_maps/{pivot}.geo.json"))["minecraft:geometry"][0]["bones"]
     angles = {p["name"]:p.get("rotation",[0,0,0]) for p in pivots}
     doc["animations"] = []
-    for label in ("draw","holster","shoot","shoot_last","mag_reload","mag_reload_empty","mag_reload_charge"):
+    for label in ("draw","holster","aim","shoot","shoot_last","mag_reload","mag_reload_empty","mag_reload_charge"):
         if label not in clips:
             continue
         clip = clips[label]
