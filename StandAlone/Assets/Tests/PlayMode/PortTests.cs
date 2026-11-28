@@ -14,7 +14,7 @@ public class PortTests : GameInputFixture
     {
         yield return SceneManager.LoadSceneAsync("TestMap");yield return null;
         var gun=Object.FindFirstObjectByType<PlayerWeapon>();
-        CollectionAssert.AreEqual(new[] { "m4new_fire_v2" }, gun.shotClips.Select(clip => clip.name));
+        Assert.AreEqual("m4a1_fire", GcrWeaponAudio.Shot(gun.GetCarriedWeapon(CarrySlot.Primary)).name);
         var cues = JsonUtility.FromJson<GcrView.CueList>(gun.m4.timing.text).events;
         Assert.IsNotEmpty(cues);
         Assert.IsTrue(cues.All(cue => gun.m4.sounds.Any(clip => clip.name == cue.sound)));

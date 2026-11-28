@@ -225,11 +225,6 @@ public static class PrototypeBuilder
     {
         var weapon = v.player.gameObject.AddComponent<PlayerWeapon>();
         weapon.motor = v.player;
-        weapon.shotClips = new[] {
-            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Weapons/RifleShot1.wav"),
-            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Weapons/RifleShot2.wav")
-        };
-        weapon.reloadClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Weapons/RifleReload.wav");
         var character = v.player.gameObject.AddComponent<CharacterPresentation>();
         character.motor = v.player;
         character.inventory = v.inventory;
