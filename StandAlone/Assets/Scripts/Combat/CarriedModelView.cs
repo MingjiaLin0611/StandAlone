@@ -40,6 +40,8 @@ namespace Nightfall
         CarriedWeapon item;
         CharacterPresentation actor;
         CharacterGrip grip;
+        PlayerWeapon weapon;
+        bool wasAiming;
         GcrMotionAudio motionAudio;
         Dictionary<string, AnimationClip> clips;
         BindPose[] bindPose;
@@ -108,6 +110,7 @@ namespace Nightfall
             rightTrack = new HandTrack(nodes.First(n => n.name == "R_MALE"), modelMount.TransformPoint(firingPalm), modelMount.rotation);
             motionAudio = gameObject.AddComponent<GcrMotionAudio>();
             motionAudio.Bind(item);
+            weapon = presentation.GetComponent<PlayerWeapon>();
         }
 
         void RestorePose()
@@ -138,7 +141,7 @@ namespace Nightfall
 
         public override float ReloadDuration(bool empty)
         {
-            if (clips == null) return WeaponHandling.For(item).ReloadDuration(empty);
+            if (clips == null) return item == CarriedWeapon.Sidearm ? WeaponHandling.For(item).ReloadDuration(empty) : 0;
             emptyReload = "mag_reload_empty";
             if (empty && item == CarriedWeapon.McxSpear && emptyCount++ % 2 == 1)
                 emptyReload = "mag_reload_charge";
@@ -151,7 +154,13 @@ namespace Nightfall
 
         void LateUpdate()
         {
-            if (motionAudio) motionAudio.SetPaused(Paused);
+            if (motionAudio)
+            {
+                motionAudio.SetPaused(Paused);
+                bool aiming = weapon && weapon.IsAiming;
+                if (!Paused && aiming && !wasAiming && !clip) Play("aim");
+                wasAiming = aiming;
+            }
             if (clip && !Paused)
             {
                 elapsed = Mathf.Min(elapsed + Time.deltaTime, clip.length);
