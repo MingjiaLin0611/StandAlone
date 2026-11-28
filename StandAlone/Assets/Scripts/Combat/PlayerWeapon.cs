@@ -30,6 +30,7 @@ namespace Nightfall
         Transform primaryMuzzle;
         float transitionEnd, nextStrike;
         public CarrySlot ActiveSlot => carry?.Active ?? CarrySlot.Unarmed;
+        public bool IsSlotSelectionPending => carry?.IsSlotSelectionPending == true;
         public bool IsSwitching => carry?.IsSwitching == true;
         public CarriedWeapon GetCarriedWeapon(CarrySlot slot) => GetLastCarriedWeapon(slot);
         public static CarriedWeapon GetLastCarriedWeapon(CarrySlot slot) =>
