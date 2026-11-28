@@ -6,7 +6,7 @@ namespace Nightfall
 {
     public enum AmmoFamily { None, Nato556, Soviet762, Hybrid68, Pistol9 }
     public enum WearableSlot { ChestRig, Armor, Backpack }
-    public enum ItemCategory { Loot, Equipment, Electronics, Food, Drink, Military, Tools, Medical, Household, Machinery, Garden, Collectible, Valuable, Contraband, Ammunition }
+    public enum ItemCategory { Loot, Equipment, Electronics, Food, Drink, Military, Tools, Medical, Household, Machinery, Garden, Collectible, Valuable, Contraband, Ammunition, Weapon }
     public enum ItemQuality { White,Green,Blue,Purple,Gold,Red }
     public static class QualityInfo
     {
@@ -27,12 +27,17 @@ namespace Nightfall
         public readonly bool Restricted;
         public readonly AmmoFamily Family;
         public readonly int AmmoTier;
-        public string IconPath => "LootIcons/" + Id;
+        public readonly CarriedWeapon Weapon;
+        public readonly AmmoFamily MagazineFamily;
+        public readonly int MagazineCapacity;
+        public string IconPath => Weapon == CarriedWeapon.None ? "LootIcons/" + Id :
+            Weapon == CarriedWeapon.M4A1 ? "InventoryPrimaryWeapon" : $"Phase2Weapons/{Weapon}Icon";
 
         public ItemData(string id,string name,string shortName,ItemQuality quality,int width,int height,string description,
             WearableSlot? slot = null, int storageWidth = 0, int storageHeight = 0, int armorLevel = 0,
             ItemCategory category = ItemCategory.Loot, bool restricted = false,
-            AmmoFamily family = AmmoFamily.None, int ammoTier = 0)
+            AmmoFamily family = AmmoFamily.None, int ammoTier = 0, CarriedWeapon weapon = CarriedWeapon.None,
+            AmmoFamily magazineFamily = AmmoFamily.None, int magazineCapacity = 0)
         {
             if (width < 1) throw new ArgumentOutOfRangeException(nameof(width));
             if (height < 1) throw new ArgumentOutOfRangeException(nameof(height));
@@ -55,6 +60,9 @@ namespace Nightfall
                 throw new ArgumentOutOfRangeException(nameof(ammoTier));
             Family = family;
             AmmoTier = ammoTier;
+            Weapon = weapon;
+            MagazineFamily = magazineFamily;
+            MagazineCapacity = magazineCapacity;
             Restricted = restricted;
             Slot = slot;
             StorageWidth = storageWidth;
@@ -159,7 +167,19 @@ namespace Nightfall
             Wearable("armor_duty", "勤务背心", WearableSlot.Armor, ItemQuality.White, 2, 2, 0, 0, "轻型勤务防护背心。", 1),
             Wearable("armor_patrol", "巡防护甲", WearableSlot.Armor, ItemQuality.Green, 2, 3, 0, 0, "前后护片覆盖躯干。", 3),
             Wearable("armor_heavy", "重装护甲", WearableSlot.Armor, ItemQuality.Blue, 3, 3, 0, 0, "宽大的护片覆盖躯干与肩侧。", 5)
-        }.Concat(Ammunition).ToArray());
+        }.Concat(Ammunition).Concat(new[]
+        {
+            WeaponItem("weapon_m4a1", "M4A1", CarriedWeapon.M4A1, AmmoFamily.Nato556, 30),
+            WeaponItem("weapon_akmn", "AKMN", CarriedWeapon.Akmn, AmmoFamily.Soviet762, 30),
+            WeaponItem("weapon_mcx_spear", "MCX SPEAR", CarriedWeapon.McxSpear, AmmoFamily.Hybrid68, 20),
+            WeaponItem("weapon_sidearm", "手枪", CarriedWeapon.Sidearm, AmmoFamily.Pistol9, 12),
+            WeaponItem("weapon_knife", "短刀", CarriedWeapon.Knife, AmmoFamily.None, 0)
+        }).ToArray());
+
+        static ItemData WeaponItem(string id, string name, CarriedWeapon weapon, AmmoFamily family, int capacity) =>
+            new ItemData(id, name, name, ItemQuality.Green, WeaponLoadout.Columns, WeaponLoadout.Rows,
+                "可移入对应武器槽，也可存放于有足够空间的收纳格。", category: ItemCategory.Weapon,
+                weapon: weapon, magazineFamily: family, magazineCapacity: capacity);
         static readonly IReadOnlyDictionary<string, ItemData> byId =
             All.ToDictionary(item => item.Id, StringComparer.Ordinal);
 

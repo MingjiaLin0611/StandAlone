@@ -1,5 +1,16 @@
 $ErrorActionPreference='Stop'
-Add-Type -Path @("$PSScriptRoot/../StandAlone/Assets/Scripts/Inventory/ItemCatalog.cs","$PSScriptRoot/../StandAlone/Assets/Scripts/Inventory/GridInventory.cs","$PSScriptRoot/../StandAlone/Assets/Scripts/Inventory/SearchQueue.cs","$PSScriptRoot/../StandAlone/Assets/Scripts/Inventory/WearableLoadout.cs","$PSScriptRoot/../StandAlone/Assets/Scripts/Inventory/LootContents.cs")
+$scripts = "$PSScriptRoot/../StandAlone/Assets/Scripts"
+Add-Type -Path @(
+    "$scripts/Combat/WeaponCarry.cs",
+    "$scripts/Combat/WeaponState.cs",
+    "$scripts/Inventory/ItemCatalog.cs",
+    "$scripts/Inventory/GridInventory.cs",
+    "$scripts/Inventory/WearableLoadout.cs",
+    "$scripts/Inventory/WeaponLoadout.cs",
+    "$scripts/Inventory/InventorySession.cs",
+    "$scripts/Inventory/SearchQueue.cs",
+    "$scripts/Inventory/LootContents.cs"
+)
 $bag=[Nightfall.GridInventory]::new(5,10)
 $box=[Nightfall.GridInventory]::new(8,8)
 $phone=[Nightfall.GridItem]::new([Nightfall.ItemCatalog]::Get('phone'),$true)

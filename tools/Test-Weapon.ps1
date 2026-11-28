@@ -1,6 +1,14 @@
 $ErrorActionPreference='Stop'
 $scripts = "$PSScriptRoot/../StandAlone/Assets/Scripts"
-Add-Type -Path @("$scripts/Combat/WeaponState.cs","$scripts/Inventory/ItemCatalog.cs","$scripts/Inventory/GridInventory.cs","$scripts/Inventory/WearableLoadout.cs","$scripts/Inventory/InventorySession.cs")
+Add-Type -Path @(
+    "$scripts/Combat/WeaponCarry.cs",
+    "$scripts/Combat/WeaponState.cs",
+    "$scripts/Inventory/ItemCatalog.cs",
+    "$scripts/Inventory/GridInventory.cs",
+    "$scripts/Inventory/WearableLoadout.cs",
+    "$scripts/Inventory/WeaponLoadout.cs",
+    "$scripts/Inventory/InventorySession.cs"
+)
 $ammo = [Nightfall.GridItem]::new([Nightfall.ItemCatalog]::Get('ammo_556_2'))
 if (-not [Nightfall.InventorySession]::Backpack.TryPack($ammo)) { throw 'Reserve setup' }
 $gun=[Nightfall.WeaponState]::new()

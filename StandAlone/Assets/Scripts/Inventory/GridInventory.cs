@@ -18,6 +18,9 @@ namespace Nightfall
             set => durability = float.IsNaN(value) ? 0 : Math.Max(0, Math.Min(MaxDurability, value));
         }
         public int AmmoCount { get; internal set; }
+        WeaponState magazine;
+        public WeaponState Magazine => Data.MagazineCapacity == 0 ? null :
+            magazine ?? (magazine = new WeaponState(Data.MagazineFamily, Data.MagazineCapacity));
         public int X { get; internal set; }
         public int Y { get; internal set; }
         public bool Rotated { get; internal set; }
@@ -55,15 +58,20 @@ namespace Nightfall
 
         readonly GridItem containerItem;
         readonly int maxItems;
+        internal readonly WeaponLoadout WeaponLoadout;
+        internal readonly CarrySlot WeaponSlot;
 
         public GridInventory(int width, int height) : this(width, height, null) { }
 
-        internal GridInventory(int width, int height, GridItem containerItem, int maxItems = int.MaxValue)
+        internal GridInventory(int width, int height, GridItem containerItem, int maxItems = int.MaxValue,
+            WeaponLoadout weaponLoadout = null, CarrySlot weaponSlot = CarrySlot.Unarmed)
         {
             if (width < 1) throw new ArgumentOutOfRangeException(nameof(width));
             if (height < 1) throw new ArgumentOutOfRangeException(nameof(height));
             this.containerItem = containerItem;
             this.maxItems = maxItems;
+            WeaponLoadout = weaponLoadout;
+            WeaponSlot = weaponSlot;
             Width = width;
             Height = height;
             Items = items.AsReadOnly();
@@ -81,13 +89,21 @@ namespace Nightfall
 
         public bool CanPlace(GridItem item, int x, int y, bool rotated)
         {
+            var loadout = WeaponLoadout ?? item?.Owner?.WeaponLoadout;
+            if (loadout != null) return loadout.CanMove(item, this, x, y, rotated);
+            return CanPlaceReplacing(item, x, y, rotated, null);
+        }
+
+        internal bool CanPlaceReplacing(GridItem item, int x, int y, bool rotated, GridItem vacating)
+        {
             return item != null && item.EquippedBy == null && (item.Owner == null || item.Revealed)
-                && CanReceive(item, null) && Fits(item, x, y, rotated, null);
+                && CanReceive(item, vacating) && Fits(item, x, y, rotated, vacating);
         }
 
         // During an equipment swap the incoming item will leave its grid before the outgoing one is stored.
         bool CanReceive(GridItem item, GridItem incoming)
         {
+            if (WeaponLoadout != null && (!item.Revealed || !Nightfall.WeaponLoadout.Accepts(WeaponSlot, item.Data.Weapon))) return false;
             if (item.Data.Family != AmmoFamily.None && item.AmmoCount <= 0) return false;
             if (items.Count >= maxItems && item.Owner != this && incoming?.Owner != this) return false;
             for (var parent = containerItem; parent != null; parent = parent.Owner?.containerItem)
@@ -115,6 +131,8 @@ namespace Nightfall
 
         public bool TryPlace(GridItem item, int x, int y, bool rotated)
         {
+            var loadout = WeaponLoadout ?? item?.Owner?.WeaponLoadout;
+            if (loadout != null) return loadout.TryMove(item, this, x, y, rotated);
             if (!CanPlace(item, x, y, rotated)) return false;
             CommitPlacement(item, x, y, rotated);
             return true;
@@ -143,8 +161,7 @@ namespace Nightfall
         {
             if (item == null || item.EquippedBy != null || (item.Owner != null && !item.Revealed)) return false;
             if (!FindSpace(item, null, out int x, out int y, out bool rotated)) return false;
-            CommitPlacement(item, x, y, rotated);
-            return true;
+            return TryPlace(item, x, y, rotated);
         }
 
         internal bool FindSpace(GridItem item, GridItem vacating, out int x, out int y, out bool rotated)
