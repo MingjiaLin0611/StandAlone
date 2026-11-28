@@ -50,10 +50,12 @@ public class WeaponSwitchTests : GameInputFixture
         Assert.IsTrue(gun.muzzle.IsChildOf(gun.equipmentView.transform));
         var spear = gun.equipmentView;
         yield return null;
+        WeaponPoseCapture.Shot(Camera.main, "mcx-spear-first-person");
         perspective.SetThirdPerson(true);
         yield return null;
         Assert.IsFalse(spear.transform.IsChildOf(gun.motor.view.transform));
         Assert.IsTrue(spear.gameObject.activeInHierarchy);
+        WeaponPoseCapture.Shot(Camera.main, "mcx-spear-third-person");
         perspective.SetThirdPerson(false);
         yield return null;
         Assert.IsTrue(spear.transform.IsChildOf(gun.motor.view.transform));

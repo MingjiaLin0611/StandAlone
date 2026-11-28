@@ -25,7 +25,7 @@ public class PoseFrameObserver : MonoBehaviour
 public class WeaponPoseCapture : GameInputFixture
 {
     static readonly string Output = "../staging/grip-review";
-    static Color32[] Shot(Camera cam, string name, bool samplePixels=false)
+    internal static Color32[] Shot(Camera cam, string name, bool samplePixels=false)
     {
         var rt = RenderTexture.GetTemporary(640,360,24);
         var oldTarget = cam.targetTexture;
@@ -36,6 +36,7 @@ public class WeaponPoseCapture : GameInputFixture
         var image = new Texture2D(rt.width, rt.height, TextureFormat.RGB24,false);
         image.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);
         image.Apply();
+        Directory.CreateDirectory(Output);
         File.WriteAllBytes(Path.Combine(Output,name+".png"),image.EncodeToPNG());
         var pixels = samplePixels ? image.GetPixels32() : null;
         Object.Destroy(image);
