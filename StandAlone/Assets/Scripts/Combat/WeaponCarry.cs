@@ -5,7 +5,7 @@ namespace Nightfall
 
     public sealed class WeaponCarry
     {
-        enum Phase { Ready, Holstering, Drawing }
+        enum Phase { Ready, Holstering, Drawing, DrawingFromInventory }
         Phase phase;
         CarrySlot destination;
         bool swapReserve;
@@ -14,6 +14,7 @@ namespace Nightfall
         public CarrySlot Active { get; private set; }
         public GridItem HeldItem { get; private set; }
         public bool IsSwitching => phase != Phase.Ready;
+        public bool IsSlotSelectionPending => phase == Phase.Holstering || phase == Phase.Drawing;
         public bool IsHolstering => phase == Phase.Holstering;
 
         public WeaponCarry(WeaponLoadout loadout)
@@ -55,13 +56,13 @@ namespace Nightfall
         {
             if (IsHolstering || Active == CarrySlot.Unarmed || HeldItem == loadout.Get(Active)) return false;
             SetActive(Active);
-            phase = HeldItem == null ? Phase.Ready : Phase.Drawing;
+            phase = HeldItem == null ? Phase.Ready : Phase.DrawingFromInventory;
             return true;
         }
 
         public void FinishDraw()
         {
-            if (phase == Phase.Drawing) phase = Phase.Ready;
+            if (phase == Phase.Drawing || phase == Phase.DrawingFromInventory) phase = Phase.Ready;
         }
     }
 }

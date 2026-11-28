@@ -55,7 +55,11 @@ public class WeaponSwitchTests : GameInputFixture
         Assert.IsTrue(secondary.TryPlace(first, 0, 0, false));
         Assert.AreSame(first.Magazine, gun.State);
         Assert.AreSame(primary, second.Owner);
-        yield return FinishSwitch(gun);
+        Assert.IsTrue(gun.IsSwitching);
+        Assert.IsFalse(gun.IsSlotSelectionPending);
+        Assert.IsTrue(secondary.TryPlace(second, 0, 0, false));
+        Assert.AreSame(second.Magazine, gun.State);
+        Assert.IsTrue(secondary.TryPlace(first, 0, 0, false));
         Assert.IsTrue(crate.TryPack(first));
         Assert.AreEqual(CarrySlot.Unarmed, gun.ActiveSlot);
         Assert.IsNull(gun.equipmentView);
@@ -137,6 +141,7 @@ public class WeaponSwitchTests : GameInputFixture
         Assert.IsTrue(gun.TryShoot());
         var primaryMagazine = gun.State;
         Assert.IsTrue(gun.TrySelectSlot(CarrySlot.Secondary));
+        Assert.IsTrue(gun.IsSlotSelectionPending);
         Assert.AreEqual("holster", primary.Motion);
         Assert.AreSame(primary, gun.equipmentView);
         Assert.IsFalse(gun.TryShoot());
