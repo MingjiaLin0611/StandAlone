@@ -16,6 +16,7 @@ namespace Nightfall
         public abstract float PlayHolster();
         public abstract float PlayDraw();
         public abstract float PlayFirstDraw();
+        public virtual void FinishDraw() { }
         public abstract void PlayShot(bool lastRound);
         public abstract float ReloadDuration(bool empty);
         public abstract void PlayReload(bool empty);

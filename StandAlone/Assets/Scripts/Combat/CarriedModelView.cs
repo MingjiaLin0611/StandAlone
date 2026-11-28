@@ -9,36 +9,55 @@ namespace Nightfall
         enum Motion { Idle, Holster, Draw, Reload, Strike }
         Motion motion;
         float elapsed, duration;
-        Transform model, left, right;
-        Pose leftRest, rightRest;
-        bool twoHanded;
+        Transform modelMount, left, right, leftContact, rightContact;
+        CharacterPresentation actor;
+        CharacterGrip grip;
+        Vector3 supportPalm, firingPalm;
+        static readonly Quaternion SupportArm = ArmRotation(new Vector3(-.37f, -.45f, -.81f));
+        static readonly Quaternion FiringArm = ArmRotation(new Vector3(.23f, -.50f, -.84f));
+
+        // The block avatar's palm frame has local +Y pointing from the palm toward the elbow.
+        static Quaternion ArmRotation(Vector3 elbow)
+            => Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.up, elbow), elbow);
         public Transform Tip { get; private set; }
         public override bool Paused { get; set; }
         public override Vector3 SightPosition => new(0f, -.09f, .29f);
         public override float ReloadViewWeight => motion == Motion.Reload ? Mathf.Sin(Mathf.PI * Normalized) : 0f;
         float Normalized => duration > 0 ? Mathf.Clamp01(elapsed / duration) : 1f;
 
-        public void Bind(GameObject asset, Transform mount, CarriedWeapon item)
+        public void Bind(GameObject asset, Transform mount, CarriedWeapon item, CharacterPresentation presentation)
         {
-            twoHanded = item == CarriedWeapon.Akmn || item == CarriedWeapon.McxSpear;
+            actor = presentation;
             transform.SetParent(mount, false);
-            model = Instantiate(asset, transform, false).transform;
-            model.localPosition = new Vector3(0, -.015f, -.08f);
+            modelMount = new GameObject("Model grip origin").transform;
+            modelMount.SetParent(transform, false);
+            modelMount.localPosition = new Vector3(0, -.0125f, -.079f);
+            Instantiate(asset, modelMount, false);
             left = mount.Find("Left wrist");
             right = mount.Find("Right wrist");
-            leftRest = new Pose(left.localPosition, left.localRotation);
-            rightRest = new Pose(right.localPosition, right.localRotation);
+            leftContact = left.Find("Palm contact");
+            rightContact = right.Find("Palm contact");
+
+            // Socket locations are in imported model metres, relative to its grip origin.
+            firingPalm = new Vector3(.015f, -.035f, -.01f);
+            switch (item)
+            {
+                case CarriedWeapon.McxSpear: supportPalm = new Vector3(-.022f, .051f, .33f); break;
+                case CarriedWeapon.Akmn: supportPalm = new Vector3(-.018f, .027f, .30f); break;
+                case CarriedWeapon.Sidearm: supportPalm = new Vector3(-.033f, -.032f, .022f); break;
+                default: supportPalm = new Vector3(-.16f, -.10f, .04f); break;
+            }
             Tip = new GameObject("Action point").transform;
-            Tip.SetParent(model, false);
+            Tip.SetParent(modelMount, false);
             float front = 0;
-            foreach (var renderer in model.GetComponentsInChildren<Renderer>())
+            foreach (var renderer in modelMount.GetComponentsInChildren<Renderer>())
             {
                 var bounds = renderer.localBounds;
                 for (int i = 0; i < 8; i++)
                 {
                     var sign = new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1);
                     var corner = renderer.transform.TransformPoint(bounds.center + Vector3.Scale(bounds.extents, sign));
-                    front = Mathf.Max(front, model.InverseTransformPoint(corner).z);
+                    front = Mathf.Max(front, modelMount.InverseTransformPoint(corner).z);
                 }
             }
             Tip.localPosition = new Vector3(0, .06f, front);
@@ -55,6 +74,7 @@ namespace Nightfall
         public override float PlayHolster() => Begin(Motion.Holster, .21f);
         public override float PlayDraw() => Begin(Motion.Draw, .29f);
         public override float PlayFirstDraw() => Begin(Motion.Draw, .4f);
+        public override void FinishDraw() => Begin(Motion.Idle, 0f);
         public override float ReloadDuration(bool empty) => WeaponState.ReloadSeconds;
         public override void PlayReload(bool empty) => Begin(Motion.Reload, ReloadDuration(empty));
         public override void PlayShot(bool lastRound) { }
@@ -73,9 +93,19 @@ namespace Nightfall
             float strike = motion == Motion.Strike ? Mathf.Sin(progress * Mathf.PI) : 0;
             transform.SetLocalPositionAndRotation(new Vector3(.02f * lower, -.26f * lower, .12f * strike),
                 Quaternion.Euler(46 * lower, -25 * strike, -18 * lower));
-            left.SetPositionAndRotation(transform.TransformPoint(twoHanded ? leftRest.position :
-                new Vector3(-.11f, -.09f, -.04f)), transform.rotation * leftRest.rotation);
-            right.SetPositionAndRotation(transform.TransformPoint(rightRest.position), transform.rotation * rightRest.rotation);
+            if (!grip && actor && actor.Animator) grip = actor.Animator.GetComponent<CharacterGrip>();
+            SetPalm(false, left, leftContact, supportPalm, SupportArm);
+            SetPalm(true, right, rightContact, firingPalm, FiringArm);
+        }
+
+        void SetPalm(bool firingHand, Transform wrist, Transform contact, Vector3 point, Quaternion blockRotation)
+        {
+            Vector3 palm = modelMount.TransformPoint(point);
+            var rotation = modelMount.rotation;
+            wrist.rotation = rotation;
+            // Detailed avatars solve to the shared wrist's knuckle contact.
+            wrist.position = palm - wrist.TransformVector(contact.localPosition);
+            if (grip) grip.SetBlockArmTrack(firingHand, new Pose(palm, rotation * blockRotation));
         }
     }
 }

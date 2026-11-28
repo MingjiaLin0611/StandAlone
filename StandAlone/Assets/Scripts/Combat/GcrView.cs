@@ -151,6 +151,11 @@ namespace Nightfall
         // This source rig supplies one authored draw clip for both entrances.
         public override float PlayFirstDraw() => PlayDraw();
 
+        public override void FinishDraw()
+        {
+            if (Motion == "draw") Play("base");
+        }
+
         public void SetEquipped(bool equipped)
         {
             enabled = equipped;
