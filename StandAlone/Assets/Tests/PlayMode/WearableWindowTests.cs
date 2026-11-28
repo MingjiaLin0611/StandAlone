@@ -14,6 +14,35 @@ using UnityEngine.UI;
 
 public class WearableWindowTests : GameInputFixture
 {
+    [UnityTest]
+    public IEnumerator BackpackShowsTheEquippedWeaponModelsInAllFourSlots()
+    {
+        yield return SceneManager.LoadSceneAsync("TestMap");
+        yield return null;
+        var view = Object.FindFirstObjectByType<SceneView>();
+        view.inventory.OpenBackpack();
+        Assert.IsTrue(view.inventory.IsOpen);
+        var gun = Object.FindFirstObjectByType<PlayerWeapon>();
+        bool hasSpear = gun.GetCarriedWeapon(CarrySlot.Secondary) == CarriedWeapon.McxSpear;
+        CheckWeaponCard("主武器", "M4A1", "InventoryPrimaryWeapon");
+        CheckWeaponCard("副武器", hasSpear ? "MCX SPEAR" : "AKMN",
+            hasSpear ? "Phase2Weapons/McxSpearIcon" : "Phase2Weapons/AkmnIcon");
+        CheckWeaponCard("手枪", "手枪", "Phase2Weapons/SidearmIcon");
+        CheckWeaponCard("近战武器", "短刀", "Phase2Weapons/KnifeIcon");
+        view.inventory.Close();
+    }
+
+    static void CheckWeaponCard(string slotName, string weaponName, string iconPath)
+    {
+        var card = GameObject.Find(slotName + "槽");
+        Assert.IsNotNull(card, slotName);
+        Assert.IsTrue(card.GetComponentsInChildren<Text>().Any(t => t.text == weaponName), weaponName);
+        var icon = card.transform.Find(slotName + "图标").GetComponent<Image>();
+        Assert.IsTrue(icon.enabled, iconPath);
+        Assert.IsNotNull(icon.sprite, iconPath);
+        Assert.AreSame(Resources.Load<Sprite>(iconPath), icon.sprite);
+    }
+
     static void Click(string name)
     {
         var button = Object.FindObjectsByType<Button>(FindObjectsSortMode.None).Single(b => b.name == name);

@@ -67,3 +67,9 @@ The full FBX set (including accessory models) is now retained in Assets/Art/Ulti
 ## 穿戴装备图标
 
 九张胸挂、背包和护甲图标由 OpenAI ImageGen 为本项目生成，按单件裁切为透明 PNG，保存在 `Assets/Resources/LootIcons/`。各槽位包含普通、精良、稀有三档装备。人物立绘和主武器缩略图取自本项目内方块祥子与 GCR 的游戏模型渲染。
+
+## 原型 2 武器模型
+
+MCX SPEAR 与 AKMN 使用本地 GCR 1.3.3-BETA 的游戏网格和贴图。该版本的武器名称表列有 M4A1、AK74M、AK24、MCX SPEAR、AKMN 五款长枪。随身手枪和短刀来自 Ultimate Guns Pack 的 `Pistol_1` 与 `Bayonet_2`（CC0）。四件模型及使用 Unity 渲染的透明背包图标位于 `Assets/Resources/Phase2Weapons/`。
+
+原型采用 MCX SPEAR 的美军 M7 型号与 6.8×51 mm 弹族。弹药等级用于游戏内的护甲结算。[美国陆军的 M7 定型公告](https://www.army.mil/article/285678) · [SIG 的 MCX SPEAR 型号说明](https://www.sigsauer.com/blog/now-shipping-the-incredible-new-mcx-spear-rifle)

@@ -12,8 +12,10 @@ namespace Nightfall
         static readonly string[] slotNames = { "胸挂", "护甲", "背包" };
         static readonly Color panelColor = new Color32(28, 31, 32, 255);
         static readonly Color insetColor = new Color32(36, 40, 41, 255);
-        static string lastPrimaryName;
-        static bool lastPrimaryIsGcr;
+        static readonly CarrySlot[] weaponSlots = { CarrySlot.Primary, CarrySlot.Secondary, CarrySlot.Sidearm, CarrySlot.Melee };
+        static readonly CarriedWeapon[] lastWeapons = new CarriedWeapon[weaponSlots.Length];
+        readonly Text[] weaponNames = new Text[weaponSlots.Length];
+        readonly Image[] weaponIcons = new Image[weaponSlots.Length];
 
         readonly GridInventory backpack;
         readonly WearableLoadout equipment;
@@ -27,9 +29,9 @@ namespace Nightfall
         readonly Text[] durabilityLabels = new Text[slots.Length];
         readonly Image[] slotIcons = new Image[slots.Length];
         readonly Button[] unequip = new Button[slots.Length];
-        readonly Text primaryName, targetName, searchText, status, details;
+        readonly Text targetName, searchText, status, details;
         readonly InventoryGridView personalGrid;
-        readonly Image primaryIcon, progress, dragIcon;
+        readonly Image progress, dragIcon;
         readonly Button equip;
         InventoryGridView boxView;
         InventorySelection selection;
@@ -47,10 +49,9 @@ namespace Nightfall
         public LootContainer Container => container;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetPrimary()
+        static void ResetWeaponDisplay()
         {
-            lastPrimaryName = null;
-            lastPrimaryIsGcr = false;
+            Array.Clear(lastWeapons, 0, lastWeapons.Length);
         }
         public static Color QualityColor(ItemQuality q)
         {
@@ -102,15 +103,10 @@ namespace Nightfall
                 unequip[i] = ActionButton(card,"卸下",87,80,88,34,() => Unequip(slot));
                 unequip[i].name = "卸下" + slotNames[i];
             }
-            var primary = Panel(character,"主武器槽",16,490,332,94,insetColor).rectTransform;
-            Label(primary,"主武器",12,7,135,30,21);
-            primaryName = Label(primary,"",12,44,119,34,19,Ui.Muted);
-            primaryIcon = Panel(primary,"主武器图标",125,10,197,76,Color.white);
-            primaryIcon.preserveAspect = true;
-            primaryIcon.sprite = Resources.Load<Sprite>("InventoryPrimaryWeapon");
-            EmptySlot(character,"副武器",16,595,332,94);
-            EmptySlot(character,"手枪",356,490,194,94);
-            EmptySlot(character,"近战武器",356,595,194,94);
+            AddWeaponCard(character,0,"主武器",16,490,332);
+            AddWeaponCard(character,1,"副武器",16,595,332);
+            AddWeaponCard(character,2,"手枪",356,490,194);
+            AddWeaponCard(character,3,"近战武器",356,595,194);
 
             var pocketHeader = Panel(storage,"随身储物",16,78,420,38,insetColor).rectTransform;
             Label(pocketHeader,"随身储物",10,1,290,36,20);
@@ -160,6 +156,29 @@ namespace Nightfall
             return column;
         }
 
+        void AddWeaponCard(Transform parent, int index, string title, int x, int y, int width)
+        {
+            var card = Panel(parent,title+"槽",x,y,width,94,insetColor).rectTransform;
+            Label(card,title,12,4,width-24,28,20);
+            int labelWidth = width > 200 ? 119 : 78;
+            weaponNames[index] = Label(card,"",12,41,labelWidth,40,18,Ui.Muted);
+            weaponIcons[index] = Panel(card,title+"图标",labelWidth+10,27,width-labelWidth-18,60,Color.white);
+            weaponIcons[index].preserveAspect = true;
+        }
+
+        static string WeaponLabel(CarriedWeapon item)
+        {
+            switch (item)
+            {
+                case CarriedWeapon.M4A1: return "M4A1";
+                case CarriedWeapon.Akmn: return "AKMN";
+                case CarriedWeapon.McxSpear: return "MCX SPEAR";
+                case CarriedWeapon.Sidearm: return "手枪";
+                case CarriedWeapon.Knife: return "短刀";
+                default: return "空";
+            }
+        }
+
         static void EmptySlot(Transform parent,string name,int x,int y,int width,int height)
         {
             var slot = Panel(parent,name+"槽",x,y,width,height,insetColor).rectTransform;
@@ -194,13 +213,15 @@ namespace Nightfall
         {
             container = box;
             container?.Initialize();
-            if (weapon)
+            for (int i = 0; i < weaponSlots.Length; i++)
             {
-                lastPrimaryIsGcr = weapon.m4;
-                lastPrimaryName = lastPrimaryIsGcr ? "M4A1" : weapon.equipmentView ? weapon.equipmentView.name : null;
+                if (weapon) lastWeapons[i] = weapon.GetCarriedWeapon(weaponSlots[i]);
+                var item = lastWeapons[i];
+                weaponNames[i].text = WeaponLabel(item);
+                weaponIcons[i].sprite = item == CarriedWeapon.None ? null : Resources.Load<Sprite>(
+                    item == CarriedWeapon.M4A1 ? "InventoryPrimaryWeapon" : $"Phase2Weapons/{item}Icon");
+                weaponIcons[i].enabled = weaponIcons[i].sprite;
             }
-            primaryName.text = lastPrimaryName ?? "空";
-            primaryIcon.enabled = lastPrimaryIsGcr && primaryIcon.sprite;
             selection = new InventorySelection(backpack,container?.Contents,equipment);
             dragStarted = false;
             ClearChildren(targetContent);
@@ -466,6 +487,7 @@ namespace Nightfall
             if (item.Contents != null)
                 details.text += $"    内部 {item.Contents.Width} × {item.Contents.Height}";
             if (data.Slot.HasValue) details.text += $"    耐久 {item.Durability:0.#} / {item.MaxDurability}";
+            if (data.AmmoTier > 0) details.text += $"    数量 {item.AmmoCount} 发";
             if (data.ArmorLevel > 0) details.text += $"    护甲等级 {data.ArmorLevel}";
             details.text += "\n" + data.Description;
         }
