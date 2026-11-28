@@ -10,6 +10,78 @@ using Nightfall;
 
 public class InventoryFlowTests : GameInputFixture
 {
+    [UnityTest] public IEnumerator SearchSwitchesBetweenCrateAndFallenPatrol()
+    {
+        yield return SceneManager.LoadSceneAsync("TestMap");
+        yield return null;
+        var interaction = Object.FindFirstObjectByType<LootInteraction>();
+        var window = interaction.Window;
+        var motor = interaction.view.player;
+        motor.enabled = interaction.enabled = false;
+        motor.GetComponent<CharacterController>().enabled = false;
+        motor.GetComponent<PlayerPerspective>().SetThirdPerson(false);
+        var crate = GameObject.Find("Loot crate 1").GetComponent<LootContainer>();
+        var patrol = GameObject.Find("Fallen harbor patrol").GetComponent<LootContainer>();
+        var battery = crate.Grid.Items.First();
+        var tag = patrol.Grid.Items.First();
+        Assert.AreEqual("battery", battery.Data.Id);
+        Assert.AreEqual("dog_tag", tag.Data.Id);
+
+        void AimAndSearch(LootContainer target)
+        {
+            var center = target.GetComponent<Collider>().bounds.center;
+            motor.transform.position = new Vector3(center.x, .09f, center.z - 1.3f);
+            motor.view.transform.LookAt(center);
+            motor.SetInputEnabled(true);
+            Physics.SyncTransforms();
+            Assert.IsTrue(interaction.TryOpenFocusedContainer(), target.name);
+            Assert.AreSame(target, window.Container);
+            Assert.IsTrue(Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsSortMode.None)
+                .Any(label => label.text == target.displayName));
+        }
+
+        string[] VisibleTargetItems()
+        {
+            var panel = GameObject.Find("目标物品").transform;
+            return panel.Cast<Transform>().Where(grid => grid.gameObject.activeSelf)
+                .SelectMany(grid => grid.Find("Items").Cast<Transform>())
+                .Where(tile => tile.gameObject.activeSelf).Select(tile => tile.name).ToArray();
+        }
+
+        AimAndSearch(crate);
+        window.Tick(crate.Search.RemainingSeconds + .125f);
+        CollectionAssert.AreEqual(new[] { battery.Data.Name }, VisibleTargetItems());
+        float crateElapsed = crate.Search.Elapsed;
+        Assert.IsTrue(window.SelectAt(crate.Grid, battery.X, battery.Y));
+        interaction.Close();
+
+        AimAndSearch(patrol);
+        Assert.IsEmpty(VisibleTargetItems());
+        Assert.IsFalse(window.SelectAt(crate.Grid, battery.X, battery.Y));
+        Assert.IsFalse(window.SelectAt(patrol.Grid, tag.X, tag.Y));
+        window.Tick(patrol.Search.RemainingSeconds + .2f);
+        CollectionAssert.AreEqual(new[] { tag.Data.Name }, VisibleTargetItems());
+        Assert.IsTrue(window.SelectAt(patrol.Grid, tag.X, tag.Y));
+        float patrolElapsed = patrol.Search.Elapsed;
+        Assert.AreEqual(crateElapsed, crate.Search.Elapsed);
+        interaction.Close();
+
+        AimAndSearch(crate);
+        CollectionAssert.AreEqual(new[] { battery.Data.Name }, VisibleTargetItems());
+        window.Tick(crate.Search.RemainingSeconds);
+        Assert.AreEqual(2, crate.Search.Found);
+        Assert.AreEqual(patrolElapsed, patrol.Search.Elapsed);
+        Assert.AreSame(crate.Grid, battery.Owner);
+        Assert.AreSame(patrol.Grid, tag.Owner);
+        interaction.Close();
+
+        interaction.OpenBackpack();
+        Assert.IsTrue(interaction.IsOpen);
+        Assert.IsNull(window.Container);
+        Assert.IsEmpty(VisibleTargetItems());
+        interaction.Close();
+    }
+
     [UnityTest] public IEnumerator ContainerSearchRotationCancellationAndSceneRetention()
     {
         var previousKeyboard=Keyboard.current;var previousMouse=Mouse.current;
@@ -18,7 +90,7 @@ public class InventoryFlowTests : GameInputFixture
         {
             yield return SceneManager.LoadSceneAsync("TestMap");yield return null;
             var view=Object.FindFirstObjectByType<SceneView>();var interaction=view.inventory;
-            Assert.AreEqual(25,Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None).Length);
+            Assert.AreEqual(26,Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None).Length);
             var box=Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None).First(b=>b.group==0);
             var motor=view.player;motor.enabled=false;interaction.enabled=false;
             motor.GetComponent<CharacterController>().enabled=false;
