@@ -21,8 +21,6 @@ namespace Nightfall
 
         public IEquipmentFraming Framing => equipmentView ? equipmentView : null;
         public Transform weaponRoot, muzzle;
-        public AudioClip[] shotClips;
-        public AudioClip reloadClip;
         WeaponLoadout loadout;
         WeaponCarry carry;
         readonly Dictionary<CarriedWeapon, CarriedModelView> modelViews = new();
@@ -53,7 +51,7 @@ namespace Nightfall
         LineRenderer tracer;
         Material tracerMaterial;
         GameObject flash;
-        AudioSource sound,reloadSound;
+        AudioSource sound;
         AudioClip heldShot;
         float clock, tracerUntil, kick;
         bool activeLastFrame;
@@ -84,7 +82,6 @@ namespace Nightfall
             flash=GameObject.CreatePrimitive(PrimitiveType.Sphere); flash.name="Muzzle flash";Destroy(flash.GetComponent<Collider>());
             flash.transform.SetParent(muzzle,false);flash.transform.localScale=new Vector3(.045f,.045f,.09f);flash.GetComponent<Renderer>().sharedMaterial=tracerMaterial;flash.SetActive(false);
             sound=gameObject.AddComponent<AudioSource>();sound.volume=.3f * WeaponVolumeScale;sound.spatialBlend=0;
-            reloadSound=gameObject.AddComponent<AudioSource>();reloadSound.volume=.45f * WeaponVolumeScale;reloadSound.spatialBlend=0;reloadSound.clip=reloadClip;
         }
         void SetupCarry()
         {
@@ -125,7 +122,6 @@ namespace Nightfall
         void EndUse(WeaponState previousState)
         {
             previousState?.EndUse();
-            reloadSound.Stop();
             perspective.CancelAim();
             fireHeldLastFrame = false;
             fireBlockedUntilRelease = true;
@@ -298,8 +294,8 @@ namespace Nightfall
             if (!active || m == null || !m.leftButton.isPressed) State?.ReleaseTrigger();
             fireHeldLastFrame = firing && m.leftButton.isPressed && State.Rounds > 0;
             if (!CanAim) perspective.CancelAim();
-            if(!active && activeLastFrame){sound.Pause();reloadSound.Pause();}
-            else if(active && !activeLastFrame){sound.UnPause();reloadSound.UnPause();}
+            if(!active && activeLastFrame)sound.Pause();
+            else if(active && !activeLastFrame)sound.UnPause();
             activeLastFrame=active;
             motor.view.fieldOfView=Mathf.Lerp(motor.view.fieldOfView,IsAiming?48:70,1-Mathf.Exp(-14*Time.deltaTime));
             kick = equipmentView && equipmentView.AnimatesShotPose ? 0f : Mathf.MoveTowards(kick, 0, Time.deltaTime * .22f);
@@ -320,7 +316,6 @@ namespace Nightfall
             float duration = equipmentView ? equipmentView.ReloadDuration(empty) : WeaponState.ReloadSeconds;
             if (!State.BeginReload(clock, duration)) return false;
             if (equipmentView) equipmentView.PlayReload(empty);
-            else if (reloadClip) reloadSound.Play();
             return true;
         }
 

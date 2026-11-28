@@ -9,6 +9,41 @@ using UnityEngine.TestTools;
 public class ImportedWeaponMotionTests : GameInputFixture
 {
     [UnityTest]
+    public IEnumerator SidearmAndKnifeStayInTheirHoldingPoseWithoutImportedMedia()
+    {
+        yield return SceneManager.LoadSceneAsync("TestMap");
+        yield return null;
+        var gun = Object.FindFirstObjectByType<PlayerWeapon>();
+        gun.motor.SetInputEnabled(true);
+        Assert.IsTrue(gun.TrySelectSlot(CarrySlot.Sidearm));
+        yield return WeaponSwitchTests.FinishSwitch(gun);
+        var view = gun.equipmentView;
+        var pose = new Pose(view.transform.localPosition, view.transform.localRotation);
+        Assert.IsNull(GcrWeaponAudio.Shot(CarriedWeapon.Sidearm));
+        Assert.IsTrue(gun.TryShoot());
+        var supply = new GridItem(ItemCatalog.Get("ammo_9_1"), true, 1);
+        Assert.IsTrue(InventorySession.Backpack.TryPack(supply));
+        try
+        {
+            Assert.IsTrue(gun.TryReload());
+            yield return null;
+            Assert.AreEqual(0, view.ReloadViewWeight);
+            Assert.AreEqual(pose.position, view.transform.localPosition);
+            Assert.Less(Quaternion.Angle(pose.rotation, view.transform.localRotation), .01f);
+            Assert.IsTrue(gun.TrySelectSlot(CarrySlot.Melee));
+            yield return WeaponSwitchTests.FinishSwitch(gun);
+            view = gun.equipmentView;
+            pose = new Pose(view.transform.localPosition, view.transform.localRotation);
+            Assert.IsTrue(gun.TryStrike());
+            yield return null;
+            Assert.IsNull(GcrWeaponAudio.Shot(CarriedWeapon.Knife));
+            Assert.AreEqual(pose.position, view.transform.localPosition);
+            Assert.Less(Quaternion.Angle(pose.rotation, view.transform.localRotation), .01f);
+        }
+        finally { if (supply.Owner != null) new GridInventory(1, 1).TryPack(supply); }
+    }
+
+    [UnityTest]
     public IEnumerator EquippedRiflesMoveTheirMagazinesAndSupportHandsDuringReload()
     {
         UseBlockSaki();
