@@ -202,15 +202,21 @@ public static class PrototypeBuilder
         EquipPlayer(v);
         var feedback = v.player.gameObject.AddComponent<RangeHitFeedback>();
         feedback.hitClick = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Weapons/RangeHit.wav");
-        PlaceAmmoCrate(new Vector3(-1.65f, .45f, -1));
+        PlaceSupplyCrates(new Vector3(-1.65f, .45f, -1), new Vector3(1.45f, .297f, -1));
         Save(SceneCatalog.Range);
         EditorBuildSettings.scenes = SceneCatalog.All.Select(scene => new EditorBuildSettingsScene(scene.AssetPath, true)).ToArray();
         AssetDatabase.SaveAssets();
     }
 
-    internal static void PlaceAmmoCrate(Vector3 position)
+    internal static void PlaceSupplyCrates(Vector3 ammunitionPosition, Vector3 weaponPosition)
     {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/AmmunitionCrate.prefab");
+        PlaceCrate("Assets/Art/AmmunitionCrate.prefab", ammunitionPosition);
+        PlaceCrate("Assets/Art/WeaponCrate.prefab", weaponPosition);
+    }
+
+    static void PlaceCrate(string prefabPath, Vector3 position)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
         var crate = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         crate.transform.position = position;
     }

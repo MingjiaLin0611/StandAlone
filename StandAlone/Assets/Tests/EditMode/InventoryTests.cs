@@ -79,6 +79,26 @@ public class InventoryTests
         Assert.IsNull(selection.Item);
     }
 
+    [Test]
+    public void WeaponCratePrefabPacksFiveWeaponsAndABoxOfEachCaliber()
+    {
+        var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>("Assets/Art/WeaponCrate.prefab");
+        var crate = prefab.GetComponent<LootContainer>();
+        crate.Initialize();
+        var items = crate.Grid.Items;
+        CollectionAssert.AreEqual(new[] {
+            "weapon_m4a1", "weapon_akmn", "weapon_mcx_spear", "weapon_sidearm", "weapon_knife",
+            "ammo_556_1", "ammo_762_1", "ammo_68_1", "ammo_9_1"
+        }, items.Select(item => item.Data.Id));
+        Assert.IsTrue(items.Take(5).All(item => item.Width * item.Height == 10));
+        Assert.IsTrue(items.Skip(5).All(item => item.AmmoCount == 30));
+        Assert.AreEqual(54, crate.Grid.OccupiedCells);
+        foreach (var item in items)
+            for (int y = item.Y; y < item.Y + item.Height; y++)
+                for (int x = item.X; x < item.X + item.Width; x++)
+                    Assert.AreSame(item, crate.Grid.At(x, y));
+    }
+
     [Test] public void EveryLootItemHasALoadableIcon()
     {
         foreach (var item in ItemCatalog.All)

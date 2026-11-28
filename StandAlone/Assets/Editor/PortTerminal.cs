@@ -501,7 +501,7 @@ internal sealed class PortTerminal
             crate.displayName = "旧港物资箱 " + (i + 1).ToString("00");
         }
 
-        PrototypeBuilder.PlaceAmmoCrate(new Vector3(-7, .45f, -35.5f));
+        PrototypeBuilder.PlaceSupplyCrates(new Vector3(-7, .45f, -35.5f), new Vector3(-4.7f, .297f, -35.5f));
         AddSupply(first, new Vector3(-9.5f, .45f, -35.5f), "Wearable supply crate", "穿戴装备箱", false,
             new[] {
                 "chest_canvas", "bag_sling", "armor_duty",
