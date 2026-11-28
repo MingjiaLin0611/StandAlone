@@ -1,44 +1,78 @@
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Nightfall
 {
-    // The imported static models share the calibrated weapon mount and wrist anchors.
     [DefaultExecutionOrder(60)]
     public sealed class CarriedModelView : EquipmentView
     {
-        enum Motion { Idle, Holster, Draw, Reload, Strike }
-        Motion motion;
-        float elapsed, duration;
+        struct BindPose
+        {
+            public Transform node;
+            public Vector3 position, scale;
+            public Quaternion rotation;
+
+            public void Restore()
+            {
+                node.SetLocalPositionAndRotation(position, rotation);
+                node.localScale = scale;
+            }
+        }
+
+        // Retarget the source hand track while preserving the avatar's calibrated resting grip.
+        struct HandTrack
+        {
+            readonly Transform node;
+            readonly Vector3 point;
+            readonly Quaternion rotation;
+            public HandTrack(Transform node, Vector3 palm, Quaternion basis)
+            {
+                this.node = node;
+                point = node.InverseTransformPoint(palm);
+                rotation = Quaternion.Inverse(node.rotation) * basis;
+            }
+            public Pose Evaluate() => new Pose(node.TransformPoint(point), node.rotation * rotation);
+        }
+
         Transform modelMount, left, right, leftContact, rightContact;
+        GameObject model;
+        CarriedWeapon item;
         CharacterPresentation actor;
         CharacterGrip grip;
+        GcrMotionAudio motionAudio;
+        Dictionary<string, AnimationClip> clips;
+        BindPose[] bindPose;
+        HandTrack leftTrack, rightTrack;
+        AnimationClip clip;
+        string emptyReload;
+        int emptyCount;
+        float elapsed;
         Vector3 supportPalm, firingPalm;
         static readonly Quaternion SupportArm = ArmRotation(new Vector3(-.37f, -.45f, -.81f));
         static readonly Quaternion FiringArm = ArmRotation(new Vector3(.23f, -.50f, -.84f));
+        static Quaternion ArmRotation(Vector3 elbow) =>
+            Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.up, elbow), elbow);
 
-        // The block avatar's palm frame has local +Y pointing from the palm toward the elbow.
-        static Quaternion ArmRotation(Vector3 elbow)
-            => Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.up, elbow), elbow);
         public Transform Tip { get; private set; }
         public override bool Paused { get; set; }
         public override Vector3 SightPosition => new(0f, -.09f, .29f);
-        public override float ReloadViewWeight => motion == Motion.Reload ? Mathf.Sin(Mathf.PI * Normalized) : 0f;
-        float Normalized => duration > 0 ? Mathf.Clamp01(elapsed / duration) : 1f;
+        public override float ReloadViewWeight => 0;
+        public override bool AnimatesShotPose => true;
 
         public void Bind(GameObject asset, Transform mount, CarriedWeapon item, CharacterPresentation presentation)
         {
+            this.item = item;
             actor = presentation;
             transform.SetParent(mount, false);
             modelMount = new GameObject("Model grip origin").transform;
             modelMount.SetParent(transform, false);
             modelMount.localPosition = new Vector3(0, -.0125f, -.079f);
-            Instantiate(asset, modelMount, false);
+            model = Instantiate(asset, modelMount, false);
             left = mount.Find("Left wrist");
             right = mount.Find("Right wrist");
             leftContact = left.Find("Palm contact");
             rightContact = right.Find("Palm contact");
-
-            // Socket locations are in imported model metres, relative to its grip origin.
             firingPalm = new Vector3(.015f, -.035f, -.01f);
             switch (item)
             {
@@ -61,51 +95,82 @@ namespace Nightfall
                 }
             }
             Tip.localPosition = new Vector3(0, .06f, front);
+            if (item != CarriedWeapon.McxSpear && item != CarriedWeapon.Akmn) return;
+
+            // Sampling is explicit so the gameplay clock, hand solve and sound timeline stay ordered.
+            foreach (var animation in model.GetComponentsInChildren<Animation>(true)) animation.enabled = false;
+            foreach (var animator in model.GetComponentsInChildren<Animator>(true)) animator.enabled = false;
+            clips = Resources.LoadAll<AnimationClip>("Phase2Weapons/" + item).ToDictionary(c => c.name);
+            var nodes = model.GetComponentsInChildren<Transform>(true);
+            bindPose = nodes.Select(n => new BindPose {node = n, position = n.localPosition,
+                rotation = n.localRotation, scale = n.localScale}).ToArray();
+            leftTrack = new HandTrack(nodes.First(n => n.name == "L_MALE"), modelMount.TransformPoint(supportPalm), modelMount.rotation);
+            rightTrack = new HandTrack(nodes.First(n => n.name == "R_MALE"), modelMount.TransformPoint(firingPalm), modelMount.rotation);
+            motionAudio = gameObject.AddComponent<GcrMotionAudio>();
+            motionAudio.Bind(item);
         }
 
-        float Begin(Motion next, float seconds)
+        void RestorePose()
         {
-            motion = next;
-            duration = seconds;
-            elapsed = 0;
-            Sample();
-            return seconds;
+            if (bindPose != null)
+                foreach (var pose in bindPose) pose.Restore();
         }
-        public override float PlayHolster() => Begin(Motion.Holster, .21f);
-        public override float PlayDraw() => Begin(Motion.Draw, .29f);
-        public override float PlayFirstDraw() => Begin(Motion.Draw, .4f);
-        public override void FinishDraw() => Begin(Motion.Idle, 0f);
-        public override float ReloadDuration(bool empty) => WeaponState.ReloadSeconds;
-        public override void PlayReload(bool empty) => Begin(Motion.Reload, ReloadDuration(empty));
-        public override void PlayShot(bool lastRound) { }
-        public void Strike() => Begin(Motion.Strike, .32f);
+
+        float Play(string name)
+        {
+            if (clips == null) return 0;
+            RestorePose();
+            clip = clips[name];
+            elapsed = 0;
+            motionAudio.Begin(name);
+            clip.SampleAnimation(model, 0);
+            return clip.length;
+        }
+
+        public override float PlayHolster() => Play("holster");
+        public override float PlayDraw() => Play("draw");
+        public override float PlayFirstDraw() => PlayDraw();
+        public override void FinishDraw()
+        {
+            clip = null;
+            RestorePose();
+        }
+
+        public override float ReloadDuration(bool empty)
+        {
+            if (clips == null) return WeaponHandling.For(item).ReloadDuration(empty);
+            emptyReload = "mag_reload_empty";
+            if (empty && item == CarriedWeapon.McxSpear && emptyCount++ % 2 == 1)
+                emptyReload = "mag_reload_charge";
+            return clips[empty ? emptyReload : "mag_reload"].length;
+        }
+
+        public override void PlayReload(bool empty) => Play(empty ? emptyReload ?? "mag_reload_empty" : "mag_reload");
+        public override void PlayShot(bool lastRound) => Play(lastRound ? "shoot_last" : "shoot");
+        public void Strike() { }
 
         void LateUpdate()
         {
-            if (!Paused) elapsed += Time.deltaTime;
-            Sample();
-        }
-        void Sample()
-        {
-            float progress = Mathf.SmoothStep(0, 1, Normalized);
-            float lower = motion == Motion.Holster ? progress : motion == Motion.Draw ? 1 - progress : 0;
-            lower += ReloadViewWeight * .6f;
-            float strike = motion == Motion.Strike ? Mathf.Sin(progress * Mathf.PI) : 0;
-            transform.SetLocalPositionAndRotation(new Vector3(.02f * lower, -.26f * lower, .12f * strike),
-                Quaternion.Euler(46 * lower, -25 * strike, -18 * lower));
+            if (motionAudio) motionAudio.SetPaused(Paused);
+            if (clip && !Paused)
+            {
+                elapsed = Mathf.Min(elapsed + Time.deltaTime, clip.length);
+                clip.SampleAnimation(model, elapsed);
+                motionAudio.Sample(elapsed);
+                if (elapsed >= clip.length && clip.name != "holster") FinishDraw();
+            }
             if (!grip && actor && actor.Animator) grip = actor.Animator.GetComponent<CharacterGrip>();
-            SetPalm(false, left, leftContact, supportPalm, SupportArm);
-            SetPalm(true, right, rightContact, firingPalm, FiringArm);
+            var leftPose = clip ? leftTrack.Evaluate() : new Pose(modelMount.TransformPoint(supportPalm), modelMount.rotation);
+            var rightPose = clip ? rightTrack.Evaluate() : new Pose(modelMount.TransformPoint(firingPalm), modelMount.rotation);
+            SetPalm(false, left, leftContact, leftPose, SupportArm);
+            SetPalm(true, right, rightContact, rightPose, FiringArm);
         }
 
-        void SetPalm(bool firingHand, Transform wrist, Transform contact, Vector3 point, Quaternion blockRotation)
+        void SetPalm(bool firingHand, Transform wrist, Transform contact, Pose palm, Quaternion blockRotation)
         {
-            Vector3 palm = modelMount.TransformPoint(point);
-            var rotation = modelMount.rotation;
-            wrist.rotation = rotation;
-            // Detailed avatars solve to the shared wrist's knuckle contact.
-            wrist.position = palm - wrist.TransformVector(contact.localPosition);
-            if (grip) grip.SetBlockArmTrack(firingHand, new Pose(palm, rotation * blockRotation));
+            wrist.rotation = palm.rotation;
+            wrist.position = palm.position - wrist.TransformVector(contact.localPosition);
+            if (grip) grip.SetBlockArmTrack(firingHand, new Pose(palm.position, palm.rotation * blockRotation));
         }
     }
 }
