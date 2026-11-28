@@ -66,7 +66,9 @@ public class WeaponStateTests
     }
     [Test] public void ReloadBlocksShootingAndCannotRestartItsTimer()
     {
-        var gun = new WeaponState();
+        var pockets = new GridInventory(1, 1);
+        var gun = new WeaponState(AmmoFamily.Nato556, 30, pockets, new WearableLoadout());
+        Assert.IsTrue(pockets.TryPack(new GridItem(ItemCatalog.Get("ammo_556_1"))));
         Assert.IsFalse(gun.BeginReload(0));
         gun.TryFire(0);
         Assert.IsTrue(gun.BeginReload(.2f));
@@ -76,5 +78,50 @@ public class WeaponStateTests
         gun.Tick(1.81f); Assert.AreEqual(30, gun.Rounds);
         Assert.IsFalse(gun.IsReloading);
         Assert.IsTrue(gun.TryFire(1.81f));
+    }
+
+    [TestCase(AmmoFamily.Nato556, "556")]
+    [TestCase(AmmoFamily.Soviet762, "762")]
+    [TestCase(AmmoFamily.Hybrid68, "68")]
+    public void PartialStacksLoadInOrderAndOnlyOnCompletion(AmmoFamily family, string id)
+    {
+        var pockets = new GridInventory(2, 1);
+        var equipment = new WearableLoadout();
+        var chest = new GridItem(ItemCatalog.Get("chest_canvas"));
+        Assert.IsTrue(equipment.TryEquip(chest));
+        var gun = new WeaponState(family, 5, pockets, equipment);
+        for (int i = 0; i < 5; i++) Assert.IsTrue(gun.TryFire(i));
+        var wrong = new GridItem(ItemCatalog.Get("ammo_9_1"));
+        Assert.IsTrue(pockets.TryPack(wrong));
+        Assert.IsFalse(gun.BeginReload(5));
+        var low = new GridItem(ItemCatalog.Get($"ammo_{id}_2"), true, 1);
+        var high = new GridItem(ItemCatalog.Get($"ammo_{id}_6"), true, 2);
+        Assert.IsTrue(pockets.TryPack(low));
+        Assert.IsTrue(chest.Contents.TryPack(high));
+        Assert.IsTrue(gun.BeginReload(6));
+        gun.CancelReload();
+        gun.Tick(8);
+        Assert.AreEqual(0, gun.Rounds);
+        Assert.AreEqual(3, gun.AvailableRounds);
+        Assert.IsTrue(gun.BeginReload(9));
+        var ground = new GridInventory(4, 4);
+        Assert.IsTrue(equipment.TryUnequip(WearableSlot.ChestRig, ground));
+        gun.Tick(11);
+        Assert.AreEqual(1, gun.Rounds);
+        Assert.AreEqual(2, high.AmmoCount);
+        Assert.IsNull(low.Owner);
+        Assert.IsTrue(equipment.TryEquip(chest));
+        Assert.IsTrue(gun.BeginReload(12));
+        gun.Tick(14);
+        gun.Tick(15);
+        Assert.AreEqual(3, gun.Rounds);
+        foreach (var expected in new[] {low.Data, high.Data, high.Data})
+        {
+            Assert.IsTrue(gun.TryFire(20 - gun.Rounds));
+            Assert.AreSame(expected, gun.LastFiredRound);
+        }
+        Assert.IsFalse(gun.TryFire(25));
+        Assert.AreEqual(30, wrong.AmmoCount);
+        Assert.IsNull(high.Owner);
     }
 }
