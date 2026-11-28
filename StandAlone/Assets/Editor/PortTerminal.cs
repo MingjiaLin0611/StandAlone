@@ -5,11 +5,12 @@ using Nightfall;
 
 // Coordinates follow the quay. The sea lies west of x = -60; the exit is
 // visible from the northbound service road between the apron and sheds.
-internal sealed class PortTerminal
+internal sealed partial class PortTerminal
 {
     public static readonly Vector3 Spawn = new Vector3(-7, .09f, -38);
     public static readonly Vector3 Exit = new Vector3(2, .04f, 59);
     readonly Material concrete, asphalt, seal, steel, zinc, ivory, ochre, brick, blue, glass, turf, leaf, bark;
+    readonly Material wall, cladding, warehouseFloor;
     readonly Material[] cargo;
 
     static Color Swatch(string hex)
@@ -37,8 +38,13 @@ internal sealed class PortTerminal
     {
         if (!AssetDatabase.IsValidFolder(PortSection.Folder))
             AssetDatabase.CreateFolder("Assets/Generated", "Port");
-        concrete = Paint("Quayside concrete", "B5AEA0");
-        asphalt = Paint("Service road asphalt", "505256");
+        concrete = Surface("Quayside concrete", "concrete_floor_01", 2f);
+        asphalt = Surface("Service road asphalt", "asphalt_04", 4f);
+        asphalt.color = Swatch("899098");
+        asphalt.SetFloat("_Smoothness", .55f);
+        wall = Surface("Painted warehouse concrete", "concrete_wall_003", 8f);
+        cladding = Surface("Painted corrugated panels", "factory_wall", 3f);
+        warehouseFloor = Surface("Warehouse floor finish", "garage_floor", 2.6f);
         seal = Paint("Joint seal and rubber", "383B3A");
         steel = Paint("Graphite steel", "495458");
         zinc = Paint("Galvanized steel", "A7AAA4", .38f);
@@ -52,32 +58,24 @@ internal sealed class PortTerminal
         bark = Paint("Aged timber", "817360");
         cargo = new[] { Paint("Freight iron red", "9C5344"), Paint("Freight cobalt", "44647D"),
             Paint("Freight jade", "607F75"), Paint("Freight ochre", "BF944C") };
-        PavementGrain();
     }
 
-    void PavementGrain()
+    static Material Surface(string name, string source, float repeatMeters)
     {
-        const int side = 128;
-        var path = PortSection.Folder + "/Mineral grain.asset";
-        var grain = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-        if (!grain)
-        {
-            grain = new Texture2D(side, side, TextureFormat.RGB24, true) { name = "Mineral grain", anisoLevel = 8 };
-            var random = new System.Random(719);
-            var pixels = new Color32[side * side];
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                var shade = (byte)random.Next(211, 255);
-                pixels[i] = new Color32(shade, shade, shade, 255);
-            }
-            grain.SetPixels32(pixels);
-            grain.Apply(true);
-            AssetDatabase.CreateAsset(grain, path);
-        }
-        concrete.mainTexture = grain;
-        concrete.mainTextureScale = new Vector2(40, 48);
-        asphalt.mainTexture = grain;
-        asphalt.mainTextureScale = new Vector2(5, 48);
+        var path = "Assets/Art/Port/Surfaces/" + source + "/";
+        var surface = AssetDatabase.LoadAssetAtPath<Texture2D>(path + "Surface.png");
+        var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(path + "Normal.jpg");
+        if (!surface || !normal)
+            throw new System.IO.FileNotFoundException("Missing port texture set: " + path);
+        var material = Paint(name, "FFFFFF", 1f);
+        material.mainTexture = surface;
+        material.mainTextureScale = Vector2.one / repeatMeters;
+        material.SetTexture("_BumpMap", normal);
+        material.SetFloat("_BumpScale", .8f);
+        material.SetFloat("_SmoothnessTextureChannel", 1f);
+        material.EnableKeyword("_NORMALMAP");
+        material.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
+        return material;
     }
 
     public void Build()
@@ -90,17 +88,16 @@ internal sealed class PortTerminal
         second.name = "North quay crane";
         FreightYard();
         TransitSheds();
+        WarehouseCargo();
         Gatehouse();
         Loot();
     }
 
     void GroundAndWater()
     {
-        var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        ground.name = "Ground";
-        ground.transform.position = new Vector3(0, -1.5f, 0);
-        ground.transform.localScale = new Vector3(120, 3, 144);
-        ground.GetComponent<Renderer>().sharedMaterial = concrete;
+        var ground = new PortSection("Ground", Vector3.zero, concrete);
+        ground.Box(concrete, 0, -1.5f, 0, 120, 3, 144, true);
+        ground.Finish("Quay surface");
         BuildHinterland();
 
         var sea = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -228,7 +225,7 @@ internal sealed class PortTerminal
 
     void RoadAndApron()
     {
-        var p = new PortSection("Service road and wharf markings", Vector3.zero);
+        var p = new PortSection("Service road and wharf markings", Vector3.zero, asphalt);
         // Flat paint and drainage channels are visual only and never catch the controller.
         p.Box(asphalt, 2, .012f, 0, 13.6f, .024f, 144);
         p.Box(asphalt, 34.15f, .012f, 0, 50.7f, .024f, 9);
@@ -265,7 +262,7 @@ internal sealed class PortTerminal
 
     void Perimeter()
     {
-        var p = new PortSection("Quay edge and perimeter", Vector3.zero);
+        var p = new PortSection("Quay edge and perimeter", Vector3.zero, concrete);
         // A low solid curb and two rails run the full length of the waterside
         // edge. Other edges have continuous parapets behind the verges.
         p.Box(concrete, -59.7f, .19f, 0, .6f, .38f, 144, true);
@@ -390,14 +387,37 @@ internal sealed class PortTerminal
 
     void TransitSheds()
     {
-        var p = new PortSection("South transit shed", new Vector3(34, 0, -30));
-        p.Box(ivory, 0, 3.15f, 0, 28, 6.3f, 28, true);
-        p.Box(concrete, 0, .5f, 0, 28.1f, 1, 28.1f);
-        // Ridge runs along the loading bays. A solid gable slice closes each end.
-        for (int i = 0; i < 14; i++)
+        var p = new PortSection("South transit shed", new Vector3(34, 0, -30), warehouseFloor, wall, cladding);
+        p.Box(warehouseFloor, 0, .03f, 0, 28, .06f, 28, true);
+        p.Box(wall, 13.85f, 3.15f, 0, .3f, 6.3f, 28, true);
+        foreach (int end in new[] { -1, 1 })
         {
-            float h = 1.55f * (1 - Mathf.Abs((i + .5f) / 7f - 1));
-            p.Box(ivory, -13 + i * 2, 6.3f + h * .5f, 0, 2, h, 28);
+            p.Box(wall, 0, 3.15f, end * 13.85f, 28, 6.3f, .3f, true);
+            for (int i = 0; i < 14; i++)
+            {
+                float h = 1.55f * (1 - Mathf.Abs((i + .5f) / 7f - 1));
+                p.Box(cladding, -13 + i * 2, 6.3f + h * .5f, end * 13.85f, 2, h, .3f);
+            }
+            p.Box(wall, -13.85f, 2.1f, end * 12.75f, .3f, 4.2f, 2.5f, true);
+            p.Box(wall, -13.85f, 2.1f, end * 4.5f, .3f, 4.2f, 4, true);
+        }
+        p.Box(cladding, -13.85f, 5.25f, 0, .3f, 2.1f, 28, true);
+        for (int z = -9; z <= 9; z += 9)
+        {
+            int bay = 2 + z / 9;
+            p.Box(blue, 13.66f, 4.65f, z, .06f, 1.25f, 1.9f);
+            for (int stripe = 0; stripe < bay; stripe++)
+                p.Box(ivory, 13.61f, 4.65f, z + (stripe - (bay - 1) * .5f) * .32f, .03f, .77f, .16f);
+            p.Box(blue, 13.68f, .72f, z, .035f, 1.32f, 9);
+            p.Box(ochre, 13.65f, 1.43f, z, .035f, .08f, 9);
+            p.Box(steel, 13.47f, 3.1f, z + 3.7f, .42f, 6.2f, .32f, true);
+            p.Beam(steel, new Vector3(13.46f, 4.7f, z + 3.7f),
+                new Vector3(11.72f, 6.14f, z + 3.7f), .19f, .24f);
+            p.Box(steel, 0, 6.15f, z, 27.6f, .22f, .2f);
+            p.Box(zinc, 0, 5.9f, z, 3.5f, .24f, .6f);
+            p.Box(ivory, 0, 5.76f, z, 3.25f, .05f, .52f);
+            foreach (int side in new[] { -1, 1 })
+                p.Box(ochre, -8, .067f, z + side * 2.4f, 10, .012f, .09f);
         }
         foreach (int side in new[] { -1, 1 })
         {
@@ -411,10 +431,11 @@ internal sealed class PortTerminal
         }
         foreach (int z in new[] { -9, 0, 9 })
         {
-            p.Box(steel, -14.05f, 2.18f, z, .12f, 4.35f, 5.3f);
-            p.Box(zinc, -14.14f, 2.08f, z, .12f, 3.95f, 4.85f);
-            for (int i = 1; i < 8; i++)
-                p.Box(steel, -14.22f, i * .49f, z, .018f, .038f, 4.78f);
+            p.Box(zinc, -14.05f, 4.15f, z, .28f, .46f, 5);
+            for (int i = 0; i < 4; i++)
+                p.Box(steel, -14.2f, 3.95f + i * .1f, z, .035f, .025f, 4.96f);
+            foreach (int side in new[] { -1, 1 })
+                p.Box(steel, -14, 2.08f, z + side * 2.5f, .25f, 4.16f, .14f, true);
             p.Box(blue, -15, 4.53f, z, 2.15f, .18f, 6);
             foreach (int side in new[] { -1, 1 })
                 p.Box(ochre, -14.58f, .57f, z + side * 2.68f, .17f, 1.14f, .17f, true);
@@ -428,8 +449,8 @@ internal sealed class PortTerminal
         p.Finish("Transit shed");
         var north = Object.Instantiate(p.root, new Vector3(34, 0, 29), Quaternion.identity);
         north.name = "North transit shed";
-        Stencil("01   TRANSIT SHED", new Vector3(34, 2.8f, -44.2f), 0, .69f, steel.color);
-        Stencil("02   TRANSIT SHED", new Vector3(34, 2.8f, 14.8f), 0, .69f, steel.color);
+        Stencil("01   TRANSIT SHED", new Vector3(34, 2.8f, -44.2f), 0, 6.4f, .8f);
+        Stencil("02   TRANSIT SHED", new Vector3(34, 2.8f, 14.8f), 1, 6.4f, .8f);
     }
 
     void Gatehouse()
@@ -449,32 +470,29 @@ internal sealed class PortTerminal
         p.Box(ivory, 0, 4.15f, -.18f, 10.5f, .055f, .025f);
         p.Box(ivory, 0, .047f, -.7f, 8, .02f, .34f);
         p.Finish("Gate checkpoint");
-        Stencil("出港   /   EXIT", new Vector3(2, 4.91f, 58.79f), 0, .91f, ivory.color);
+        Stencil("出港   /   EXIT", new Vector3(2, 4.91f, 58.79f), 2, 8.5f, 1.1f);
         var entry = new PortSection("Road direction sign", new Vector3(-6, 0, -32));
         entry.Box(zinc, 0, 1.45f, .14f, .14f, 2.9f, .14f, true);
         entry.Box(steel, 0, 2.65f, 0, 3.05f, 1.02f, .14f, true);
         entry.Finish("Road direction sign");
-        Stencil("↑   出港  EXIT", new Vector3(-6, 2.66f, -32.09f), 0, .36f, ivory.color);
+        Stencil("↑   出港  EXIT", new Vector3(-6, 2.66f, -32.09f), 3, 3, .8f);
     }
 
-    static void Stencil(string label, Vector3 position, float yaw, float height, Color ink)
+    static void Stencil(string label, Vector3 position, int atlasRow, float width, float height)
     {
-        var go = new GameObject(label);
-        go.transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
-        var mesh = go.AddComponent<TextMesh>();
-        mesh.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Resources/NotoSansCJKsc-Regular.otf");
-        mesh.fontSize = 64;
-        mesh.characterSize = height / 6.4f;
-        mesh.anchor = TextAnchor.MiddleCenter;
-        mesh.alignment = TextAlignment.Center;
-        mesh.text = label;
-        mesh.color = ink;
-        var r = go.GetComponent<MeshRenderer>();
-        r.sharedMaterial = mesh.font.material;
-        r.shadowCastingMode = ShadowCastingMode.Off;
-        r.receiveShadows = false;
+        var plaque = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        plaque.name = label;
+        Object.DestroyImmediate(plaque.GetComponent<Collider>());
+        plaque.transform.position = position;
+        plaque.transform.localScale = new Vector3(width, height, 1);
+        var material = Paint("Terminal sign " + atlasRow, "FFFFFF");
+        material.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Port/Terminal signs.png");
+        material.mainTextureScale = new Vector2(1, .25f);
+        material.mainTextureOffset = new Vector2(0, (3 - atlasRow) * .25f);
+        var renderer = plaque.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
     }
-
     void Loot()
     {
         Vector3[] positions = {
@@ -522,6 +540,12 @@ internal sealed class PortTerminal
         bool allowsRestrictedLoot, string[] ids)
     {
         var supply = Object.Instantiate(template, position, Quaternion.identity);
+        ConfigureSupply(supply, objectName, label, allowsRestrictedLoot, ids);
+    }
+
+    static void ConfigureSupply(LootContainer supply, string objectName, string label,
+        bool allowsRestrictedLoot, params string[] ids)
+    {
         supply.name = objectName;
         supply.displayName = label;
         supply.group = 5;

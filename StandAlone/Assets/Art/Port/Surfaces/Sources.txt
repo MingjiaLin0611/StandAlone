@@ -1,0 +1,13 @@
+Poly Haven port surfaces (CC0 1.0)
+https://polyhaven.com/license
+
+2K diffuse, OpenGL normal and roughness maps from:
+https://polyhaven.com/a/concrete_wall_003
+https://polyhaven.com/a/garage_floor
+https://polyhaven.com/a/asphalt_04
+https://polyhaven.com/a/concrete_floor_01
+https://polyhaven.com/a/factory_wall
+
+Surface.png stores base color in RGB and inverse roughness in alpha for URP Lit.
+Broad stains in the wall base color are attenuated against warm grey while preserving fine surface detail.
+Wall color, smoothness and tangent-space normals use matching offset patches for a seamless 8 m tile. Other surfaces retain the source normals.
