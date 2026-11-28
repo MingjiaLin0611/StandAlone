@@ -97,7 +97,7 @@ namespace Nightfall
                 var asset = Resources.Load<GameObject>("Phase2Weapons/" + item);
                 if (!asset) continue;
                 var adapter = new GameObject(item.ToString()).AddComponent<CarriedModelView>();
-                adapter.Bind(asset, weaponRoot, item);
+                adapter.Bind(asset, weaponRoot, item, presentation);
                 adapter.gameObject.SetActive(false);
                 modelViews[item] = adapter;
             }
@@ -131,6 +131,7 @@ namespace Nightfall
             if (!IsSwitching || clock < transitionEnd) return;
             if (!carry.IsHolstering)
             {
+                if (equipmentView) equipmentView.FinishDraw();
                 carry.FinishDraw();
                 return;
             }

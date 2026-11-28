@@ -61,9 +61,18 @@ public class WeaponSwitchTests : GameInputFixture
         yield return SceneManager.LoadSceneAsync("MainMenu");
     }
 
+    static Vector3 BlockPalm(Animator actor, bool right)
+    {
+        var forearm = actor.GetBoneTransform(right ? HumanBodyBones.RightLowerArm : HumanBodyBones.LeftLowerArm);
+        var wrist = actor.GetBoneTransform(right ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);
+        var tip = actor.GetBoneTransform(right ? HumanBodyBones.RightMiddleDistal : HumanBodyBones.LeftMiddleDistal);
+        return wrist.position + Vector3.Project(tip.position - wrist.position, wrist.position - forearm.position);
+    }
+
     [UnityTest]
     public IEnumerator SavedSceneHandsOffModelsAndRestoresEachMagazine()
     {
+        UseBlockSaki();
         yield return SceneManager.LoadSceneAsync("TestMap");
         yield return null;
         var gun = Object.FindFirstObjectByType<PlayerWeapon>();
@@ -92,7 +101,19 @@ public class WeaponSwitchTests : GameInputFixture
         Assert.AreNotSame(secondaryMagazine, gun.State);
         Assert.IsTrue(gun.muzzle.IsChildOf(gun.equipmentView.transform));
         var spear = gun.equipmentView;
+        var actor = gun.GetComponent<CharacterPresentation>().Animator;
+        var holder = spear.transform.Find("Model grip origin");
+        float firingGap = float.PositiveInfinity, supportGap = float.PositiveInfinity;
+        var observer = gun.gameObject.AddComponent<PoseFrameObserver>();
+        observer.capture = () =>
+        {
+            firingGap = Vector3.Distance(BlockPalm(actor, true), holder.TransformPoint(new Vector3(.015f, -.035f, -.01f)));
+            supportGap = Vector3.Distance(BlockPalm(actor, false), holder.TransformPoint(new Vector3(-.022f, .051f, .33f)));
+        };
         yield return null;
+        Assert.Less(firingGap, .025f, "The rendered block palm meets the model grip.");
+        Assert.Less(supportGap, .025f, "The rendered support palm meets the fore-end.");
+        observer.capture = null;
         perspective.SetThirdPerson(true);
         yield return null;
         Assert.IsFalse(spear.transform.IsChildOf(gun.motor.view.transform));
@@ -102,7 +123,13 @@ public class WeaponSwitchTests : GameInputFixture
         Assert.AreSame(gun.weaponRoot, grip.rightWrist.parent);
         Assert.AreSame(gun.weaponRoot, grip.leftWrist.parent);
         Assert.AreEqual(1, gun.weaponRoot.GetComponentsInChildren<CarriedModelView>().Length);
-        Assert.Less(Vector3.Distance(grip.rightWrist.position, spear.transform.TransformPoint(new Vector3(.035f, -.015f, -.07f))), .035f);
+        Assert.Less(Quaternion.Angle(Quaternion.identity, spear.transform.localRotation), .1f,
+            "The draw must have settled even when batch focus pauses visual sampling.");
+        var mount = spear.transform.Find("Model grip origin");
+        var rearPalm = grip.rightWrist.Find("Palm contact");
+        var forePalm = grip.leftWrist.Find("Palm contact");
+        Assert.Less(Vector3.Distance(mount.TransformPoint(new Vector3(.015f, -.035f, -.01f)), rearPalm.position), .002f);
+        Assert.Less(Vector3.Distance(mount.TransformPoint(new Vector3(-.022f, .051f, .33f)), forePalm.position), .002f);
         perspective.SetThirdPerson(false);
         yield return null;
         Assert.IsTrue(spear.transform.IsChildOf(gun.motor.view.transform));
