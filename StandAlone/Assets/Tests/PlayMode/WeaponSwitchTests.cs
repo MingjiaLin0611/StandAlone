@@ -31,6 +31,59 @@ public class WeaponSwitchTests : GameInputFixture
     }
 
     [UnityTest]
+    public IEnumerator MovingTheHeldRifleToACrateReleasesItAndEachCopyKeepsItsRounds()
+    {
+        yield return SceneManager.LoadSceneAsync("TestMap");
+        yield return null;
+        var gun = Object.FindFirstObjectByType<PlayerWeapon>();
+        gun.motor.SetInputEnabled(true);
+        var weapons = InventorySession.Weapons;
+        var first = weapons.Get(CarrySlot.Primary);
+        var primary = first.Owner;
+        var second = new GridItem(first.Data);
+        var oldSecondary = weapons.Get(CarrySlot.Secondary);
+        var secondary = oldSecondary.Owner;
+        var crate = new GridInventory(10, 4);
+        Assert.IsTrue(crate.TryPack(oldSecondary));
+        Assert.IsTrue(secondary.TryPack(second));
+        Assert.IsTrue(gun.TryShoot());
+        Assert.IsTrue(gun.TrySelectSlot(CarrySlot.Secondary));
+        yield return FinishSwitch(gun);
+        Assert.AreSame(second.Magazine, gun.State);
+        Assert.AreEqual(second.Magazine.MagazineCapacity, gun.State.Rounds);
+        Assert.AreEqual(first.Magazine.MagazineCapacity - 1, first.Magazine.Rounds);
+        Assert.IsTrue(secondary.TryPlace(first, 0, 0, false));
+        Assert.AreSame(first.Magazine, gun.State);
+        Assert.AreSame(primary, second.Owner);
+        yield return FinishSwitch(gun);
+        Assert.IsTrue(crate.TryPack(first));
+        Assert.AreEqual(CarrySlot.Unarmed, gun.ActiveSlot);
+        Assert.IsNull(gun.equipmentView);
+        Assert.IsFalse(gun.TryShoot());
+
+        Assert.IsTrue(gun.TrySelectSlot(CarrySlot.Primary));
+        yield return FinishSwitch(gun);
+        // A shot near the end of a long scene schedules a deadline beyond the new scene clock.
+        Assert.IsTrue(gun.State.TryFire(600));
+        yield return SceneManager.LoadSceneAsync("MainMenu");
+        yield return SceneManager.LoadSceneAsync("ShootingRange");
+        yield return null;
+        gun = Object.FindFirstObjectByType<PlayerWeapon>();
+        gun.motor.SetInputEnabled(true);
+        Assert.AreSame(second.Magazine, gun.State);
+        Assert.AreEqual(second.Magazine.MagazineCapacity - 1, gun.State.Rounds);
+        Assert.IsTrue(gun.TryShoot());
+        Assert.IsTrue(crate.TryPack(second));
+        yield return SceneManager.LoadSceneAsync("TestMap");
+        yield return null;
+        gun = Object.FindFirstObjectByType<PlayerWeapon>();
+        Assert.AreEqual(CarrySlot.Unarmed, gun.ActiveSlot);
+        Assert.IsNull(gun.equipmentView);
+        Assert.IsFalse(gun.GetComponent<CharacterPresentation>().Animator.GetComponent<CharacterGrip>().enabled);
+        yield return SceneManager.LoadSceneAsync("MainMenu");
+    }
+
+    [UnityTest]
     public IEnumerator KnifeHitsTheRangeBoardWithinReachAndLeavesPlayerUnharmed()
     {
         yield return SceneManager.LoadSceneAsync("ShootingRange");

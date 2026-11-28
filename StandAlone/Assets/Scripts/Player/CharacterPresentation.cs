@@ -95,6 +95,7 @@ namespace Nightfall
                 if (motor && weapon.parent == motor.view.transform)
                 {
                     equipment = motor.GetComponent<PlayerWeapon>();
+                    if (equipment) grip.enabled = equipment.ActiveSlot != CarrySlot.Unarmed;
                     viewFrame = new GameObject("First-person framing").transform;
                     viewFrame.SetParent(motor.view.transform, false);
                     carryPivot = new GameObject("First-person carry motion").transform;

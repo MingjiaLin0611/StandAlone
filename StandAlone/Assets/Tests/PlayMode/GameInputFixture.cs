@@ -5,6 +5,20 @@ using UnityEngine.InputSystem;
 
 public abstract class GameInputFixture
 {
+    WeaponLoadout previousWeapons;
+    static readonly System.Reflection.PropertyInfo weaponsProperty =
+        typeof(InventorySession).GetProperty(nameof(InventorySession.Weapons));
+
+    [SetUp]
+    public void StartWeaponSession()
+    {
+        previousWeapons = InventorySession.Weapons;
+        weaponsProperty.SetValue(null, new WeaponLoadout());
+    }
+
+    [TearDown]
+    public void RestoreWeaponSession() => weaponsProperty.SetValue(null, previousWeapons);
+
     // Some regressions measure individual phalanges of the original Saki mesh.
     // Bind that fixture before loading its scene and restore the in-memory selection afterwards.
     protected void UseDetailedSaki()

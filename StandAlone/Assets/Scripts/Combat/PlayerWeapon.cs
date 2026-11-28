@@ -23,22 +23,19 @@ namespace Nightfall
         public Transform weaponRoot, muzzle;
         public AudioClip[] shotClips;
         public AudioClip reloadClip;
-        WeaponCarry carry = new();
-        static WeaponCarry lastLoadout;
-        readonly Dictionary<CarriedWeapon, WeaponState> magazines = new();
+        WeaponLoadout loadout;
+        WeaponCarry carry;
         readonly Dictionary<CarriedWeapon, CarriedModelView> modelViews = new();
         EquipmentView primaryView;
         Transform primaryMuzzle;
         float transitionEnd, nextStrike;
-        public CarrySlot ActiveSlot => carry.Active;
-        public bool IsSwitching => carry.IsSwitching;
-        public CarriedWeapon GetCarriedWeapon(CarrySlot slot) => carry.Get(slot);
-        public static CarriedWeapon GetLastCarriedWeapon(CarrySlot slot) => lastLoadout?.Get(slot) ?? CarriedWeapon.None;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetLastLoadout() => lastLoadout = null;
-        CarriedWeapon Held => carry.Get(ActiveSlot);
-        public WeaponState State => magazines.TryGetValue(Held, out var magazine) ? magazine : null;
+        public CarrySlot ActiveSlot => carry?.Active ?? CarrySlot.Unarmed;
+        public bool IsSwitching => carry?.IsSwitching == true;
+        public CarriedWeapon GetCarriedWeapon(CarrySlot slot) => GetLastCarriedWeapon(slot);
+        public static CarriedWeapon GetLastCarriedWeapon(CarrySlot slot) =>
+            InventorySession.Weapons.Get(slot)?.Data.Weapon ?? CarriedWeapon.None;
+        CarriedWeapon Held => carry?.HeldItem?.Data.Weapon ?? CarriedWeapon.None;
+        public WeaponState State => carry?.HeldItem?.Magazine;
         public bool CanAim => !IsSwitching && State != null && !State.IsReloading;
         bool InputAvailable => motor && motor.InputEnabled && !(SceneFlow.Instance && SceneFlow.Instance.IsLoading);
         PlayerPerspective perspective;
@@ -92,12 +89,9 @@ namespace Nightfall
         {
             primaryView = equipmentView;
             primaryMuzzle = muzzle;
-            carry = new WeaponCarry(primaryView != null);
-            lastLoadout = carry;
-            magazines[CarriedWeapon.M4A1] = new WeaponState(AmmoFamily.Nato556, 30);
-            magazines[CarriedWeapon.Akmn] = new WeaponState(AmmoFamily.Soviet762, 30);
-            magazines[CarriedWeapon.McxSpear] = new WeaponState(AmmoFamily.Hybrid68, 20);
-            magazines[CarriedWeapon.Sidearm] = new WeaponState(AmmoFamily.Pistol9, 12);
+            loadout = InventorySession.Weapons;
+            carry = new WeaponCarry(loadout);
+            loadout.Changed += RefreshHeldItem;
             foreach (var item in new[] { CarriedWeapon.Akmn, CarriedWeapon.McxSpear, CarriedWeapon.Sidearm, CarriedWeapon.Knife })
             {
                 var asset = Resources.Load<GameObject>("Phase2Weapons/" + item);
@@ -107,7 +101,8 @@ namespace Nightfall
                 adapter.gameObject.SetActive(false);
                 modelViews[item] = adapter;
             }
-            if (primaryView) primaryView.PlayFirstDraw();
+            BindHeldView();
+            if (equipmentView) equipmentView.PlayFirstDraw();
         }
 
         public bool TrySelectSlot(CarrySlot slot) => BeginSwitch(slot, false);
@@ -116,20 +111,32 @@ namespace Nightfall
         bool BeginSwitch(CarrySlot slot, bool swap)
         {
             if (!InputAvailable) return false;
-            var target = carry.Get(slot);
-            if (swap) target = target == CarriedWeapon.Akmn ? CarriedWeapon.McxSpear : CarriedWeapon.Akmn;
+            var target = (swap ? loadout.Reserve : loadout.Get(slot))?.Data.Weapon ?? CarriedWeapon.None;
             if (target != CarriedWeapon.None && target != CarriedWeapon.M4A1 && !modelViews.ContainsKey(target)) return false;
             var previousState = State;
             if (!carry.Select(slot, swap)) return false;
-            previousState?.CancelReload();
-            previousState?.ReleaseTrigger();
+            EndUse(previousState);
+            transitionEnd = clock + (equipmentView ? equipmentView.PlayHolster() : 0);
+            AdvanceSwitch();
+            return true;
+        }
+
+        void EndUse(WeaponState previousState)
+        {
+            previousState?.EndUse();
             reloadSound.Stop();
             perspective.CancelAim();
             fireHeldLastFrame = false;
             fireBlockedUntilRelease = true;
-            transitionEnd = clock + (equipmentView ? equipmentView.PlayHolster() : 0);
-            AdvanceSwitch();
-            return true;
+        }
+
+        void RefreshHeldItem()
+        {
+            var previous = State;
+            if (!carry.RefreshHeldItem()) return;
+            EndUse(previous);
+            BindHeldView();
+            transitionEnd = clock + (equipmentView ? equipmentView.PlayDraw() : 0);
         }
 
         void AdvanceSwitch()
@@ -141,9 +148,15 @@ namespace Nightfall
                 carry.FinishDraw();
                 return;
             }
-            if (equipmentView is GcrView previousRig) previousRig.SetEquipped(false);
-            else if (equipmentView is CarriedModelView previousModel) previousModel.gameObject.SetActive(false);
             carry.Handoff();
+            BindHeldView();
+            transitionEnd = clock + (equipmentView ? equipmentView.PlayDraw() : 0);
+        }
+
+        void BindHeldView()
+        {
+            if (equipmentView is GcrView previousRig && Held != CarriedWeapon.M4A1) previousRig.SetEquipped(false);
+            else if (equipmentView is CarriedModelView previousModel) previousModel.gameObject.SetActive(false);
             equipmentView = null;
             muzzle = primaryMuzzle;
             if (Held == CarriedWeapon.M4A1)
@@ -166,7 +179,6 @@ namespace Nightfall
                 tracerUntil = 0;
             }
             kick = 0;
-            transitionEnd = clock + (equipmentView ? equipmentView.PlayDraw() : 0);
         }
 
         void ReadSlots(Keyboard keyboard)
@@ -312,6 +324,8 @@ namespace Nightfall
 
         void OnDestroy()
         {
+            if (loadout != null) loadout.Changed -= RefreshHeldItem;
+            State?.EndUse();
             if(hud)Destroy(hud.gameObject);
             if(tracerMaterial)Destroy(tracerMaterial);
         }
