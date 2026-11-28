@@ -72,4 +72,4 @@ The full FBX set (including accessory models) is now retained in Assets/Art/Ulti
 
 MCX SPEAR 与 AKMN 使用本地 GCR 1.3.3-BETA 的游戏网格和贴图。该版本的武器名称表列有 M4A1、AK74M、AK24、MCX SPEAR、AKMN 五款长枪。随身手枪和短刀来自 Ultimate Guns Pack 的 `Pistol_1` 与 `Bayonet_2`（CC0）。四件模型及使用 Unity 渲染的透明背包图标位于 `Assets/Resources/Phase2Weapons/`。
 
-原型采用 MCX SPEAR 的美军 M7 型号与 6.8×51 mm 弹族。弹药等级用于游戏内的护甲结算。[美国陆军的 M7 定型公告](https://www.army.mil/article/285678) · [SIG 的 MCX SPEAR 型号说明](https://www.sigsauer.com/blog/now-shipping-the-incredible-new-mcx-spear-rifle)
+原型采用 MCX SPEAR 的美军 M7 型号与 6.8×51 mm 弹族。弹药等级用于游戏内的护甲结算。[美国陆军的 M7 定型公告](https://www.army.mil/article/285678) · [SIG 的 MCX SPEAR 型号说明](https://www.sigsauer.com/media/sigsauer/resources/FULL_DEFENSE_CAT_26_PRINT.pdf)

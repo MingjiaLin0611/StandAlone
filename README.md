@@ -4,7 +4,7 @@ Unity 单机二次元搜打撤原型。当前包含主菜单、藏身处、旧�
 
 ## 打开项目
 
-**直接试玩：双击 `Builds/StandAlone-Windows/StandAlone.exe`。** 保留同目录下的 `StandAlone_Data`、`MonoBleedingEdge` 和 DLL，不能只移动 exe。当前玩家角色是方块版丰川祥子。像素画参考了工程内很ying的哈呵制作的祥子模型。进入旧港码头后可使用来自 MC 模组 GCR 的 M4A1，右键点按开镜，第三人称长按肩射，R 换弹。
+**直接试玩：双击 `Builds/StandAlone-Windows/StandAlone.exe`。** 保留同目录下的 `StandAlone_Data`、`MonoBleedingEdge` 和 DLL，不能只移动 exe。当前玩家角色是方块版丰川祥子。像素画参考了工程内很ying的哈呵制作的祥子模型。进入旧港或靶场后默认持 M4A1。按 5 可直接试用 MCX SPEAR，3 切手枪。弹药补给箱位于出生点附近。
 
 在 Unity Hub 中添加本目录下的 `StandAlone` 文件夹，使用 Unity **6000.3.28f1**。
 打开 `Assets/Scenes/MainMenu.unity`，点击 Play。
