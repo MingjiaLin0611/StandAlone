@@ -1,0 +1,120 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3be10d3c59d94d0bbabb3508cf18f2a9, type: 3}
+  m_Name: GcrWeaponAudio
+  m_EditorClassIdentifier: Nightfall.Runtime::Nightfall.GcrWeaponAudio
+  weapons:
+  - weapon: 1
+    shot: {fileID: 8300000, guid: 4c007a673a3f4d9abc64603acfa40ea1, type: 3}
+    cues: []
+  - weapon: 2
+    shot: {fileID: 8300000, guid: 4ab15a0ac2cf4312a8e07a1d1bc0dd74, type: 3}
+    cues:
+    - motion: mag_reload
+      time: 0.3429
+      clip: {fileID: 8300000, guid: b215709527c8471ca5bf8c220b6c9d34, type: 3}
+    - motion: mag_reload
+      time: 1.8
+      clip: {fileID: 8300000, guid: de3bdea83961427aaa9ef709e3df119a, type: 3}
+    - motion: mag_reload_empty
+      time: 1.0667
+      clip: {fileID: 8300000, guid: b215709527c8471ca5bf8c220b6c9d34, type: 3}
+    - motion: mag_reload_empty
+      time: 1.7714
+      clip: {fileID: 8300000, guid: de3bdea83961427aaa9ef709e3df119a, type: 3}
+    - motion: mag_reload_empty
+      time: 2.7429
+      clip: {fileID: 8300000, guid: 861929f6d63843e48d5abb7c4aaaa1c5, type: 3}
+    - motion: mag_reload_empty
+      time: 2.9333
+      clip: {fileID: 8300000, guid: 1281484ee02c4749a8c1a9789b25d371, type: 3}
+    - motion: aim
+      time: 0.11
+      clip: {fileID: 8300000, guid: 7cc5a4a071725664589c473df9b79ced, type: 3}
+  - weapon: 3
+    shot: {fileID: 8300000, guid: d0158f447d724ae7a6ddf0d9534dbf20, type: 3}
+    cues:
+    - motion: mag_reload_charge
+      time: 0.0
+      clip: {fileID: 8300000, guid: 7cc5a4a071725664589c473df9b79ced, type: 3}
+    - motion: mag_reload_charge
+      time: 0.3574
+      clip: {fileID: 8300000, guid: 20b3ea2cbf3910542840a056e73b1e95, type: 3}
+    - motion: mag_reload_charge
+      time: 0.485
+      clip: {fileID: 8300000, guid: 44e9f36bae8879248b543f63d6643f59, type: 3}
+    - motion: mag_reload_charge
+      time: 1.4125
+      clip: {fileID: 8300000, guid: e7210d5bc77443a4894aab34a2eba560, type: 3}
+    - motion: mag_reload_charge
+      time: 1.821
+      clip: {fileID: 8300000, guid: b72a8d7d97c942e42a7c1729c7699e72, type: 3}
+    - motion: mag_reload_charge
+      time: 2.1954
+      clip: {fileID: 8300000, guid: 0437ae2d6c8833b4482c883fd952812d, type: 3}
+    - motion: mag_reload_charge
+      time: 2.5613
+      clip: {fileID: 8300000, guid: 3ea8e7e425e449c43906c3443d5e93ae, type: 3}
+    - motion: mag_reload_charge
+      time: 2.8336
+      clip: {fileID: 8300000, guid: 5d7757e401c3f28499bf8e40c054fa23, type: 3}
+    - motion: mag_reload_charge
+      time: 3.2675
+      clip: {fileID: 8300000, guid: 557d2462e725f65459cb36b1a94b7a8b, type: 3}
+    - motion: mag_reload_empty
+      time: 0.0
+      clip: {fileID: 8300000, guid: b7d964129b2875e46806b966df0ceb4b, type: 3}
+    - motion: mag_reload_empty
+      time: 0.2674
+      clip: {fileID: 8300000, guid: c2413d9558b5a4b46a1cd2e282c51824, type: 3}
+    - motion: mag_reload_empty
+      time: 0.4517
+      clip: {fileID: 8300000, guid: 7c7101c05a41f8b489c3126d2b136c8c, type: 3}
+    - motion: mag_reload_empty
+      time: 1.6318
+      clip: {fileID: 8300000, guid: 0099c23942c833f4baf3298a1afb5967, type: 3}
+    - motion: mag_reload_empty
+      time: 1.8899
+      clip: {fileID: 8300000, guid: 44f0800da6cd55a40bdf02adfb49db32, type: 3}
+    - motion: mag_reload_empty
+      time: 2.1296
+      clip: {fileID: 8300000, guid: b72a8d7d97c942e42a7c1729c7699e72, type: 3}
+    - motion: mag_reload_empty
+      time: 2.5168
+      clip: {fileID: 8300000, guid: 7cc5a4a071725664589c473df9b79ced, type: 3}
+    - motion: mag_reload_empty
+      time: 2.8764
+      clip: {fileID: 8300000, guid: c4001aea5404b174f9f0de131092d719, type: 3}
+    - motion: mag_reload_empty
+      time: 3.3926
+      clip: {fileID: 8300000, guid: 1ad4b78cea494d5428a7f1e860e30c3d, type: 3}
+    - motion: mag_reload
+      time: 0.5
+      clip: {fileID: 8300000, guid: c2413d9558b5a4b46a1cd2e282c51824, type: 3}
+    - motion: mag_reload
+      time: 1.5917
+      clip: {fileID: 8300000, guid: 7c7101c05a41f8b489c3126d2b136c8c, type: 3}
+    - motion: mag_reload
+      time: 2.275
+      clip: {fileID: 8300000, guid: 0099c23942c833f4baf3298a1afb5967, type: 3}
+    - motion: mag_reload
+      time: 2.5333
+      clip: {fileID: 8300000, guid: 44f0800da6cd55a40bdf02adfb49db32, type: 3}
+    - motion: mag_reload
+      time: 2.775
+      clip: {fileID: 8300000, guid: b72a8d7d97c942e42a7c1729c7699e72, type: 3}
+    - motion: mag_reload
+      time: 3.1583
+      clip: {fileID: 8300000, guid: 7cc5a4a071725664589c473df9b79ced, type: 3}
+    - motion: aim
+      time: 0.11
+      clip: {fileID: 8300000, guid: 7cc5a4a071725664589c473df9b79ced, type: 3}

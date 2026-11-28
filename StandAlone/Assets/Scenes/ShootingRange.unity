@@ -456,7 +456,6 @@ MonoBehaviour:
   - {fileID: 8300000, guid: c4001aea5404b174f9f0de131092d719, type: 3}
   - {fileID: 8300000, guid: 3ea8e7e425e449c43906c3443d5e93ae, type: 3}
   - {fileID: 8300000, guid: 5d7757e401c3f28499bf8e40c054fa23, type: 3}
-  - {fileID: 8300000, guid: c32dc82ad3901d241bb88145bf6988b9, type: 3}
   - {fileID: 8300000, guid: 44f0800da6cd55a40bdf02adfb49db32, type: 3}
   - {fileID: 8300000, guid: 0099c23942c833f4baf3298a1afb5967, type: 3}
   - {fileID: 8300000, guid: e7210d5bc77443a4894aab34a2eba560, type: 3}
@@ -511,9 +510,6 @@ MonoBehaviour:
   equipmentView: {fileID: 254426561}
   weaponRoot: {fileID: 203474385}
   muzzle: {fileID: 577203012}
-  shotClips:
-  - {fileID: 8300000, guid: c32dc82ad3901d241bb88145bf6988b9, type: 3}
-  reloadClip: {fileID: 8300000, guid: c183f38c1819cc4488e8f21a6e6f8e51, type: 3}
 --- !u!114 &254426564
 MonoBehaviour:
   m_ObjectHideFlags: 0

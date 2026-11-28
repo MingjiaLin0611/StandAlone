@@ -62,7 +62,9 @@ public static class GcrRifle
         }
         if(trial.clips.Length!=9)throw new Exception("Expected 9 clips");
         trial.timing=AssetDatabase.LoadAssetAtPath<TextAsset>(Art+"events.json");
-        trial.sounds=AssetDatabase.FindAssets("t:AudioClip",new[]{Art+"Audio"}).Select(id=>AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(id))).ToArray();
-        gun.shotClips=new[]{trial.sounds.Single(c=>c.name=="m4new_fire_v2")};
+        trial.sounds = JsonUtility.FromJson<GcrView.CueList>(trial.timing.text).events
+            .Select(cue => cue.sound).Distinct()
+            .Select(name => AssetDatabase.LoadAssetAtPath<AudioClip>(Art + "Audio/" + name + ".ogg"))
+            .ToArray();
     }
 }
