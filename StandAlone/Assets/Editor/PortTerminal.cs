@@ -534,6 +534,84 @@ internal sealed partial class PortTerminal
             });
         AddSupply(first, new Vector3(-10.5f, .45f, 49), "Sealed harbor archive", "港务封存箱", true,
             new[] { "medal", "sealed_chip", "archive_seal" });
+        PlaceFallenPatrol();
+    }
+
+    void PlaceFallenPatrol()
+    {
+        var body = new PortSection("Fallen harbor patrol", new Vector3(-5.4f, .045f, -32.8f));
+        void Oval(Material material, Vector3 center, Vector3 size)
+            => body.Shape(material, PrimitiveType.Sphere, center, size, Quaternion.identity);
+        void Limb(Material material, Vector3 start, Vector3 end, float diameter)
+            => body.Shape(material, PrimitiveType.Sphere, (start + end) * .5f,
+                new Vector3(diameter, Vector3.Distance(start, end) + diameter * .65f, diameter),
+                Quaternion.FromToRotation(Vector3.up, end - start));
+
+        // Face up, one arm across the vest and one knee turned out.
+        Oval(leaf, new Vector3(0, .15f, .14f), new Vector3(.49f, .29f, .64f));
+        Oval(seal, new Vector3(0, .15f, -.14f), new Vector3(.39f, .24f, .31f));
+        body.Box(seal, 0, .24f, .17f, .37f, .14f, .38f);
+        body.Box(bark, 0, .315f, .20f, .32f, .045f, .26f);
+        foreach (float x in new[] { -.15f, .15f })
+        {
+            body.Beam(bark, new Vector3(x, .26f, .40f), new Vector3(x, .325f, .23f), .055f, .035f);
+            body.Box(steel, x, .32f, .30f, .06f, .034f, .045f);
+        }
+        foreach (float x in new[] { -.11f, 0, .11f })
+        {
+            body.Box(leaf, x, .337f, .09f, .092f, .075f, .15f);
+            body.Box(bark, x, .377f, .12f, .095f, .014f, .06f);
+        }
+        body.Box(bark, 0, .245f, -.105f, .36f, .045f, .07f);
+        body.Box(zinc, 0, .271f, -.105f, .064f, .018f, .055f);
+        Oval(seal, new Vector3(0, .17f, .52f), new Vector3(.205f, .23f, .26f));
+        Oval(leaf, new Vector3(0, .18f, .632f), new Vector3(.28f, .27f, .23f));
+        body.Box(bark, 0, .283f, .52f, .145f, .024f, .07f);
+        foreach (float x in new[] { -.052f, .052f })
+            Oval(glass, new Vector3(x, .296f, .534f), new Vector3(.085f, .035f, .054f));
+        body.Box(leaf, 0, .297f, .588f, .24f, .035f, .073f);
+        body.Box(seal, -.13f, .19f, .565f, .038f, .11f, .083f);
+
+        var leftElbow = new Vector3(-.40f, .12f, .04f);
+        var rightElbow = new Vector3(.40f, .12f, .14f);
+        var leftHand = new Vector3(-.35f, .075f, -.22f);
+        var rightHand = new Vector3(.14f, .36f, .23f);
+        Limb(leaf, new Vector3(-.20f, .19f, .31f), leftElbow, .14f);
+        Limb(leaf, new Vector3(.20f, .19f, .31f), rightElbow, .14f);
+        Limb(leaf, leftElbow, leftHand, .12f);
+        Limb(leaf, rightElbow, rightHand, .12f);
+        Oval(seal, leftHand, new Vector3(.10f, .09f, .14f));
+        Oval(seal, rightHand, new Vector3(.14f, .09f, .10f));
+
+        var leftKnee = new Vector3(-.32f, .15f, -.51f);
+        var rightKnee = new Vector3(.13f, .12f, -.56f);
+        var leftBoot = new Vector3(-.22f, .12f, -.88f);
+        var rightBoot = new Vector3(.18f, .12f, -.96f);
+        Limb(leaf, new Vector3(-.12f, .15f, -.14f), leftKnee, .21f);
+        Limb(leaf, new Vector3(.12f, .15f, -.14f), rightKnee, .21f);
+        Limb(leaf, leftKnee, leftBoot, .16f);
+        Limb(leaf, rightKnee, rightBoot, .16f);
+        foreach (var knee in new[] { leftKnee, rightKnee })
+            Oval(steel, knee + new Vector3(0, .068f, 0), new Vector3(.16f, .095f, .19f));
+        void Boot(Vector3 ankle, float turn)
+        {
+            var rot = Quaternion.Euler(0, turn, -18);
+            body.Shape(seal, PrimitiveType.Cube, ankle, new Vector3(.14f, .18f, .18f), rot);
+            body.Shape(seal, PrimitiveType.Sphere, ankle + rot * new Vector3(0, .075f, -.07f),
+                new Vector3(.16f, .24f, .14f), rot);
+            body.Shape(steel, PrimitiveType.Cube, ankle + rot * new Vector3(0, .055f, -.12f),
+                new Vector3(.15f, .27f, .035f), rot);
+        }
+        Boot(leftBoot, -20f);
+        Boot(rightBoot, 15f);
+
+        body.Collider(new Vector3(0, .18f, .11f), new Vector3(.87f, .36f, .73f));
+        body.Collider(new Vector3(0, .14f, .56f), new Vector3(.28f, .28f, .36f));
+        body.Collider(new Vector3(-.06f, .12f, -.62f), new Vector3(.68f, .24f, .90f));
+        body.Finish("Fallen harbor patrol");
+        body.root.transform.rotation = Quaternion.Euler(0, -28, 0);
+        ConfigureSupply(body.root.AddComponent<LootContainer>(), body.root.name, "阵亡港区巡逻兵", false,
+            "dog_tag", "bandage", "mess_tin", "chest_canvas");
     }
 
     static void AddSupply(LootContainer template, Vector3 position, string objectName, string label,

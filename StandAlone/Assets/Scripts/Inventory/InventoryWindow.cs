@@ -205,7 +205,7 @@ namespace Nightfall
             dragStarted = false;
             ClearChildren(targetContent);
             boxView = box ? new InventoryGridView(targetContent,box.Grid,0,0) : null;
-            targetName.text = box ? box.displayName : "未打开容器";
+            targetName.text = box ? box.displayName : "未选择搜刮目标";
             status.text = box && !box.Search.Complete ? "搜索会逐件揭示物品，已发现的物品可立即取走。" : "选中装备后可穿戴，或将物品移入收纳格。";
             canvas.gameObject.SetActive(true);
             RebuildStorage();
@@ -503,7 +503,7 @@ namespace Nightfall
             progress.transform.parent.gameObject.SetActive(container && container.Search.Total > 0);
             if (!container)
             {
-                searchText.text = "对准场景中的物资箱，按 F 搜索。";
+                searchText.text = "对准物资容器或阵亡敌军，按 F 搜索。";
                 return;
             }
             var queue = container.Search;
