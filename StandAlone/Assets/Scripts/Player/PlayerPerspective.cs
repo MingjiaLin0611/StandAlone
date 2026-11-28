@@ -48,7 +48,7 @@ namespace Nightfall
 
         void BeginPress(InputAction.CallbackContext context)
         {
-            if (!GameplayActive || !weapon || weapon.State.IsReloading) return;
+            if (!GameplayActive || !weapon || !weapon.CanAim) return;
             pressedAt = context.time;
             trackingPress = true;
         }
@@ -93,7 +93,7 @@ namespace Nightfall
                 SetThirdPerson(!thirdPerson);
                 return;
             }
-            if (!weapon || weapon.State.IsReloading)
+            if (!weapon || !weapon.CanAim)
             {
                 CancelAim();
                 return;

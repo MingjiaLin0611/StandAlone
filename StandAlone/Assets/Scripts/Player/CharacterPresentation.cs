@@ -260,7 +260,7 @@ namespace Nightfall
         void UpdateCarryMotion(float deltaTime)
         {
             bool freeToRun = motor.InputEnabled && !motor.Crouched && !motor.Quiet &&
-                !(equipment && (equipment.IsAiming || equipment.State.IsReloading));
+                !(equipment && (equipment.IsAiming || equipment.State?.IsReloading == true));
             float weight = freeToRun ? Mathf.InverseLerp(MovementSpeed.Resolve(false, false),
                 MovementSpeed.Resolve(true, false), Animator.GetFloat(Speed)) : 0;
             if (blockRig && freeToRun)
