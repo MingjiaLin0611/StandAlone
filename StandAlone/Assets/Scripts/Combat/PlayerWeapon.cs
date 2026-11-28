@@ -180,9 +180,10 @@ namespace Nightfall
             motor.InterruptSprint();
             ((CarriedModelView)equipmentView).Strike();
             RefreshAim();
-            if (!aim.blocked && aim.hit.collider && Vector3.Distance(motor.view.transform.position, aim.point) <= 1.5f)
+            if (!aim.blocked && aim.hit.collider && !aim.hit.collider.transform.IsChildOf(motor.transform) &&
+                Vector3.Distance(motor.view.transform.position, aim.point) <= 1.5f)
             {
-                aim.hit.collider.GetComponentInParent<HitPoints>()?.ApplyHit(12f, 0);
+                aim.hit.collider.GetComponentInParent<HitPoints>()?.ApplyHit(12f, 1);
                 SurfaceHit?.Invoke(aim.hit.collider);
             }
             return true;
