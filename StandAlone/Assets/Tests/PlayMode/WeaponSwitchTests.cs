@@ -8,15 +8,26 @@ using UnityEngine.TestTools;
 
 public class WeaponSwitchTests : GameInputFixture
 {
-    static IEnumerator FinishSwitch(PlayerWeapon gun)
+    internal static IEnumerator FinishSwitch(PlayerWeapon gun)
     {
-        // Batch runs may lack mouse focus. Advance the same active-gameplay path as Update.
-        for (int i = 0; i < 600 && gun.IsSwitching; i++)
+        // Keep animation sampling and the gameplay clock on the same reproducible frame step.
+        // In a headless editor hundreds of rendered frames can span less than one draw.
+        float previousStep = Time.captureDeltaTime;
+        try
         {
-            gun.SendMessage("UpdateWeapon", true);
-            yield return null;
+            Time.captureDeltaTime = 1f / 60f;
+            float simulated = 0;
+            for (int frame = 0; frame < 180 && gun.IsSwitching; frame++)
+            {
+                yield return null;
+                simulated += Time.deltaTime;
+                gun.SendMessage("UpdateWeapon", true);
+            }
+            Assert.IsFalse(gun.IsSwitching,
+                $"Transition still active at {simulated:F3}s, slot {gun.ActiveSlot}, " +
+                $"dt {Time.deltaTime:F4}, focused {Application.isFocused}, scale {Time.timeScale}.");
         }
-        Assert.IsFalse(gun.IsSwitching, "The transition should return control to the equipped slot.");
+        finally { Time.captureDeltaTime = previousStep; }
     }
 
     [UnityTest]
