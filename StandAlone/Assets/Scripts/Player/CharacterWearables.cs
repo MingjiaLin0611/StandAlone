@@ -9,6 +9,10 @@ namespace Nightfall
         [SerializeField] Transform chestRig, armor, backpack;
         readonly GridItem[] displayed = new GridItem[3];
         readonly GameObject[] models = new GameObject[3];
+        bool fitted;
+        Vector3 modelScale = Vector3.one;
+        float armorDepthOffset;
+        float modelHeightOffset;
         static readonly Func<string, GameObject> ResourceModel = Resources.Load<GameObject>;
 
         public bool HasMounts => chestRig && armor && backpack;
@@ -18,7 +22,7 @@ namespace Nightfall
         {
             var view = animator.GetComponent<CharacterWearables>();
             if (!view) view = animator.gameObject.AddComponent<CharacterWearables>();
-            if (view.HasMounts) return view;
+            if (view.fitted) return view;
 
             bool block = animator.GetComponent<BlockCharacterRig>();
             var spine = animator.GetBoneTransform(HumanBodyBones.Spine);
@@ -30,9 +34,20 @@ namespace Nightfall
             var right = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
             var shoulders = (left.position + right.position) * .5f;
             var center = Vector3.Lerp(hips.position, shoulders, block ? .57f : .64f);
-            if (!view.chestRig) view.chestRig = Mount("Chest rig mount", block ? .115f : .155f);
+            // The authored shoulder bridges crest 30 cm above the mounts. Fit them
+            // in the rest pose, before locomotion and hand IK rotate the shoulders.
+            float rise = character.InverseTransformPoint(shoulders).y - character.InverseTransformPoint(center).y;
+            float front = block ? .115f : .155f;
+            float back = block ? -.10f : -.115f;
+            // Detailed Saki's hip joint sits high in the skirt. Lower the bib
+            // and waist panel while keeping the shoulder bridge on the clavicle.
+            view.modelHeightOffset = block ? 0f : -.105f;
+            view.modelScale = new Vector3(1, (rise - view.modelHeightOffset + (block ? .09f : .016f)) / .30f, (front - back) / .215f);
+            view.armorDepthOffset = front - .115f * view.modelScale.z;
+            view.fitted = true;
+            if (!view.chestRig) view.chestRig = Mount("Chest rig mount", front);
             if (!view.armor) view.armor = Mount("Armor mount", 0f);
-            if (!view.backpack) view.backpack = Mount("Backpack mount", block ? -.10f : -.115f);
+            if (!view.backpack) view.backpack = Mount("Backpack mount", back);
             return view;
 
             Transform Mount(string name, float depth)
@@ -73,7 +88,13 @@ namespace Nightfall
                 }
                 if (string.IsNullOrEmpty(item?.Data.ModelPath)) continue;
                 var prefab = (loadModel ?? ResourceModel)(item.Data.ModelPath);
-                if (prefab) models[i] = Instantiate(prefab, mount, false);
+                if (!prefab) continue;
+                var model = Instantiate(prefab, mount, false);
+                model.transform.localScale = Vector3.Scale(model.transform.localScale, modelScale);
+                model.transform.localPosition += Vector3.up * modelHeightOffset;
+                if (slot == WearableSlot.Armor)
+                    model.transform.localPosition += Vector3.forward * armorDepthOffset;
+                models[i] = model;
             }
         }
     }
