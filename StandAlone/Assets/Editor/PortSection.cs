@@ -13,8 +13,11 @@ internal sealed class PortSection
     readonly Dictionary<Material, List<CombineInstance>> parts = new();
     static readonly Dictionary<PrimitiveType, Mesh> primitives = new();
 
-    public PortSection(string name, Vector3 origin)
+    readonly Material[] metricSurfaces;
+
+    public PortSection(string name, Vector3 origin, params Material[] metricSurfaces)
     {
+        this.metricSurfaces = metricSurfaces;
         root = new GameObject(name);
         root.transform.position = origin;
     }
@@ -62,13 +65,35 @@ internal sealed class PortSection
             new Vector3(width, delta.magnitude, depth), Quaternion.FromToRotation(Vector3.up, delta));
     }
 
+    // Project after combining: adjacent wall segments share a continuous UV grid in metres.
+    static void ProjectSurfaceUVs(Mesh mesh)
+    {
+        var vertices = mesh.vertices;
+        var normals = mesh.normals;
+        var uv = new Vector2[vertices.Length];
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            var p = vertices[i];
+            var n = normals[i];
+            if (Mathf.Abs(n.y) > .7f)
+                uv[i] = new Vector2(p.x, p.z * Mathf.Sign(n.y));
+            else if (Mathf.Abs(n.x) > .7f)
+                uv[i] = new Vector2(-p.z * Mathf.Sign(n.x), p.y);
+            else
+                uv[i] = new Vector2(p.x * Mathf.Sign(n.z), p.y);
+        }
+        mesh.uv = uv;
+        mesh.RecalculateTangents();
+    }
+
     public void Finish(string assetName)
     {
         var sections = new List<CombineInstance>();
-        foreach (var group in parts.Values)
+        foreach (var group in parts)
         {
             var intermediate = new Mesh { indexFormat = IndexFormat.UInt32 };
-            intermediate.CombineMeshes(group.ToArray());
+            intermediate.CombineMeshes(group.Value.ToArray());
+            if (System.Array.IndexOf(metricSurfaces, group.Key) >= 0) ProjectSurfaceUVs(intermediate);
             sections.Add(new CombineInstance { mesh = intermediate, transform = Matrix4x4.identity });
         }
 

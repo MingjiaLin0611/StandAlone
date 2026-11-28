@@ -10,6 +10,7 @@ internal sealed partial class PortTerminal
     public static readonly Vector3 Spawn = new Vector3(-7, .09f, -38);
     public static readonly Vector3 Exit = new Vector3(2, .04f, 59);
     readonly Material concrete, asphalt, seal, steel, zinc, ivory, ochre, brick, blue, glass, turf, leaf, bark;
+    readonly Material wall, cladding, warehouseFloor;
     readonly Material[] cargo;
 
     static Color Swatch(string hex)
@@ -37,8 +38,13 @@ internal sealed partial class PortTerminal
     {
         if (!AssetDatabase.IsValidFolder(PortSection.Folder))
             AssetDatabase.CreateFolder("Assets/Generated", "Port");
-        concrete = Paint("Quayside concrete", "B5AEA0");
-        asphalt = Paint("Service road asphalt", "505256");
+        concrete = Surface("Quayside concrete", "concrete_floor_01", 2f);
+        asphalt = Surface("Service road asphalt", "asphalt_04", 4f);
+        asphalt.color = Swatch("899098");
+        asphalt.SetFloat("_Smoothness", .55f);
+        wall = Surface("Painted warehouse concrete", "concrete_wall_003", 8f);
+        cladding = Surface("Painted corrugated panels", "factory_wall", 3f);
+        warehouseFloor = Surface("Warehouse floor finish", "garage_floor", 2.6f);
         seal = Paint("Joint seal and rubber", "383B3A");
         steel = Paint("Graphite steel", "495458");
         zinc = Paint("Galvanized steel", "A7AAA4", .38f);
@@ -52,32 +58,24 @@ internal sealed partial class PortTerminal
         bark = Paint("Aged timber", "817360");
         cargo = new[] { Paint("Freight iron red", "9C5344"), Paint("Freight cobalt", "44647D"),
             Paint("Freight jade", "607F75"), Paint("Freight ochre", "BF944C") };
-        PavementGrain();
     }
 
-    void PavementGrain()
+    static Material Surface(string name, string source, float repeatMeters)
     {
-        const int side = 128;
-        var path = PortSection.Folder + "/Mineral grain.asset";
-        var grain = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-        if (!grain)
-        {
-            grain = new Texture2D(side, side, TextureFormat.RGB24, true) { name = "Mineral grain", anisoLevel = 8 };
-            var random = new System.Random(719);
-            var pixels = new Color32[side * side];
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                var shade = (byte)random.Next(211, 255);
-                pixels[i] = new Color32(shade, shade, shade, 255);
-            }
-            grain.SetPixels32(pixels);
-            grain.Apply(true);
-            AssetDatabase.CreateAsset(grain, path);
-        }
-        concrete.mainTexture = grain;
-        concrete.mainTextureScale = new Vector2(40, 48);
-        asphalt.mainTexture = grain;
-        asphalt.mainTextureScale = new Vector2(5, 48);
+        var path = "Assets/Art/Port/Surfaces/" + source + "/";
+        var surface = AssetDatabase.LoadAssetAtPath<Texture2D>(path + "Surface.png");
+        var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(path + "Normal.jpg");
+        if (!surface || !normal)
+            throw new System.IO.FileNotFoundException("Missing port texture set: " + path);
+        var material = Paint(name, "FFFFFF", 1f);
+        material.mainTexture = surface;
+        material.mainTextureScale = Vector2.one / repeatMeters;
+        material.SetTexture("_BumpMap", normal);
+        material.SetFloat("_BumpScale", .8f);
+        material.SetFloat("_SmoothnessTextureChannel", 1f);
+        material.EnableKeyword("_NORMALMAP");
+        material.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
+        return material;
     }
 
     public void Build()
@@ -97,11 +95,9 @@ internal sealed partial class PortTerminal
 
     void GroundAndWater()
     {
-        var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        ground.name = "Ground";
-        ground.transform.position = new Vector3(0, -1.5f, 0);
-        ground.transform.localScale = new Vector3(120, 3, 144);
-        ground.GetComponent<Renderer>().sharedMaterial = concrete;
+        var ground = new PortSection("Ground", Vector3.zero, concrete);
+        ground.Box(concrete, 0, -1.5f, 0, 120, 3, 144, true);
+        ground.Finish("Quay surface");
         BuildHinterland();
 
         var sea = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -229,7 +225,7 @@ internal sealed partial class PortTerminal
 
     void RoadAndApron()
     {
-        var p = new PortSection("Service road and wharf markings", Vector3.zero);
+        var p = new PortSection("Service road and wharf markings", Vector3.zero, asphalt);
         // Flat paint and drainage channels are visual only and never catch the controller.
         p.Box(asphalt, 2, .012f, 0, 13.6f, .024f, 144);
         p.Box(asphalt, 34.15f, .012f, 0, 50.7f, .024f, 9);
@@ -266,7 +262,7 @@ internal sealed partial class PortTerminal
 
     void Perimeter()
     {
-        var p = new PortSection("Quay edge and perimeter", Vector3.zero);
+        var p = new PortSection("Quay edge and perimeter", Vector3.zero, concrete);
         // A low solid curb and two rails run the full length of the waterside
         // edge. Other edges have continuous parapets behind the verges.
         p.Box(concrete, -59.7f, .19f, 0, .6f, .38f, 144, true);
@@ -391,21 +387,21 @@ internal sealed partial class PortTerminal
 
     void TransitSheds()
     {
-        var p = new PortSection("South transit shed", new Vector3(34, 0, -30));
-        p.Box(concrete, 0, .03f, 0, 28, .06f, 28, true);
-        p.Box(ivory, 13.85f, 3.15f, 0, .3f, 6.3f, 28, true);
+        var p = new PortSection("South transit shed", new Vector3(34, 0, -30), warehouseFloor, wall, cladding);
+        p.Box(warehouseFloor, 0, .03f, 0, 28, .06f, 28, true);
+        p.Box(wall, 13.85f, 3.15f, 0, .3f, 6.3f, 28, true);
         foreach (int end in new[] { -1, 1 })
         {
-            p.Box(ivory, 0, 3.15f, end * 13.85f, 28, 6.3f, .3f, true);
+            p.Box(wall, 0, 3.15f, end * 13.85f, 28, 6.3f, .3f, true);
             for (int i = 0; i < 14; i++)
             {
                 float h = 1.55f * (1 - Mathf.Abs((i + .5f) / 7f - 1));
-                p.Box(ivory, -13 + i * 2, 6.3f + h * .5f, end * 13.85f, 2, h, .3f);
+                p.Box(cladding, -13 + i * 2, 6.3f + h * .5f, end * 13.85f, 2, h, .3f);
             }
-            p.Box(ivory, -13.85f, 2.1f, end * 12.75f, .3f, 4.2f, 2.5f, true);
-            p.Box(ivory, -13.85f, 2.1f, end * 4.5f, .3f, 4.2f, 4, true);
+            p.Box(wall, -13.85f, 2.1f, end * 12.75f, .3f, 4.2f, 2.5f, true);
+            p.Box(wall, -13.85f, 2.1f, end * 4.5f, .3f, 4.2f, 4, true);
         }
-        p.Box(ivory, -13.85f, 5.25f, 0, .3f, 2.1f, 28, true);
+        p.Box(cladding, -13.85f, 5.25f, 0, .3f, 2.1f, 28, true);
         for (int z = -9; z <= 9; z += 9)
         {
             int bay = 2 + z / 9;
