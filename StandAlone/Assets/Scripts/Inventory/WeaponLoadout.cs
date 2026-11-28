@@ -54,7 +54,8 @@ namespace Nightfall
         public bool SwapSecondaryReserve()
         {
             var standby = Reserve;
-            return standby != null && TryMove(standby, Grid(CarrySlot.Secondary), 0, 0, false);
+            return standby != null ? TryMove(standby, Grid(CarrySlot.Secondary), 0, 0, false)
+                : TryMove(Get(CarrySlot.Secondary), reserve, 0, 0, false);
         }
 
         public bool CanMove(GridItem item, GridInventory target, int x, int y, bool rotated) =>
