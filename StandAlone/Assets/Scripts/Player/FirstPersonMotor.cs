@@ -23,7 +23,7 @@ namespace Nightfall
 
         // Queue after the current shot samples the screen centre. The next update moves
         // the camera, so the player sees the new aim before another shot can use it.
-        public void AddShotRecoil(bool aiming) => recoil.AddShot(aiming, PitchLimit + pitch);
+        public void AddShotRecoil(bool aiming, float scale = 1f) => recoil.AddShot(aiming, PitchLimit + pitch, scale);
 
         const float Gravity = 20f;
         bool sprintSuppressed;

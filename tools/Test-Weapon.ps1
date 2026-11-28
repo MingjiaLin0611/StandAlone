@@ -20,8 +20,8 @@ if(-not $gun.BeginReload(10)) { throw 'Reload rejected' }
 if($gun.BeginReload(10.5) -or $gun.TryFire(11)) { throw 'Reload gating failed' }
 $gun.Tick(11.5)
 if($gun.Rounds -ne 0) { throw 'Reload completed early' }
-$gun.Tick(11.61)
+$gun.Tick(13.87)
 if($gun.Rounds -ne 30 -or $gun.IsReloading) { throw 'Reload failed' }
-if(-not $gun.TryFire(11.61)) { throw 'Reload did not release weapon' }
+if(-not $gun.TryFire(13.87)) { throw 'Reload did not release weapon' }
 if ($ammo.Owner -or $ammo.AmmoCount -ne 0 -or $gun.LastFiredRound.AmmoTier -ne 2) { throw 'Ammo conservation or tier' }
 'PASS: cadence, magazine capacity, empty fire, reload timer and shooting gate'

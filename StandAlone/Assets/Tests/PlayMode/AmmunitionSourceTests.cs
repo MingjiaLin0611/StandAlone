@@ -81,7 +81,7 @@ public class AmmunitionSourceTests
             Assert.IsTrue(bag.TryPack(stack));
             var gun = new WeaponState(AmmoFamily.Hybrid68, 2, bag, new WearableLoadout());
             Assert.IsTrue(gun.TryFire(0));
-            Assert.IsTrue(gun.BeginReload(1));
+            Assert.IsTrue(gun.BeginReload(1, 1.6f));
             gun.Tick(3);
             Assert.AreEqual(29, stack.AmmoCount);
             Assert.IsTrue(gun.TryFire(3));

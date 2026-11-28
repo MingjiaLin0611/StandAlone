@@ -53,7 +53,7 @@ namespace Nightfall
         GameObject flash;
         AudioSource sound;
         AudioClip heldShot;
-        float clock, tracerUntil, kick;
+        float clock, tracerUntil;
         bool activeLastFrame;
         bool fireHeldLastFrame;
         bool fireBlockedUntilRelease=true;
@@ -176,7 +176,6 @@ namespace Nightfall
                 flash.SetActive(false);
                 tracerUntil = 0;
             }
-            kick = 0;
         }
 
         void ReadSlots(Keyboard keyboard)
@@ -215,7 +214,8 @@ namespace Nightfall
 
         internal bool FireInputRequested => activeLastFrame && !fireBlockedUntilRelease &&
             Mouse.current != null && (Mouse.current.leftButton.isPressed || Mouse.current.leftButton.wasPressedThisFrame)
-            && CanAim && State.Rounds > 0;
+            && CanAim && State.Rounds > 0 && (State.Handling.Automatic ||
+                Mouse.current.leftButton.wasPressedThisFrame || State.AwaitingSprintShot);
 
         // The motor processes this input before UpdateWeapon advances the gameplay clock.
         internal void DeferSprintShot() => State?.BeginSprintFireDelay(clock + Time.deltaTime);
@@ -235,9 +235,11 @@ namespace Nightfall
             return FireAtReticle(heldFrameSeconds);
         }
 
-        bool FireAtReticle(float heldFrameSeconds)
+        bool FireAtReticle(float heldFrameSeconds, bool fromInput = false)
         {
-            if (aim.blocked || !State.TryFire(clock, heldFrameSeconds)) return false;
+            if (aim.blocked) return false;
+            bool fired = fromInput ? State.TryFireInput(clock, heldFrameSeconds) : State.TryFire(clock, heldFrameSeconds);
+            if (!fired) return false;
             motor.InterruptSprint();
             LastShotPoint = aim.point;
             if (aim.hit.collider)
@@ -254,9 +256,7 @@ namespace Nightfall
 
             if (equipmentView) equipmentView.PlayShot(State.Rounds == 0);
             // Commit this shot before moving the camera for the following shots in the burst.
-            motor.AddShotRecoil(IsAiming);
-            if (!equipmentView || !equipmentView.AnimatesShotPose)
-                kick = Mathf.Min(kick + .04f, .09f);
+            motor.AddShotRecoil(IsAiming, State.Handling.RecoilScale);
             if (heldShot) sound.PlayOneShot(heldShot);
             return true;
         }
@@ -283,12 +283,13 @@ namespace Nightfall
                 State?.Tick(clock);
                 if (!fireBlockedUntilRelease && m != null && m.leftButton.wasPressedThisFrame) TryStrike();
                 if (k != null && k.rKey.wasPressedThisFrame) TryReload();
+                if (m != null && m.leftButton.wasReleasedThisFrame && m.leftButton.isPressed) State?.ReleaseTrigger();
                 firing = FireInputRequested && !aim.blocked;
                 if (firing)
                 {
                     float heldFrameSeconds = fireHeldLastFrame ? Time.deltaTime : 0f;
                     // At low frame rates more than one shot can fall within a held input frame.
-                    while (FireAtReticle(heldFrameSeconds)) { }
+                    while (FireAtReticle(heldFrameSeconds, true)) { }
                 }
             }
             if (!active || m == null || !m.leftButton.isPressed) State?.ReleaseTrigger();
@@ -298,12 +299,10 @@ namespace Nightfall
             else if(active && !activeLastFrame)sound.UnPause();
             activeLastFrame=active;
             motor.view.fieldOfView=Mathf.Lerp(motor.view.fieldOfView,IsAiming?48:70,1-Mathf.Exp(-14*Time.deltaTime));
-            kick = equipmentView && equipmentView.AnimatesShotPose ? 0f : Mathf.MoveTowards(kick, 0, Time.deltaTime * .22f);
             var sightPosition = equipmentView ? equipmentView.SightPosition : new Vector3(0, -.158f, .37f);
             var goal = IsAiming ? sightPosition : rest;
-            if(State?.IsReloading == true && !equipmentView)goal+=new Vector3(.08f,-.25f,0);
-            weaponRoot.localPosition=Vector3.Lerp(weaponRoot.localPosition,goal+Vector3.back*kick,1-Mathf.Exp(-16*Time.deltaTime));
-            weaponRoot.localRotation=Quaternion.Slerp(weaponRoot.localRotation,Quaternion.Euler(State?.IsReloading == true && !equipmentView?25:-kick*70,0,State?.IsReloading == true && !equipmentView?-20:0),1-Mathf.Exp(-14*Time.deltaTime));
+            weaponRoot.localPosition=Vector3.Lerp(weaponRoot.localPosition,goal,1-Mathf.Exp(-16*Time.deltaTime));
+            weaponRoot.localRotation=Quaternion.Slerp(weaponRoot.localRotation,Quaternion.identity,1-Mathf.Exp(-14*Time.deltaTime));
             tracer.enabled=active && Time.time<tracerUntil;flash.SetActive(tracer.enabled);
             hud.enabled=motor.InputEnabled && !(SceneFlow.Instance && SceneFlow.Instance.IsLoading);
             ammo.text = IsSwitching ? "切换中…" : Held == CarriedWeapon.Knife ? "近战" :
@@ -313,7 +312,7 @@ namespace Nightfall
         {
             if (!InputAvailable || !CanAim || State.Rounds == State.MagazineCapacity) return false;
             bool empty = State.Rounds == 0;
-            float duration = equipmentView ? equipmentView.ReloadDuration(empty) : WeaponState.ReloadSeconds;
+            float duration = equipmentView ? equipmentView.ReloadDuration(empty) : State.Handling.ReloadDuration(empty);
             if (!State.BeginReload(clock, duration)) return false;
             if (equipmentView) equipmentView.PlayReload(empty);
             return true;

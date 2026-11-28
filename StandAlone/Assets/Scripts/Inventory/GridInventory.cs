@@ -20,7 +20,8 @@ namespace Nightfall
         public int AmmoCount { get; internal set; }
         WeaponState magazine;
         public WeaponState Magazine => Data.MagazineCapacity == 0 ? null :
-            magazine ?? (magazine = new WeaponState(Data.MagazineFamily, Data.MagazineCapacity));
+            magazine ?? (magazine = new WeaponState(Data.MagazineFamily, Data.MagazineCapacity,
+                InventorySession.Backpack, InventorySession.Equipment, Data.Weapon));
         public int X { get; internal set; }
         public int Y { get; internal set; }
         public bool Rotated { get; internal set; }
