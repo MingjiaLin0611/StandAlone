@@ -6,7 +6,9 @@ public class WeaponCarryTests
     [Test]
     public void EmptySlotsAndRepeatedRequestsLeavePossessionUnchanged()
     {
-        var carry = new WeaponCarry(false);
+        var loadout = new WeaponLoadout();
+        Assert.IsTrue(new GridInventory(5, 2).TryPack(loadout.Get(CarrySlot.Primary)));
+        var carry = new WeaponCarry(loadout);
         Assert.AreEqual(CarrySlot.Unarmed, carry.Active);
         Assert.IsFalse(carry.Select(CarrySlot.Primary));
         Assert.IsFalse(carry.Select(CarrySlot.Unarmed));
@@ -25,20 +27,21 @@ public class WeaponCarryTests
     [Test]
     public void SecondaryExchangeCommitsOnlyWhenTheOldWeaponHasHolstered()
     {
-        var carry = new WeaponCarry();
+        var loadout = new WeaponLoadout();
+        var carry = new WeaponCarry(loadout);
         Assert.IsTrue(carry.Select(CarrySlot.Secondary));
         Assert.AreEqual(CarrySlot.Primary, carry.Active);
         carry.Handoff();
         carry.FinishDraw();
         Assert.IsTrue(carry.Select(CarrySlot.Secondary, true));
-        Assert.AreEqual(CarriedWeapon.Akmn, carry.Get(carry.Active));
+        Assert.AreEqual(CarriedWeapon.Akmn, carry.HeldItem.Data.Weapon);
         Assert.IsFalse(carry.Select(CarrySlot.Primary));
         carry.Handoff();
-        Assert.AreEqual(CarriedWeapon.McxSpear, carry.Get(carry.Active));
+        Assert.AreEqual(CarriedWeapon.McxSpear, carry.HeldItem.Data.Weapon);
         Assert.IsFalse(carry.Select(CarrySlot.Secondary, true));
         carry.FinishDraw();
         Assert.IsTrue(carry.Select(CarrySlot.Secondary, true));
         carry.Handoff();
-        Assert.AreEqual(CarriedWeapon.Akmn, carry.Get(carry.Active));
+        Assert.AreEqual(CarriedWeapon.Akmn, carry.HeldItem.Data.Weapon);
     }
 }

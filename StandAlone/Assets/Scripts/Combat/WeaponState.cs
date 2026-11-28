@@ -65,6 +65,14 @@ namespace Nightfall
         const float SprintFireDelay = .5f;
         float sprintFireReadyAt = float.NegativeInfinity;
 
+        // Only the loaded rounds travel with the item. Deadlines belong to the wielding scene's clock.
+        internal void EndUse()
+        {
+            CancelReload();
+            ReleaseTrigger();
+            nextShot = 0;
+        }
+
         public void BeginSprintFireDelay(float now) => sprintFireReadyAt = now + SprintFireDelay;
         public void ReleaseTrigger() => sprintFireReadyAt = float.NegativeInfinity;
 

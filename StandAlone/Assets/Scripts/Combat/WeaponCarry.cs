@@ -8,35 +8,36 @@ namespace Nightfall
         enum Phase { Ready, Holstering, Drawing }
         Phase phase;
         CarrySlot destination;
-        CarriedWeapon pendingWeapon;
-        readonly CarriedWeapon[] slots =
-        {
-            CarriedWeapon.None, CarriedWeapon.M4A1, CarriedWeapon.Akmn,
-            CarriedWeapon.Sidearm, CarriedWeapon.Knife
-        };
+        bool swapReserve;
+        readonly WeaponLoadout loadout;
 
         public CarrySlot Active { get; private set; }
+        public GridItem HeldItem { get; private set; }
         public bool IsSwitching => phase != Phase.Ready;
         public bool IsHolstering => phase == Phase.Holstering;
 
-        public WeaponCarry(bool hasPrimary = true)
+        public WeaponCarry(WeaponLoadout loadout)
         {
-            if (hasPrimary) Active = CarrySlot.Primary;
-            else slots[(int)CarrySlot.Primary] = CarriedWeapon.None;
+            this.loadout = loadout;
+            SetActive(CarrySlot.Primary);
         }
 
-        public CarriedWeapon Get(CarrySlot slot) => (uint)slot < (uint)slots.Length
-            ? slots[(int)slot] : CarriedWeapon.None;
+        void SetActive(CarrySlot slot)
+        {
+            HeldItem = slot == CarrySlot.Unarmed ? null : loadout.Get(slot);
+            Active = HeldItem == null ? CarrySlot.Unarmed : slot;
+        }
 
         public bool Select(CarrySlot slot, bool swapSecondary = false)
         {
-            var target = Get(slot);
-            if (IsSwitching || (slot != CarrySlot.Unarmed && target == CarriedWeapon.None)) return false;
-            if (swapSecondary && slot == CarrySlot.Secondary)
-                target = target == CarriedWeapon.Akmn ? CarriedWeapon.McxSpear : CarriedWeapon.Akmn;
-            if (target == Get(Active)) return false;
+            if (IsSwitching || (swapSecondary && slot != CarrySlot.Secondary)) return false;
+            if (swapSecondary)
+            {
+                if (loadout.Reserve == null) return false;
+            }
+            else if (slot == Active || (slot != CarrySlot.Unarmed && loadout.Get(slot) == null)) return false;
             destination = slot;
-            pendingWeapon = target;
+            swapReserve = swapSecondary;
             phase = Phase.Holstering;
             return true;
         }
@@ -44,9 +45,18 @@ namespace Nightfall
         public void Handoff()
         {
             if (!IsHolstering) return;
-            Active = destination;
-            slots[(int)Active] = pendingWeapon;
-            phase = Active == CarrySlot.Unarmed ? Phase.Ready : Phase.Drawing;
+            if (swapReserve) loadout.SwapSecondaryReserve();
+            SetActive(destination);
+            phase = HeldItem == null ? Phase.Ready : Phase.Drawing;
+        }
+
+        // Inventory transfers can replace the active instance even when its model is unchanged.
+        public bool RefreshHeldItem()
+        {
+            if (IsHolstering || Active == CarrySlot.Unarmed || HeldItem == loadout.Get(Active)) return false;
+            SetActive(Active);
+            phase = HeldItem == null ? Phase.Ready : Phase.Drawing;
+            return true;
         }
 
         public void FinishDraw()

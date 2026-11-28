@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
-public class IntegratedWeaponTests
+public class IntegratedWeaponTests : GameInputFixture
 {
     [UnityTest]
     public IEnumerator CharacterFollowsTheBoundEquipmentView()
