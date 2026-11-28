@@ -6,15 +6,21 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
-public class AkmnRecoilTests : GameInputFixture
+public class GcrRifleRecoilTests : GameInputFixture
 {
     [UnityTest]
-    public IEnumerator HipFireReceiverReactsAndRecovers() => Measure(false);
+    public IEnumerator AkmnHipFire() => Measure(CarriedWeapon.Akmn, false);
 
     [UnityTest]
-    public IEnumerator AimedReceiverReactsAndRecovers() => Measure(true);
+    public IEnumerator AkmnAimedFire() => Measure(CarriedWeapon.Akmn, true);
 
-    IEnumerator Measure(bool aiming)
+    [UnityTest]
+    public IEnumerator SpearHipFire() => Measure(CarriedWeapon.McxSpear, false);
+
+    [UnityTest]
+    public IEnumerator SpearAimedFire() => Measure(CarriedWeapon.McxSpear, true);
+
+    IEnumerator Measure(CarriedWeapon rifle, bool aiming)
     {
         UseBlockSaki();
         yield return SceneManager.LoadSceneAsync("TestMap");
@@ -23,14 +29,14 @@ public class AkmnRecoilTests : GameInputFixture
         var perspective = gun.GetComponent<PlayerPerspective>();
         perspective.SetThirdPerson(false);
         gun.motor.SetInputEnabled(true);
-        Assert.IsTrue(gun.TrySelectSlot(CarrySlot.Secondary));
+        Assert.IsTrue(rifle == CarriedWeapon.McxSpear ? gun.TrySwapSecondary() : gun.TrySelectSlot(CarrySlot.Secondary));
         yield return WeaponSwitchTests.FinishSwitch(gun);
-        Assert.AreEqual(CarriedWeapon.Akmn, gun.GetCarriedWeapon(gun.ActiveSlot));
+        Assert.AreEqual(rifle, gun.GetCarriedWeapon(gun.ActiveSlot));
         var view = gun.equipmentView;
         var body = view.GetComponentsInChildren<Transform>(true).First(t => t.name == "REAR_GRIP");
         var observer = gun.gameObject.AddComponent<PoseFrameObserver>();
         float oldStep = Time.captureDeltaTime;
-        bool record = System.Environment.GetEnvironmentVariable("NIGHTFALL_CAPTURE_AK_RECOIL") == "1";
+        bool record = System.Environment.GetEnvironmentVariable("NIGHTFALL_CAPTURE_RIFLE_RECOIL") == "1";
         string mode = aiming ? "ads" : "hip";
         try
         {
@@ -49,12 +55,13 @@ public class AkmnRecoilTests : GameInputFixture
             var gameplayOrigin = gun.weaponRoot.InverseTransformPoint(view.UnrecoiledPoint(gun.muzzle.position));
             float travel = 0, turn = 0, finalGap = 0, originDrift = 0;
             int rounds = gun.State.Rounds;
+            int burstShots = 0;
             for (int i = 0; i < 150; i++)
             {
                 int frame = i;
                 gun.SendMessage("UpdateWeapon", true);
-                if (i == 12 || (i >= 60 && i <= 80 && i % 5 == 0))
-                    Assert.IsTrue(gun.TryShoot(), $"Shot at frame {i}");
+                if (i == 12) Assert.IsTrue(gun.TryShoot(), "Single shot");
+                if (i >= 60 && i < 90 && burstShots < 5 && gun.TryShoot()) burstShots++;
                 observer.capture = () =>
                 {
                     finalGap = Vector3.Distance(rest, gun.weaponRoot.InverseTransformPoint(body.position));
@@ -66,11 +73,11 @@ public class AkmnRecoilTests : GameInputFixture
                     }
                     var origin = gun.weaponRoot.InverseTransformPoint(view.UnrecoiledPoint(gun.muzzle.position));
                     originDrift = Mathf.Max(originDrift, Vector3.Distance(gameplayOrigin, origin));
-                    if (record) WeaponPoseCapture.Shot(gun.motor.view, $"ak-{mode}-{frame:D3}");
+                    if (record) WeaponPoseCapture.Shot(gun.motor.view, $"{rifle}-{mode}-{frame:D3}");
                 };
                 yield return null;
             }
-            Debug.Log($"AKMN_RECOIL {mode} travel={travel:F4} m rotation={turn:F2} deg returnGap={finalGap:F4} m gameplayDrift={originDrift:F4} m");
+            Debug.Log($"RIFLE_RECOIL {rifle} {mode} travel={travel:F4} m rotation={turn:F2} deg returnGap={finalGap:F4} m gameplayDrift={originDrift:F4} m");
             Assert.AreEqual(rounds - 6, gun.State.Rounds);
             Assert.Greater(travel, .003f, "The whole receiver must move relative to its mount.");
             Assert.Greater(turn, .1f, "The whole receiver must rotate on a single shot.");
