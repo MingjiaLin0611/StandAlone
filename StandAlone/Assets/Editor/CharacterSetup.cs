@@ -209,6 +209,7 @@ public static class CharacterSetup
             if (!prepared.GetComponentsInChildren<CharacterArmSkin>(true).Any(s => s.arms))
                 throw new InvalidOperationException("没有可显示的手臂三角形，请检查手臂的蒙皮权重。");
             if (blockbench) BlockbenchModelImporter.SavePreparedAppearance(model, folder);
+            RunContactBaker.Prepare(prepared);
             var saved = PrefabUtility.SaveAsPrefabAsset(prepared,target);
             if (!saved || !HumanAnimator(saved)) throw new InvalidOperationException("角色预制体保存失败。");
             AssetDatabase.SaveAssets();

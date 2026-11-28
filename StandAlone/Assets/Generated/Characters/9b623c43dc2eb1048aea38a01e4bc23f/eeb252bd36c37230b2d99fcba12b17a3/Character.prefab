@@ -8588,6 +8588,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7986523322271690413}
+  - component: {fileID: 9137244594927075812}
   m_Layer: 0
   m_Name: Character
   m_TagString: Untagged
@@ -8611,6 +8612,27 @@ Transform:
   - {fileID: 4528994328355417128}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &9137244594927075812
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5536370846086826164}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dffeb917179f46849a38191b3258828c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Nightfall.Runtime::Nightfall.RunFootContacts
+  left:
+    bone: {fileID: 4015099463985722483}
+    localPoint: {x: 0.00079078774, y: 0.0022339656, z: 0.0007890746}
+    landing: {x: -0.12481649, y: -0.0013095562, z: 0.5970221}
+  right:
+    bone: {fileID: 1900624222989805906}
+    localPoint: {x: -0.0007907992, y: 0.002233965, z: 0.0007890757}
+    landing: {x: 0.12453868, y: -0.0013178316, z: 0.5968571}
+  cycleDistance: 3.295116
 --- !u!1 &5592838748983329035
 GameObject:
   m_ObjectHideFlags: 0

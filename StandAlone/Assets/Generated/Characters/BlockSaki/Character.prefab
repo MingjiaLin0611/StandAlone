@@ -461,6 +461,7 @@ GameObject:
   - component: {fileID: 185777352227795888}
   - component: {fileID: 4961977818791099706}
   - component: {fileID: 8846087338262324555}
+  - component: {fileID: 2125446848883825825}
   m_Layer: 0
   m_Name: Character
   m_TagString: Untagged
@@ -519,6 +520,27 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &2125446848883825825
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2739199702186307672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dffeb917179f46849a38191b3258828c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Nightfall.Runtime::Nightfall.RunFootContacts
+  left:
+    bone: {fileID: 2702855557852123389}
+    localPoint: {x: 0.076562494, y: -0.3679725, z: 0.07196875}
+    landing: {x: -0.024420265, y: 0.031225264, z: 0.3885817}
+  right:
+    bone: {fileID: 1177310502403071087}
+    localPoint: {x: 0.07656251, y: -0.3679725, z: 0.07196875}
+    landing: {x: 0.17694002, y: 0.027510285, z: 0.37722093}
+  cycleDistance: 2.610447
 --- !u!1 &2976505065855298178
 GameObject:
   m_ObjectHideFlags: 0
