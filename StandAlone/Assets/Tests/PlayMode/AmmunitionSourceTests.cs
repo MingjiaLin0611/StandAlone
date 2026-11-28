@@ -9,6 +9,56 @@ using UnityEngine.TestTools;
 public class AmmunitionSourceTests
 {
     [UnityTest]
+    public IEnumerator WeaponCasesBesideAmmoCanBeSearchedAndLootedInBothMaps()
+    {
+        var equipment = InventorySession.Equipment;
+        var previousBag = equipment.Get(WearableSlot.Backpack);
+        var returnGrid = new GridInventory(8, 8);
+        var bag = new GridItem(ItemCatalog.Get("bag_hiking"));
+        Assert.IsTrue(equipment.TryEquip(bag, returnGrid));
+        try
+        {
+            foreach (string scene in new[] { "TestMap", "ShootingRange" })
+            {
+                yield return SceneManager.LoadSceneAsync(scene);
+                yield return null;
+                var boxes = Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None);
+                var weapons = boxes.Single(box => box.displayName == "武器箱");
+                var ammunition = boxes.Single(box => box.displayName == "弹药补给箱");
+                Assert.Less(Vector3.Distance(weapons.transform.position, ammunition.transform.position), 4f, scene);
+
+                var interaction = Object.FindFirstObjectByType<LootInteraction>();
+                var motor = interaction.view.player;
+                Assert.Less(Vector3.Distance(motor.transform.position, weapons.transform.position), 4f, scene);
+                motor.enabled = false;
+                motor.GetComponent<CharacterController>().enabled = false;
+                motor.GetComponent<PlayerPerspective>().SetThirdPerson(false);
+                motor.transform.position = weapons.transform.position + new Vector3(0, -.25f, -1.5f);
+                motor.view.transform.LookAt(weapons.transform.position);
+                motor.SetInputEnabled(true);
+                Physics.SyncTransforms();
+                Assert.IsTrue(interaction.TryOpenFocusedContainer(), scene);
+
+                var rifle = weapons.Grid.Items.Single(item => item.Data.Id == "weapon_m4a1");
+                Assert.IsFalse(interaction.Window.SelectAt(weapons.Grid, rifle.X, rifle.Y));
+                interaction.Window.Tick(120f);
+                Assert.IsTrue(weapons.Search.Complete);
+                Assert.IsTrue(interaction.Window.SelectAt(weapons.Grid, rifle.X, rifle.Y));
+                int row = scene == "TestMap" ? 0 : 2;
+                Assert.IsTrue(interaction.Window.PlaceAt(bag.Contents, 0, row));
+                Assert.AreSame(bag.Contents, rifle.Owner);
+                interaction.Close();
+            }
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+        }
+        finally
+        {
+            if (previousBag == null) equipment.TryUnequip(WearableSlot.Backpack, returnGrid);
+            else equipment.TryEquip(previousBag);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator BothPlayableScenesSupplySearchableAmmoForAMixedMagazine()
     {
         foreach (string scene in new[] { "TestMap", "ShootingRange" })

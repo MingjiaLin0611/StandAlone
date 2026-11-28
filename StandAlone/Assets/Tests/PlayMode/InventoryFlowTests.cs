@@ -18,7 +18,7 @@ public class InventoryFlowTests : GameInputFixture
         {
             yield return SceneManager.LoadSceneAsync("TestMap");yield return null;
             var view=Object.FindFirstObjectByType<SceneView>();var interaction=view.inventory;
-            Assert.AreEqual(10,Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None).Length);
+            Assert.AreEqual(11,Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None).Length);
             var box=Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None).First(b=>b.group==0);
             var motor=view.player;motor.enabled=false;interaction.enabled=false;
             motor.GetComponent<CharacterController>().enabled=false;
