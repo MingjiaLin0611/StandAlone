@@ -136,7 +136,30 @@ namespace Nightfall
             var scope = rest.Single(node => node.t.name == "SCOPE").t;
             var rearSight = scope.GetComponentsInChildren<Transform>(true).Single(t => t.name == "SIGHT_POSE");
             sightPivot = receiver.transform.parent.InverseTransformPoint(rearSight.position) - receiverRest.position;
+            Play("base");
+        }
+        public override float PlayHolster()
+        {
+            Play("holster");
+            return Duration;
+        }
+        public override float PlayDraw()
+        {
             Play("draw");
+            return Duration;
+        }
+        // This source rig supplies one authored draw clip for both entrances.
+        public override float PlayFirstDraw() => PlayDraw();
+
+        public void SetEquipped(bool equipped)
+        {
+            enabled = equipped;
+            receiver.SetActive(equipped);
+            if (equipped) return;
+            recoilRemaining = 0;
+            receiver.transform.SetLocalPositionAndRotation(receiverRest.position, receiverRest.rotation);
+            audioOut.Stop();
+            if (handRig) handRig.magazineGrip = 0;
         }
         public override float ReloadDuration(bool empty)
         {

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Serialization;
@@ -22,7 +23,19 @@ namespace Nightfall
         public Transform weaponRoot, muzzle;
         public AudioClip[] shotClips;
         public AudioClip reloadClip;
-        public WeaponState State { get; private set; } = new WeaponState();
+        WeaponCarry carry = new();
+        readonly Dictionary<CarriedWeapon, WeaponState> magazines = new();
+        readonly Dictionary<CarriedWeapon, CarriedModelView> modelViews = new();
+        EquipmentView primaryView;
+        Transform primaryMuzzle;
+        float transitionEnd, nextStrike;
+        public CarrySlot ActiveSlot => carry.Active;
+        public bool IsSwitching => carry.IsSwitching;
+        public CarriedWeapon GetCarriedWeapon(CarrySlot slot) => carry.Get(slot);
+        CarriedWeapon Held => carry.Get(ActiveSlot);
+        public WeaponState State => magazines.TryGetValue(Held, out var magazine) ? magazine : null;
+        public bool CanAim => !IsSwitching && State != null && !State.IsReloading;
+        bool InputAvailable => motor && motor.InputEnabled && !(SceneFlow.Instance && SceneFlow.Instance.IsLoading);
         PlayerPerspective perspective;
         CharacterPresentation presentation;
         ShotPath aim;
@@ -50,13 +63,18 @@ namespace Nightfall
             perspective=motor.GetComponent<PlayerPerspective>();
             presentation=motor.GetComponent<CharacterPresentation>();
             rest=weaponRoot.localPosition;
+            if (!motor.TryGetComponent<HitPoints>(out _)) motor.gameObject.AddComponent<HitPoints>();
+            SetupCarry();
             impacts = gameObject.AddComponent<ShotImpactMarks>();
             hud=Ui.Canvas("Equipment HUD",1);
             var panel=Ui.Panel(hud.transform,new Vector2(.82f,.035f),new Vector2(.975f,.1f),Ui.Ink);
             panel.raycastTarget=false;
-            Ui.Label(panel.transform,"弹匣",new Vector2(.08f,0),new Vector2(.32f,1),18);
-            ammo=Ui.Label(panel.transform,"",new Vector2(.34f,0),new Vector2(.92f,1),24,Ui.Paper,TextAnchor.MiddleRight);
+
+            ammo=Ui.Label(panel.transform,"",new Vector2(.025f,0),new Vector2(.92f,1),24,Ui.Paper,TextAnchor.MiddleRight);
             ammo.name="Ammunition";
+            var controls = Ui.Label(hud.transform, "1 主武器   2 副武器   3 短武器   4 近战   0 空手   5 更换副枪",
+                new Vector2(.53f, .10f), new Vector2(.975f, .14f), 15, Ui.Paper, TextAnchor.MiddleRight);
+            controls.raycastTarget = false;
             var beam=new GameObject("Shot tracer"); beam.transform.SetParent(transform);
             tracer=beam.AddComponent<LineRenderer>(); tracer.positionCount=2; tracer.startWidth=.012f; tracer.endWidth=.003f;
             tracerMaterial=new Material(Shader.Find("Universal Render Pipeline/Unlit"));tracerMaterial.color=new Color(1,.82f,.4f);tracer.sharedMaterial=tracerMaterial;tracer.enabled=false;
@@ -65,6 +83,111 @@ namespace Nightfall
             sound=gameObject.AddComponent<AudioSource>();sound.volume=.3f * WeaponVolumeScale;sound.spatialBlend=0;
             reloadSound=gameObject.AddComponent<AudioSource>();reloadSound.volume=.45f * WeaponVolumeScale;reloadSound.spatialBlend=0;reloadSound.clip=reloadClip;
         }
+        void SetupCarry()
+        {
+            primaryView = equipmentView;
+            primaryMuzzle = muzzle;
+            carry = new WeaponCarry(primaryView != null);
+            magazines[CarriedWeapon.M4A1] = new WeaponState(AmmoFamily.Nato556, 30);
+            magazines[CarriedWeapon.Akmn] = new WeaponState(AmmoFamily.Soviet762, 30);
+            magazines[CarriedWeapon.McxSpear] = new WeaponState(AmmoFamily.Hybrid68, 20);
+            magazines[CarriedWeapon.Sidearm] = new WeaponState(AmmoFamily.Pistol9, 12);
+            foreach (var item in new[] { CarriedWeapon.Akmn, CarriedWeapon.McxSpear, CarriedWeapon.Sidearm, CarriedWeapon.Knife })
+            {
+                var asset = Resources.Load<GameObject>("Phase2Weapons/" + item);
+                if (!asset) continue;
+                var adapter = new GameObject(item.ToString()).AddComponent<CarriedModelView>();
+                adapter.Bind(asset, weaponRoot, item);
+                adapter.gameObject.SetActive(false);
+                modelViews[item] = adapter;
+            }
+            if (primaryView) primaryView.PlayFirstDraw();
+        }
+
+        public bool TrySelectSlot(CarrySlot slot) => BeginSwitch(slot, false);
+        public bool TrySwapSecondary() => BeginSwitch(CarrySlot.Secondary, true);
+
+        bool BeginSwitch(CarrySlot slot, bool swap)
+        {
+            if (!InputAvailable) return false;
+            var target = carry.Get(slot);
+            if (swap) target = target == CarriedWeapon.Akmn ? CarriedWeapon.McxSpear : CarriedWeapon.Akmn;
+            if (target != CarriedWeapon.None && target != CarriedWeapon.M4A1 && !modelViews.ContainsKey(target)) return false;
+            var previousState = State;
+            if (!carry.Select(slot, swap)) return false;
+            previousState?.CancelReload();
+            previousState?.ReleaseTrigger();
+            reloadSound.Stop();
+            perspective.CancelAim();
+            fireHeldLastFrame = false;
+            fireBlockedUntilRelease = true;
+            transitionEnd = clock + (equipmentView ? equipmentView.PlayHolster() : 0);
+            AdvanceSwitch();
+            return true;
+        }
+
+        void AdvanceSwitch()
+        {
+            if (!IsSwitching || clock < transitionEnd) return;
+            if (!carry.IsHolstering)
+            {
+                carry.FinishDraw();
+                return;
+            }
+            if (equipmentView is GcrView previousRig) previousRig.SetEquipped(false);
+            else if (equipmentView is CarriedModelView previousModel) previousModel.gameObject.SetActive(false);
+            carry.Handoff();
+            equipmentView = null;
+            muzzle = primaryMuzzle;
+            if (Held == CarriedWeapon.M4A1)
+            {
+                equipmentView = primaryView;
+                if (primaryView is GcrView rig) rig.SetEquipped(true);
+            }
+            else if (modelViews.TryGetValue(Held, out var view))
+            {
+                equipmentView = view;
+                muzzle = view.Tip;
+                view.gameObject.SetActive(true);
+            }
+            if (presentation && presentation.Animator && presentation.Animator.TryGetComponent<CharacterGrip>(out var grip))
+                grip.enabled = ActiveSlot != CarrySlot.Unarmed;
+            if (flash)
+            {
+                flash.transform.SetParent(muzzle, false);
+                flash.SetActive(false);
+                tracerUntil = 0;
+            }
+            kick = 0;
+            transitionEnd = clock + (equipmentView ? equipmentView.PlayDraw() : 0);
+        }
+
+        void ReadSlots(Keyboard keyboard)
+        {
+            if (keyboard == null) return;
+            if (keyboard.digit0Key.wasPressedThisFrame) TrySelectSlot(CarrySlot.Unarmed);
+            else if (keyboard.digit1Key.wasPressedThisFrame) TrySelectSlot(CarrySlot.Primary);
+            else if (keyboard.digit2Key.wasPressedThisFrame) TrySelectSlot(CarrySlot.Secondary);
+            else if (keyboard.digit3Key.wasPressedThisFrame) TrySelectSlot(CarrySlot.Sidearm);
+            else if (keyboard.digit4Key.wasPressedThisFrame) TrySelectSlot(CarrySlot.Melee);
+            else if (keyboard.digit5Key.wasPressedThisFrame) TrySwapSecondary();
+        }
+
+        public bool TryStrike()
+        {
+            if (!InputAvailable || IsSwitching || Held != CarriedWeapon.Knife || clock < nextStrike) return false;
+            nextStrike = clock + .4f;
+            motor.InterruptSprint();
+            ((CarriedModelView)equipmentView).Strike();
+            RefreshAim();
+            if (!aim.blocked && aim.hit.collider && Vector3.Distance(motor.view.transform.position, aim.point) <= 1.5f)
+            {
+                aim.hit.collider.GetComponentInParent<HitPoints>()?.ApplyHit(12f, 0);
+                SurfaceHit?.Invoke(aim.hit.collider);
+            }
+            return true;
+        }
+
         void RefreshAim()
         {
             var origin = equipmentView ? equipmentView.UnrecoiledPoint(muzzle.position) : muzzle.position;
@@ -74,16 +197,16 @@ namespace Nightfall
 
         internal bool FireInputRequested => activeLastFrame && !fireBlockedUntilRelease &&
             Mouse.current != null && (Mouse.current.leftButton.isPressed || Mouse.current.leftButton.wasPressedThisFrame)
-            && State.Rounds > 0 && !State.IsReloading;
+            && CanAim && State.Rounds > 0;
 
         // The motor processes this input before UpdateWeapon advances the gameplay clock.
-        internal void DeferSprintShot() => State.BeginSprintFireDelay(clock + Time.deltaTime);
+        internal void DeferSprintShot() => State?.BeginSprintFireDelay(clock + Time.deltaTime);
 
         public bool TryShoot() => TryShoot(0f);
 
         public bool TryShoot(float heldFrameSeconds)
         {
-            if (!motor.InputEnabled || (SceneFlow.Instance && SceneFlow.Instance.IsLoading)) return false;
+            if (!InputAvailable || !CanAim) return false;
             if (motor.IsSprinting)
             {
                 motor.InterruptSprint();
@@ -102,6 +225,7 @@ namespace Nightfall
             if (aim.hit.collider)
             {
                 impacts.Place(aim.hit);
+                aim.hit.collider.GetComponentInParent<HitPoints>()?.ApplyHit(20f, State.LastFiredRound.AmmoTier);
                 SurfaceHit?.Invoke(aim.hit.collider);
             }
             tracer.SetPosition(0, muzzle.position);
@@ -135,7 +259,11 @@ namespace Nightfall
             bool firing = false;
             if(active)
             {
-                clock+=Time.deltaTime;State.Tick(clock);
+                clock+=Time.deltaTime;
+                AdvanceSwitch();
+                ReadSlots(k);
+                State?.Tick(clock);
+                if (!fireBlockedUntilRelease && m != null && m.leftButton.wasPressedThisFrame) TryStrike();
                 if (k != null && k.rKey.wasPressedThisFrame) TryReload();
                 firing = FireInputRequested && !aim.blocked;
                 if (firing)
@@ -145,9 +273,9 @@ namespace Nightfall
                     while (FireAtReticle(heldFrameSeconds)) { }
                 }
             }
-            if (!active || m == null || !m.leftButton.isPressed) State.ReleaseTrigger();
+            if (!active || m == null || !m.leftButton.isPressed) State?.ReleaseTrigger();
             fireHeldLastFrame = firing && m.leftButton.isPressed && State.Rounds > 0;
-            if (State.IsReloading) perspective.CancelAim();
+            if (!CanAim) perspective.CancelAim();
             if(!active && activeLastFrame){sound.Pause();reloadSound.Pause();}
             else if(active && !activeLastFrame){sound.UnPause();reloadSound.UnPause();}
             activeLastFrame=active;
@@ -155,16 +283,17 @@ namespace Nightfall
             kick = equipmentView && equipmentView.AnimatesShotPose ? 0f : Mathf.MoveTowards(kick, 0, Time.deltaTime * .22f);
             var sightPosition = equipmentView ? equipmentView.SightPosition : new Vector3(0, -.158f, .37f);
             var goal = IsAiming ? sightPosition : rest;
-            if(State.IsReloading && !equipmentView)goal+=new Vector3(.08f,-.25f,0);
+            if(State?.IsReloading == true && !equipmentView)goal+=new Vector3(.08f,-.25f,0);
             weaponRoot.localPosition=Vector3.Lerp(weaponRoot.localPosition,goal+Vector3.back*kick,1-Mathf.Exp(-16*Time.deltaTime));
-            weaponRoot.localRotation=Quaternion.Slerp(weaponRoot.localRotation,Quaternion.Euler(State.IsReloading && !equipmentView?25:-kick*70,0,State.IsReloading && !equipmentView?-20:0),1-Mathf.Exp(-14*Time.deltaTime));
+            weaponRoot.localRotation=Quaternion.Slerp(weaponRoot.localRotation,Quaternion.Euler(State?.IsReloading == true && !equipmentView?25:-kick*70,0,State?.IsReloading == true && !equipmentView?-20:0),1-Mathf.Exp(-14*Time.deltaTime));
             tracer.enabled=active && Time.time<tracerUntil;flash.SetActive(tracer.enabled);
             hud.enabled=motor.InputEnabled && !(SceneFlow.Instance && SceneFlow.Instance.IsLoading);
-            ammo.text=State.IsReloading?"换弹中…":State.Rounds.ToString("00")+" / "+WeaponState.Capacity;
+            ammo.text = IsSwitching ? "切换中…" : Held == CarriedWeapon.Knife ? "近战" :
+                State == null ? "空手" : State.IsReloading ? "换弹中…" : State.Rounds.ToString("00") + " / " + State.AvailableRounds;
         }
         public bool TryReload()
         {
-            if (!motor.InputEnabled || State.IsReloading || State.Rounds == WeaponState.Capacity) return false;
+            if (!InputAvailable || !CanAim || State.Rounds == State.MagazineCapacity) return false;
             bool empty = State.Rounds == 0;
             float duration = equipmentView ? equipmentView.ReloadDuration(empty) : WeaponState.ReloadSeconds;
             if (!State.BeginReload(clock, duration)) return false;

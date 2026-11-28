@@ -13,6 +13,9 @@ namespace Nightfall
         public virtual float ShotViewWeight => 0;
         public virtual bool AnimatesShotPose => false;
         public virtual Vector3 UnrecoiledPoint(Vector3 renderedPoint) => renderedPoint;
+        public abstract float PlayHolster();
+        public abstract float PlayDraw();
+        public abstract float PlayFirstDraw();
         public abstract void PlayShot(bool lastRound);
         public abstract float ReloadDuration(bool empty);
         public abstract void PlayReload(bool empty);
