@@ -92,12 +92,13 @@ AKMN 与 MCX SPEAR 的第一人称整枪后坐来自 GCR 的运行时表现层�
 
 ## 脚步、搜刮与命中音效
 
-以下录音均采用 CC0。工程从作者页的高质量预览中裁切单次动作，去除首尾空白、调整峰值并缩短尾音，保存为 24 kHz 单声道 WAV。游戏按动画落脚逐次播放，每种鞋包含四个不同的脚步片段。
+脚步按动画落脚逐次播放，每种鞋包含四个片段。搜刮动作使用 Kenney 的 CC0 游戏音效，截取单次瞬态，缩短尾音后保存为 32 kHz 单声道 WAV。
 
 | 工程片段 | 录音及作者 |
 | --- | --- |
 | Sole1–4、Heel1–4 | sturmankin 在混凝土地面录制的[运动鞋步行](https://freesound.org/people/sturmankin/sounds/272259/)和[高跟鞋步行](https://freesound.org/people/sturmankin/sounds/272262/) |
-| ZipOpen、ZipClose | 本地清单第 34 项，[OwlStorm 的拉链录音](https://freesound.org/people/OwlStorm/sounds/212180/) |
-| LatchOpen、LatchClose、ItemSet | 本地清单第 38 项，[ThabzMalik 的塑料扣具录音](https://freesound.org/people/ThabzMalik/sounds/767048/) |
-| BodyHit | [qubodup 的 Punch 1](https://freesound.org/people/qubodup/sounds/773737/) |
+| ZipOpen、ZipClose | 软包开合，98 和 115 毫秒。取自 cloth_belt 和 cloth_belt_2。[Kenney RPG Audio](https://kenney.nl/assets/rpg-audio) |
+| LatchOpen、LatchClose、ItemSet | 开扣 54 毫秒，合扣 83 毫秒，收物 86 毫秒。取自 metal_latch、metal_click 和 handle_small_leather_2。[Kenney RPG Audio](https://kenney.nl/assets/rpg-audio) |
+| RangeHit | 靶场与旧港共用工程原有的 `Assets/Audio/Weapons/RangeHit.wav`，随 X 命中标记播放。 |
+| BodyHit（玩家受伤） | [qubodup 的 Punch 1](https://freesound.org/people/qubodup/sounds/773737/) |
 | HardHit | [Johnnyfarmer 的 Metal Hit Cartoon](https://freesound.org/people/Johnnyfarmer/sounds/209771/)，仅取撞击起音 |

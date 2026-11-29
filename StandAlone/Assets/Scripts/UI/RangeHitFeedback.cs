@@ -48,7 +48,7 @@ namespace Nightfall
 
         void OnHit(Collider surface)
         {
-            if (!surface.TryGetComponent<RangeTarget>(out _)) return;
+            if (!surface.GetComponentInParent<HitPoints>()) return;
             remaining = Lifetime;
             marker.alpha = 1;
             speaker.PlayOneShot(hitClick, .7f);

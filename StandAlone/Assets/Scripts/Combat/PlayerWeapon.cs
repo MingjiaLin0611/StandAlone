@@ -209,8 +209,8 @@ namespace Nightfall
         void ResolveContact(RaycastHit hit, float damage, int tier)
         {
             var target = hit.collider.GetComponentInParent<HitPoints>();
-            // The range board already owns its dedicated hit-confirmation cue.
-            if (!(target is RangeTarget))
+            // Damageable actors and range boards share the HUD confirmation.
+            if (!target)
             {
                 var source = impactSounds[nextImpact];
                 if (!source)
@@ -220,7 +220,7 @@ namespace Nightfall
                 }
                 source.transform.position = hit.point;
                 source.spatialBlend = .85f;
-                GameplayFoley.Play(source, target ? "BodyHit" : "HardHit", target ? .64f : .36f);
+                GameplayFoley.Play(source, "HardHit", .36f);
                 nextImpact = (nextImpact + 1) % impactSounds.Length;
             }
             target?.ApplyWeaponHit(hit, damage, tier);

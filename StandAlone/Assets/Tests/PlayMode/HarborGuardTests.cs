@@ -25,6 +25,8 @@ public class HarborGuardTests : GameInputFixture
         controller.enabled = true;
         motor.SetInputEnabled(true);
         var actor = guard.model.GetComponent<Animator>();
+        var marker = GameObject.Find("Hit marker").GetComponent<CanvasGroup>();
+        Assert.AreEqual("RangeHit", gun.GetComponent<RangeHitFeedback>().hitClick.name);
         var hits = new[] {
             (HumanBodyBones.Head, 40f),
             (HumanBodyBones.Spine, 24f),
@@ -47,7 +49,10 @@ public class HarborGuardTests : GameInputFixture
             float before = guard.Current;
             for (int i = 0; i < Mathf.CeilToInt(.2f / Time.deltaTime); i++)
                 gun.SendMessage("UpdateWeapon", true);
+            marker.alpha = 0;
             Assert.IsTrue(gun.TryShoot(), $"Shot failed at {point}");
+            Assert.AreEqual(1f, marker.alpha, "The guard hit zone triggers the shared X");
+            Assert.IsNull(GameObject.Find("Impact audio"), "A guard hit should only play the confirmation cue");
             Assert.AreEqual(before - damage, guard.Current, $"Hit at {point}");
         }
     }

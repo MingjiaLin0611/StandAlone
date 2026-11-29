@@ -201,8 +201,6 @@ public static class PrototypeBuilder
         v.player = Player(new Vector3(0, .05f, -2));
         v.player.view.backgroundColor = new Color(.57f, .69f, .74f);
         EquipPlayer(v);
-        var feedback = v.player.gameObject.AddComponent<RangeHitFeedback>();
-        feedback.hitClick = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Weapons/RangeHit.wav");
         PlaceSupplyCrates(new Vector3(-1.65f, .45f, -1), new Vector3(1.45f, .297f, -1));
         Save(SceneCatalog.Range);
         EditorBuildSettings.scenes = SceneCatalog.All.Select(scene => new EditorBuildSettingsScene(scene.AssetPath, true)).ToArray();
@@ -236,5 +234,7 @@ public static class PrototypeBuilder
         weapon.weaponRoot = rifle.transform;
         weapon.muzzle = rifle.GetComponentsInChildren<Transform>().First(t => t.name == "Muzzle");
         GcrRifle.Attach(weapon);
+        var feedback = v.player.gameObject.AddComponent<RangeHitFeedback>();
+        feedback.hitClick = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Weapons/RangeHit.wav");
     }
 }
