@@ -97,8 +97,8 @@ public sealed class BlockCarryStabilityTests : GameInputFixture
                 Debug.Log($"BLOCK CARRY RANGE third={thirdPerson} speed={speed:F1} rise={rise:F4} m sway={sway:F4} m");
                 if (running)
                 {
-                    Assert.That(rise, Is.InRange(.014f, thirdPerson ? .20f : .05f), "Visible vertical travel during a stride.");
-                    if (!thirdPerson) Assert.That(sway, Is.InRange(.008f, .035f), "Visible lateral travel during a stride.");
+                    Assert.That(rise, Is.InRange(.014f, thirdPerson ? .20f : .020f), "Visible vertical travel during a stride.");
+                    if (!thirdPerson) Assert.That(sway, Is.InRange(.008f, .012f), "Visible lateral travel during a stride.");
                 }
                 else if (!thirdPerson) Assert.Less(rise + sway, .002f, "Walking keeps the existing steady view.");
                 if (!thirdPerson) Assert.Less(maxGameplayHeight - minGameplayHeight, .001f,

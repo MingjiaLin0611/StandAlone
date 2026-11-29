@@ -46,6 +46,7 @@ namespace Nightfall
         float runContactWeight;
         Vector3 travelDirection;
         RunFootContacts.Stride stride;
+        Vector3 cameraBobVelocity;
         internal Vector3 CameraBob { get; private set; }
 
         // Invert the presentation-only transform for simulation and world-camera tracks.
@@ -225,16 +226,16 @@ namespace Nightfall
         // samples its clip and before CharacterGrip solves the elbows and fingers.
         void LateUpdate()
         {
-            if (motor && Animator)
+            if (motor && Animator && Time.deltaTime > 0f)
             {
                 float speed = motor.LocalVelocity.magnitude;
-                bool moving = motor.InputEnabled && motor.IsGrounded && !motor.IsJumping && speed > .15f && Time.deltaTime > 0;
+                bool moving = motor.InputEnabled && motor.IsGrounded && !motor.IsJumping && speed > .15f;
                 var state = Animator.GetCurrentAnimatorStateInfo(0);
-                float phase = state.normalizedTime * 2 * Mathf.PI;
-                float amplitude = moving ? Mathf.Lerp(.012f, .032f, Mathf.InverseLerp(1.5f, 6f, speed)) : 0f;
+                float phase = Mathf.Repeat(state.normalizedTime, 1f) * 2 * Mathf.PI;
+                float amplitude = moving ? Mathf.Lerp(.002f, .011f, Mathf.InverseLerp(1.5f, 6f, speed)) : 0f;
                 if (aimPerspective.SightsOpen || motor.Quiet || motor.Crouched) amplitude *= .32f;
-                var bob = amplitude * new Vector3(.35f * Mathf.Sin(phase), -Mathf.Cos(2 * phase), 0);
-                CameraBob = Vector3.Lerp(CameraBob, bob, 1 - Mathf.Exp(-22 * Time.deltaTime));
+                var bob = amplitude * new Vector3(.22f * Mathf.Sin(phase), -Mathf.Cos(2 * phase), 0);
+                CameraBob = Vector3.SmoothDamp(CameraBob, bob, ref cameraBobVelocity, .095f);
             }
             if (contacts && motor && !firstPerson)
             {
@@ -314,7 +315,7 @@ namespace Nightfall
             // The full-body mount follows the animated shoulders. In first person the arms
             // share one translation, phased with the compression and sway in the run clip.
             var sprintBob = blockRig ? sprintAmount * new Vector3(
-                -.010f * Mathf.Cos(phase - .7f), -.017f * Mathf.Cos(2f * phase - 1.42f), 0f) : Vector3.zero;
+                -.005f * Mathf.Cos(phase - .7f), -.009f * Mathf.Cos(2f * phase - 1.42f), 0f) : Vector3.zero;
             float stride = blockRig ? 0 : Mathf.Sin(phase);
             float step = blockRig ? 0 : Mathf.Cos(2f * phase);
             var firingHand = weapon.localPosition + weapon.localRotation * new Vector3(0, -.0125f, -.079f);

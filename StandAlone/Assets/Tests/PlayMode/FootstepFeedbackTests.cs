@@ -11,8 +11,10 @@ using UnityEngine.UI;
 
 public class FootstepFeedbackTests : GameInputFixture
 {
+    static readonly int[] FrameRates = { 30, 60, 120 };
+
     [UnityTest]
-    public IEnumerator MovementIsSilentAndCameraSettlesAtRest()
+    public IEnumerator MovementIsSilentAndCameraSettlesAtRest([ValueSource(nameof(FrameRates))] int fps)
     {
         UseBlockSaki();
         yield return SceneManager.LoadSceneAsync("TestMap");
@@ -28,7 +30,7 @@ public class FootstepFeedbackTests : GameInputFixture
         var observer = motor.gameObject.AddComponent<PoseFrameObserver>();
         try
         {
-            Time.captureDeltaTime = 1f / 60;
+            Time.captureDeltaTime = 1f / fps;
             motor.transform.SetPositionAndRotation(new Vector3(2, .08f, -44), Quaternion.identity);
             Physics.SyncTransforms();
             view.SetPause(true);
@@ -40,18 +42,23 @@ public class FootstepFeedbackTests : GameInputFixture
             for (int gait = 0; gait < 2; gait++)
             {
                 float min = home, max = home;
+                var previous = motor.view.transform.localPosition;
+                float peakSpeed = 0f;
                 bool heardStep = false;
                 void ObserveContact()
                 {
                     heardStep |= sources.Any(s => s.clip && (s.clip.name.StartsWith("Sole") || s.clip.name.StartsWith("Heel")));
-                    var height = motor.view.transform.localPosition.y;
+                    var position = motor.view.transform.localPosition;
+                    peakSpeed = Mathf.Max(peakSpeed, Vector3.Distance(position, previous) * fps);
+                    previous = position;
+                    var height = position.y;
                     min = Mathf.Min(min, height);
                     max = Mathf.Max(max, height);
                 }
                 var input = gait == 0 ? new KeyboardState(Key.W) : new KeyboardState(Key.W, Key.LeftShift);
                 InputSystem.QueueStateEvent(keyboard, input);
                 InputSystem.Update();
-                for (int frame = 0; frame < 150; frame++)
+                for (int frame = 0; frame < 2 * fps; frame++)
                 {
                     observer.capture = ObserveContact;
                     motor.SetInputEnabled(true);
@@ -59,12 +66,14 @@ public class FootstepFeedbackTests : GameInputFixture
                     yield return null;
                 }
                 Assert.IsFalse(heardStep, "Walking and sprinting must leave footwear audio silent");
-                Assert.That(max - min, Is.InRange(.006f, .07f), "Visible camera excursion, metres");
+                Debug.Log($"CAMERA_GAIT fps={fps} gait={gait} range={(max - min) * 1000:F2} mm peak={peakSpeed:F3} m/s");
+                Assert.That(max - min, Is.InRange(.003f, gait == 0 ? .010f : .015f), "Camera excursion, metres");
+                Assert.Less(peakSpeed, gait == 0 ? .09f : .17f, "Peak camera bob speed, metres per second");
             }
             observer.capture = null;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             InputSystem.Update();
-            for (int frame = 0; frame < 36; frame++)
+            for (int frame = 0; frame < fps / 2; frame++)
             {
                 motor.SendMessage("MoveFromInput", Time.captureDeltaTime);
                 yield return null;
