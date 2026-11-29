@@ -11,14 +11,18 @@ namespace Nightfall
         public InventoryWindow Window {get;private set;}
         public bool IsOpen=>Window!=null && Window.IsOpen;
         public bool ConsumedThisFrame=>consumedFrame==Time.frameCount;
+        AudioSource interactionAudio;
+        bool fabric;
         int consumedFrame=-1;
         Canvas promptCanvas;
         Text prompt, itemName;
         readonly RaycastHit[] focusHits = new RaycastHit[16];
         void Start()
         {
+            interactionAudio = GameplayFoley.Speaker(gameObject, false);
             Window=new InventoryWindow(InventorySession.Backpack,Close,
                 dropWearable: view.player ? slot => GroundEquipmentDrop.TryDrop(this, slot) : null);
+            Window.ItemHandled += () => GameplayFoley.Play(interactionAudio, "ItemSet", .22f);
             promptCanvas=Ui.Canvas("Loot interaction prompt",5);
             prompt=Ui.Label(promptCanvas.transform,"",new Vector2(.2f,.29f),new Vector2(.8f,.37f),24,Ui.Paper,TextAnchor.MiddleCenter);
             itemName=Ui.Label(promptCanvas.transform,"",new Vector2(.18f,.505f),new Vector2(.82f,.575f),28,Ui.Paper,TextAnchor.MiddleCenter);
@@ -75,11 +79,14 @@ namespace Nightfall
         }
         void Open(LootContainer container)
         {
+            fabric = !container || container.Contents?.Humanoid != null;
+            GameplayFoley.Play(interactionAudio, fabric ? "ZipOpen" : "LatchOpen", .40f);
             Window.Show(container, view.player ? view.player.GetComponent<PlayerWeapon>() : null);view.SetInventoryOpen(true);consumedFrame=Time.frameCount;prompt.text="";itemName.text="";
         }
         public void Close()
         {
             if(!IsOpen)return;
+            GameplayFoley.Play(interactionAudio, fabric ? "ZipClose" : "LatchClose", .32f);
             Window.Hide();view.SetInventoryOpen(false);consumedFrame=Time.frameCount;
         }
         void Update()

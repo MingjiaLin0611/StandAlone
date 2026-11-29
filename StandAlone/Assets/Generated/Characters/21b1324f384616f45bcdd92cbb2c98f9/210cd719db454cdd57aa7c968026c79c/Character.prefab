@@ -2175,6 +2175,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8195250059083772185}
+  - component: {fileID: 7461886822955556485}
   m_Layer: 0
   m_Name: Character
   m_TagString: Untagged
@@ -2198,6 +2199,52 @@ Transform:
   - {fileID: 4241816306580225039}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7461886822955556485
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2978721707497955244}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dffeb917179f46849a38191b3258828c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Nightfall.Runtime::Nightfall.RunFootContacts
+  directions:
+  - leftLanding: {x: -0.12268551, y: -0.0008888859, z: 0.5413048}
+    rightLanding: {x: 0.121809624, y: -0.0008802634, z: 0.5411402}
+    distance: 3.0891266
+  - leftLanding: {x: 0.023232993, y: -0.037459355, z: 0.26365605}
+    rightLanding: {x: 0.2954343, y: -0.026743941, z: 0.3994367}
+    distance: 1.7865645
+  - leftLanding: {x: 0.14555897, y: 0.017747683, z: 0.013890678}
+    rightLanding: {x: 0.44558418, y: -0.010057196, z: 0.2517383}
+    distance: 1.97279
+  - leftLanding: {x: -0.008001531, y: 0.0047543463, z: -0.08046387}
+    rightLanding: {x: 0.29469076, y: -0.025658965, z: 0.025773892}
+    distance: 1.5825446
+  - leftLanding: {x: -0.14275205, y: 0.026517458, z: -0.1887096}
+    rightLanding: {x: 0.14187716, y: 0.026525445, z: -0.18848626}
+    distance: 2.5534136
+  - leftLanding: {x: -0.29559356, y: -0.025615092, z: 0.025681617}
+    rightLanding: {x: 0.0071130753, y: 0.004802594, z: -0.08031665}
+    distance: 1.5826559
+  - leftLanding: {x: -0.44647142, y: -0.009967738, z: 0.25177717}
+    rightLanding: {x: -0.14644969, y: 0.017836763, z: 0.013964174}
+    distance: 1.9729496
+  - leftLanding: {x: -0.29632682, y: -0.026704125, z: 0.39953968}
+    rightLanding: {x: -0.024140721, y: -0.037418462, z: 0.26361313}
+    distance: 1.7867076
+  left:
+    bone: {fileID: 3121228252047879245}
+    localPoint: {x: 0.03723865, y: -0.039870612, z: -0.022173032}
+    landing: {x: -0.12268551, y: -0.0008888859, z: 0.5413048}
+  right:
+    bone: {fileID: 6556846490304062091}
+    localPoint: {x: -0.03723845, y: -0.039871372, z: -0.022172965}
+    landing: {x: 0.121809624, y: -0.0008802634, z: 0.5411402}
+  cycleDistance: 3.0891266
 --- !u!1 &3077001612819757332
 GameObject:
   m_ObjectHideFlags: 0

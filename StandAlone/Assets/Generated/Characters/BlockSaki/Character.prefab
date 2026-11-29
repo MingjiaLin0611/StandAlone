@@ -530,8 +530,33 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dffeb917179f46849a38191b3258828c, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Nightfall.Runtime::Nightfall.RunFootContacts
+  directions:
+  - leftLanding: {x: -0.024420265, y: 0.031225264, z: 0.3885817}
+    rightLanding: {x: 0.17694002, y: 0.027510285, z: 0.37722093}
+    distance: 2.6104467
+  - leftLanding: {x: 0.09402913, y: -0.029411554, z: 0.15601835}
+    rightLanding: {x: 0.31498078, y: 0.010581017, z: 0.2687852}
+    distance: 1.5603857
+  - leftLanding: {x: 0.1915753, y: -0.005650997, z: -0.06826463}
+    rightLanding: {x: 0.4271626, y: 0.024308085, z: 0.1508646}
+    distance: 1.7533728
+  - leftLanding: {x: 0.07726281, y: -0.03273636, z: -0.13383594}
+    rightLanding: {x: 0.30315486, y: -0.032705486, z: -0.034799106}
+    distance: 1.3680723
+  - leftLanding: {x: -0.022085588, y: -0.03225082, z: -0.21560048}
+    rightLanding: {x: 0.1746958, y: -0.028186917, z: -0.22565642}
+    distance: 2.1664286
+  - leftLanding: {x: -0.1556728, y: -0.062948585, z: -0.007777283}
+    rightLanding: {x: 0.07401206, y: -0.05469495, z: -0.12806585}
+    distance: 1.3763006
+  - leftLanding: {x: -0.28998142, y: -0.021318614, z: 0.20077159}
+    rightLanding: {x: -0.048106305, y: -0.052815616, z: -0.04414393}
+    distance: 1.7468274
+  - leftLanding: {x: -0.16689377, y: -0.010953009, z: 0.30046514}
+    rightLanding: {x: 0.057091124, y: -0.051443815, z: 0.16439901}
+    distance: 1.5439242
   left:
     bone: {fileID: 2702855557852123389}
     localPoint: {x: 0.076562494, y: -0.3679725, z: 0.07196875}
@@ -540,7 +565,7 @@ MonoBehaviour:
     bone: {fileID: 1177310502403071087}
     localPoint: {x: 0.07656251, y: -0.3679725, z: 0.07196875}
     landing: {x: 0.17694002, y: 0.027510285, z: 0.37722093}
-  cycleDistance: 2.610447
+  cycleDistance: 2.6104467
 --- !u!1 &2976505065855298178
 GameObject:
   m_ObjectHideFlags: 0

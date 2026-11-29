@@ -53,7 +53,10 @@ public class RunFootContactTests : GameInputFixture
     [UnityTest] public IEnumerator DetailedRun() => Measure(false);
     [UnityTest] public IEnumerator BlockRun() => Measure(true);
 
-    IEnumerator Measure(bool block)
+    [UnityTest] public IEnumerator BlockStrafe() => Measure(true, Key.D);
+    [UnityTest] public IEnumerator DetailedBackwardDiagonal() => Measure(false, Key.S, Key.A);
+
+    IEnumerator Measure(bool block, Key key = Key.W, Key extra = Key.None)
     {
         if (block) UseBlockSaki(); else UseDetailedSaki();
         yield return SceneManager.LoadSceneAsync("TestMap");
@@ -83,7 +86,7 @@ public class RunFootContactTests : GameInputFixture
         var image = new Texture2D(640, 360, TextureFormat.RGB24, false);
         var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
         floor.transform.position = new Vector3(0, 49.5f, 0);
-        floor.transform.localScale = new Vector3(12, 1, 48);
+        floor.transform.localScale = new Vector3(64, 1, 96);
         int expectedSteps = 0;
         try
         {
@@ -109,7 +112,7 @@ public class RunFootContactTests : GameInputFixture
                 }
                 motor.transform.SetPositionAndRotation(new Vector3(0, 50.02f, -18), Quaternion.identity);
                 Physics.SyncTransforms();
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftShift, Key.W));
+                InputSystem.QueueStateEvent(keyboard, (extra == Key.None ? new KeyboardState(Key.LeftShift, key) : new KeyboardState(Key.LeftShift, key, extra)));
                 InputSystem.Update();
                 for (int i = 0; i < fps; i++)
                 {
@@ -118,7 +121,11 @@ public class RunFootContactTests : GameInputFixture
                 }
 
                 Assert.That(actor.GetFloat("Speed"), Is.EqualTo(6f).Within(.02f));
-                Assert.Greater(actor.GetFloat("MoveZ"), .99f);
+                var direction = motor.LocalVelocity.normalized;
+                var stride = contacts.ForDirection(direction);
+                Assert.Greater(stride.distance, .1f);
+                Assert.AreEqual(6f * RunFootContacts.ClipPeriod / stride.distance, actor.speed, .012f);
+                Assert.Greater(Vector3.Dot(direction, new Vector3(actor.GetFloat("MoveX"), 0, actor.GetFloat("MoveZ"))), .99f);
                 actor.Play("Base Layer.Walk", 0, 0);
                 actor.Update(0);
                 var start = motor.transform.position;
@@ -126,7 +133,7 @@ public class RunFootContactTests : GameInputFixture
                 var planted = new bool[2];
                 float maxSlip = 0, low = float.PositiveInfinity, high = float.NegativeInfinity;
                 int steps = 0;
-                string dir = string.IsNullOrEmpty(output) ? null : Path.Combine(output, (block ? "block" : "saki") + "-" + fps);
+                string dir = string.IsNullOrEmpty(output) ? null : Path.Combine(output, (block ? "block" : "saki") + "-" + key + extra + "-" + fps);
                 if (dir != null) Directory.CreateDirectory(dir);
                 using var csv = dir == null ? null : new StreamWriter(Path.Combine(dir, "track.csv"));
                 csv?.WriteLine("tick,phase,rootZ,leftX,leftY,leftZ,rightX,rightY,rightZ");
@@ -163,13 +170,13 @@ public class RunFootContactTests : GameInputFixture
                     };
                     yield return null;
                 }
-                float distance = motor.transform.position.z - start.z;
+                float distance = Vector3.Dot(motor.transform.position - start, direction);
                 Debug.Log($"FOOT_CONTACT block={block} fps={fps} distance={distance:F4} steps={steps} maxSlip={maxSlip:F4} height={low:F4}..{high:F4}");
                 Assert.AreEqual(12f, distance, .02f);
                 Assert.Less(maxSlip, .01f, "Support point drift over one stance, metres.");
                 Assert.Greater(low, -.01f);
                 Assert.Less(high, .01f);
-                Assert.That(steps, Is.InRange(6, 10));
+                Assert.AreEqual(2 * distance / stride.distance, steps, 1.1f, "Two landings per calibrated stride.");
                 if (fps == 30) expectedSteps = steps;
                 else Assert.AreEqual(expectedSteps, steps, "Complete steps in the same two-second run.");
             }
@@ -183,8 +190,8 @@ public class RunFootContactTests : GameInputFixture
             var perspective = motor.GetComponent<PlayerPerspective>();
             perspective.SetThirdPerson(false);
             yield return null;
-            Assert.AreEqual(AnimatorUpdateMode.UnscaledTime, actor.updateMode);
-            Assert.AreEqual(1f, actor.speed);
+            Assert.AreEqual(AnimatorUpdateMode.Normal, actor.updateMode);
+            Assert.AreEqual(6f * RunFootContacts.ClipPeriod / contacts.ForDirection(motor.LocalVelocity.normalized).distance, actor.speed, .01f);
             perspective.SetThirdPerson(true);
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             InputSystem.Update();

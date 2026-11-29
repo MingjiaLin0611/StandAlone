@@ -53,6 +53,8 @@ namespace Nightfall
         GameObject flash;
         AudioSource sound;
         AudioClip heldShot;
+        readonly AudioSource[] impactSounds = new AudioSource[4];
+        int nextImpact;
         float clock, tracerUntil;
         bool activeLastFrame;
         bool fireHeldLastFrame;
@@ -199,10 +201,30 @@ namespace Nightfall
             if (!aim.blocked && aim.hit.collider && !aim.hit.collider.transform.IsChildOf(motor.transform) &&
                 Vector3.Distance(motor.view.transform.position, aim.point) <= 1.5f)
             {
-                aim.hit.collider.GetComponentInParent<HitPoints>()?.ApplyWeaponHit(aim.hit, 12f, 1);
-                SurfaceHit?.Invoke(aim.hit.collider);
+                ResolveContact(aim.hit, 12f, 1);
             }
             return true;
+        }
+
+        void ResolveContact(RaycastHit hit, float damage, int tier)
+        {
+            var target = hit.collider.GetComponentInParent<HitPoints>();
+            // The range board already owns its dedicated hit-confirmation cue.
+            if (!(target is RangeTarget))
+            {
+                var source = impactSounds[nextImpact];
+                if (!source)
+                {
+                    var emitter = new GameObject("Impact audio");
+                    impactSounds[nextImpact] = source = GameplayFoley.Speaker(emitter, true);
+                }
+                source.transform.position = hit.point;
+                source.spatialBlend = .85f;
+                GameplayFoley.Play(source, target ? "BodyHit" : "HardHit", target ? .64f : .36f);
+                nextImpact = (nextImpact + 1) % impactSounds.Length;
+            }
+            target?.ApplyWeaponHit(hit, damage, tier);
+            SurfaceHit?.Invoke(hit.collider);
         }
 
         void RefreshAim()
@@ -245,8 +267,7 @@ namespace Nightfall
             if (aim.hit.collider)
             {
                 impacts.Place(aim.hit);
-                aim.hit.collider.GetComponentInParent<HitPoints>()?.ApplyWeaponHit(aim.hit, WeaponState.BulletDamage, State.LastFiredRound.AmmoTier);
-                SurfaceHit?.Invoke(aim.hit.collider);
+                ResolveContact(aim.hit, WeaponState.BulletDamage, State.LastFiredRound.AmmoTier);
             }
             tracer.SetPosition(0, muzzle.position);
             tracer.SetPosition(1, LastShotPoint);
@@ -321,6 +342,8 @@ namespace Nightfall
         void OnDestroy()
         {
             if (loadout != null) loadout.Changed -= RefreshHeldItem;
+            foreach (var source in impactSounds)
+                if (source) Destroy(source.gameObject);
             State?.EndUse();
             if(hud)Destroy(hud.gameObject);
             if(tracerMaterial)Destroy(tracerMaterial);

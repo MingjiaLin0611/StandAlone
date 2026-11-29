@@ -44,6 +44,10 @@ namespace Nightfall
         BlockCharacterRig blockRig;
         RunFootContacts contacts;
         float runContactWeight;
+        Vector3 travelDirection;
+        RunFootContacts.Stride stride;
+        FootstepTrack steps;
+        internal Vector3 CameraBob { get; private set; }
 
         // Invert the presentation-only transform for simulation and world-camera tracks.
         public Vector3 GameplayPoint(Vector3 point) => firstPerson && viewFrame
@@ -54,7 +58,11 @@ namespace Nightfall
 
         void Start()
         {
-            if (motor) aimPerspective = motor.GetComponent<PlayerPerspective>();
+            if (motor)
+            {
+                aimPerspective = motor.GetComponent<PlayerPerspective>();
+                steps = new FootstepTrack(gameObject, false);
+            }
             var profile = Resources.Load<CharacterProfile>("ActiveCharacter");
             if (!profile || !profile.prefab || !profile.controller)
             {
@@ -187,8 +195,9 @@ namespace Nightfall
             bool jumpIdle = motor && motor.IsJumping;
             var velocity = motor && !jumpIdle ? motor.LocalVelocity : Vector3.zero;
             var direction = velocity.normalized;
-            bool worldRun = !firstPerson && contacts && contacts.cycleDistance > 0 && motor && !jumpIdle && motor.IsGrounded;
-            float deltaTime = worldRun && motor.IsSprinting ? Time.deltaTime : Time.unscaledDeltaTime;
+            bool groundedRun = contacts && contacts.cycleDistance > 0 && motor && !jumpIdle && motor.IsGrounded;
+            bool movingOnGround = motor && motor.IsGrounded && !jumpIdle && velocity.sqrMagnitude > .0225f;
+            float deltaTime = movingOnGround ? Time.deltaTime : Time.unscaledDeltaTime;
             if (jumpIdle) Animator.SetFloat(Speed, 0f);
             else Animator.SetFloat(Speed, velocity.magnitude, .10f, deltaTime);
             // Keep the last travel direction while the speed fades to rest.
@@ -203,14 +212,15 @@ namespace Nightfall
             grip.searching = box && !box.Search.Complete;
             Animator.SetBool("Searching", grip.searching);
             float runSpeed = MovementSpeed.Resolve(true, false);
-            float forwardSpeed = Mathf.Min(velocity.z, Animator.GetFloat(Speed));
-            float target = worldRun && motor.IsSprinting
-                ? Mathf.InverseLerp(MovementSpeed.Resolve(false, false), runSpeed, forwardSpeed)
-                    * Mathf.InverseLerp(.90f, 1f, direction.z) : 0;
-            runContactWeight = worldRun ? Mathf.MoveTowards(runContactWeight, target, 8f * Time.deltaTime) : 0;
-            float playback = runContactWeight > 0
-                ? Mathf.Lerp(1f, runSpeed * RunFootContacts.ClipPeriod / contacts.cycleDistance, runContactWeight) : 1f;
-            var clock = runContactWeight > 0 ? AnimatorUpdateMode.Normal : AnimatorUpdateMode.UnscaledTime;
+            float actualSpeed = velocity.magnitude;
+            float target = groundedRun && motor.IsSprinting
+                ? Mathf.InverseLerp(MovementSpeed.Resolve(false, false), runSpeed, actualSpeed) : 0;
+            runContactWeight = groundedRun ? Mathf.MoveTowards(runContactWeight, target, 8f * Time.deltaTime) : 0;
+            if (actualSpeed > .05f) travelDirection = direction;
+            if (contacts) stride = contacts.ForDirection(travelDirection);
+            float playback = runContactWeight > 0 && stride.distance > .01f
+                ? Mathf.Lerp(1f, actualSpeed * RunFootContacts.ClipPeriod / stride.distance, runContactWeight) : 1f;
+            var clock = movingOnGround || runContactWeight > 0 ? AnimatorUpdateMode.Normal : AnimatorUpdateMode.UnscaledTime;
             if (Animator.updateMode != clock) Animator.updateMode = clock;
             Animator.speed = Application.isFocused || Application.isBatchMode ? playback : 0;
             if (carryPivot) UpdateCarryMotion(deltaTime);
@@ -220,11 +230,23 @@ namespace Nightfall
         // samples its clip and before CharacterGrip solves the elbows and fingers.
         void LateUpdate()
         {
+            if (steps != null && Animator)
+            {
+                float speed = motor.LocalVelocity.magnitude;
+                bool moving = motor.InputEnabled && motor.IsGrounded && !motor.IsJumping && speed > .15f && Time.deltaTime > 0;
+                var state = Animator.GetCurrentAnimatorStateInfo(0);
+                steps.Sample(state, moving, GameplayFoley.HighHeels, motor.Quiet || motor.Crouched ? .13f : motor.IsSprinting ? .40f : .26f);
+                float phase = state.normalizedTime * 2 * Mathf.PI;
+                float amplitude = moving ? Mathf.Lerp(.012f, .032f, Mathf.InverseLerp(1.5f, 6f, speed)) : 0f;
+                if (aimPerspective.SightsOpen || motor.Quiet || motor.Crouched) amplitude *= .32f;
+                var bob = amplitude * new Vector3(.35f * Mathf.Sin(phase), -Mathf.Cos(2 * phase), 0);
+                CameraBob = Vector3.Lerp(CameraBob, bob, 1 - Mathf.Exp(-22 * Time.deltaTime));
+            }
             if (contacts && motor && !firstPerson)
             {
                 model.transform.localPosition = armsHome;
                 model.transform.position += contacts.GroundOffset(Animator.GetCurrentAnimatorStateInfo(0).normalizedTime,
-                    motor.transform, runContactWeight);
+                    motor.transform, travelDirection, stride, runContactWeight);
             }
             var equipmentFraming = equipment ? equipment.Framing : null;
             if (equipmentFraming == null)

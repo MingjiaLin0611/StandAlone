@@ -89,3 +89,15 @@ AKMN 与 MCX SPEAR 的第一人称整枪后坐来自 GCR 的运行时表现层�
 地表使用本地清单 25、26、30 项的 1K 漫反射贴图。稀草用于道路边缘，林下落叶和草岩随坡地高度及斑块分布混合。木托盘和成捆锯材复用第 03 项木板纹理。松树、桤木和装卸货物的低面网格由场景配方生成。[Sparse Grass](https://polyhaven.com/a/sparse_grass) · [Leafy Grass](https://polyhaven.com/a/leafy_grass) · [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) · [CC0 许可](https://polyhaven.com/license)
 
 第 14、15 项叉车和场内牵引车采用 Kaloyan Chernev 的 Harbor Yard 模型。工程保留原始网格、材质和尺寸，将 GLB 内嵌 WebP 无损转存为 PNG 以供 Unity 导入。Windows 包随附作者的 MIT 许可。[叉车源文件](https://raw.githubusercontent.com/kchernev/breakable.js/75012e8917bbea0cf9ba4881da475934488afd2d/public/packs/harbor/models/forklift.glb) · [牵引车源文件](https://raw.githubusercontent.com/kchernev/breakable.js/75012e8917bbea0cf9ba4881da475934488afd2d/public/packs/harbor/models/yard_tractor.glb) · [随附许可](../StandAlone/Assets/Art/Port/LICENSE.txt)
+
+## 脚步、搜刮与命中音效
+
+以下录音均采用 CC0。工程从作者页的高质量预览中裁切单次动作，去除首尾空白、调整峰值并缩短尾音，保存为 24 kHz 单声道 WAV。游戏按动画落脚逐次播放，每种鞋包含四个不同的脚步片段。
+
+| 工程片段 | 录音及作者 |
+| --- | --- |
+| Sole1–4、Heel1–4 | sturmankin 在混凝土地面录制的[运动鞋步行](https://freesound.org/people/sturmankin/sounds/272259/)和[高跟鞋步行](https://freesound.org/people/sturmankin/sounds/272262/) |
+| ZipOpen、ZipClose | 本地清单第 34 项，[OwlStorm 的拉链录音](https://freesound.org/people/OwlStorm/sounds/212180/) |
+| LatchOpen、LatchClose、ItemSet | 本地清单第 38 项，[ThabzMalik 的塑料扣具录音](https://freesound.org/people/ThabzMalik/sounds/767048/) |
+| BodyHit | [qubodup 的 Punch 1](https://freesound.org/people/qubodup/sounds/773737/) |
+| HardHit | [Johnnyfarmer 的 Metal Hit Cartoon](https://freesound.org/people/Johnnyfarmer/sounds/209771/)，仅取撞击起音 |

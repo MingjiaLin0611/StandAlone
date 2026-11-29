@@ -45,6 +45,7 @@ namespace Nightfall
         double lastClickTime;
         bool secondClick;
 
+        public event Action ItemHandled;
         public bool IsOpen => canvas.gameObject.activeSelf;
         public GridItem Selected => selection?.Item;
         public LootContainer Container => container;
@@ -276,6 +277,7 @@ namespace Nightfall
                 return false;
             }
             dragStarted = false;
+            ItemHandled?.Invoke();
             status.text = "已装备：" + item.Data.Name;
             if (item.Data.Slot.HasValue) RebuildStorage();
             Render();
@@ -287,6 +289,7 @@ namespace Nightfall
             if (dropWearable == null || !dropWearable(slot)) return false;
             selection.Cancel();
             dragStarted = false;
+            ItemHandled?.Invoke();
             status.text = "已将装备放到地面。";
             RebuildStorage();
             Render();
@@ -334,6 +337,7 @@ namespace Nightfall
             }
 
             dragStarted = false;
+            ItemHandled?.Invoke();
             status.text = "已放置：" + item.Data.Name;
             Render();
             return true;

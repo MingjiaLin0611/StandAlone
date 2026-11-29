@@ -6,6 +6,7 @@ namespace Nightfall
     public class HitPoints : MonoBehaviour
     {
         HitPointState state;
+        AudioSource hurtAudio;
         protected virtual void Awake() => state = new HitPointState(TryGetComponent<FirstPersonMotor>(out _) ? 10000f : 100f);
         public float Current => state.Current;
         protected virtual GridItem Armor => InventorySession.Equipment.Get(WearableSlot.Armor);
@@ -24,6 +25,11 @@ namespace Nightfall
                 multiplier = BodyHitZone.Multiplier(region);
             }
             ApplyHit(damage * multiplier, roundLevel);
+            if (TryGetComponent<FirstPersonMotor>(out _))
+            {
+                if (!hurtAudio) hurtAudio = GameplayFoley.Speaker(gameObject, false);
+                GameplayFoley.Play(hurtAudio, "BodyHit", .43f);
+            }
         }
 
         public void ApplyHit(float damage, int roundLevel) => state.ApplyHit(damage, roundLevel, Armor);

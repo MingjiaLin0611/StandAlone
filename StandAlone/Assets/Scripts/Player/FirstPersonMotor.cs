@@ -140,10 +140,12 @@ namespace Nightfall
             if (airborne) motion = SlidePastJumpObstacles(motion, deltaTime);
             motion.y = airborne ? verticalSpeed - .5f * Gravity * deltaTime : -2f;
             verticalSpeed = airborne ? verticalSpeed - Gravity * deltaTime : -2f;
+            var start = transform.position;
             var collisions = controller.Move(motion * deltaTime);
             IsJumping = (jumping || IsJumping) && (collisions & CollisionFlags.Below) == 0;
             if ((collisions & CollisionFlags.Above) != 0) verticalSpeed = Mathf.Min(0f, verticalSpeed);
-            LocalVelocity = transform.InverseTransformDirection(Vector3.ProjectOnPlane(controller.velocity, Vector3.up));
+            var displacement = Vector3.ProjectOnPlane(transform.position - start, Vector3.up);
+            LocalVelocity = deltaTime > 0 ? transform.InverseTransformDirection(displacement) / deltaTime : Vector3.zero;
         }
 
         Vector3 SlidePastJumpObstacles(Vector3 horizontal, float deltaTime)

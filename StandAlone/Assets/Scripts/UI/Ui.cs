@@ -82,7 +82,7 @@ namespace Nightfall
 
             Label(image.transform, text, new Vector2(.075f, 0), new Vector2(.94f, 1),
                 24, primary ? Color.black : Paper);
-            button.onClick.AddListener(action);
+            if (action != null) button.onClick.AddListener(action);
             return button;
         }
     }

@@ -50,11 +50,22 @@ internal static class RunContactBaker
                 rig.Update(0);
                 return sample.transform.InverseTransformPoint(shoe.WorldPoint);
             }
-            l.landing = At(0, measured.left);
-            r.landing = At(.5f, measured.right);
-            float travel = l.landing.z - At(RunFootContacts.SupportEnd, measured.left).z +
-                r.landing.z - At(.5f + RunFootContacts.SupportEnd, measured.right).z;
-            contacts.cycleDistance = travel / (2 * RunFootContacts.SupportEnd);
+            contacts.directions = new RunFootContacts.Stride[8];
+            for (int i = 0; i < contacts.directions.Length; i++)
+            {
+                var axis = Quaternion.Euler(0, 45 * i, 0) * Vector3.forward;
+                rig.SetFloat("MoveX", axis.x);
+                rig.SetFloat("MoveZ", axis.z);
+                var left = At(0, measured.left);
+                var right = At(.5f, measured.right);
+                var travel = left - At(RunFootContacts.SupportEnd, measured.left)
+                    + right - At(.5f + RunFootContacts.SupportEnd, measured.right);
+                contacts.directions[i] = new RunFootContacts.Stride { leftLanding = left, rightLanding = right,
+                    distance = Vector3.Dot(travel, axis) / (2 * RunFootContacts.SupportEnd) };
+            }
+            l.landing = contacts.directions[0].leftLanding;
+            r.landing = contacts.directions[0].rightLanding;
+            contacts.cycleDistance = contacts.directions[0].distance;
             contacts.left = l;
             contacts.right = r;
             Debug.Log($"Run contacts {actor.name}: stride {contacts.cycleDistance:F3}, landings {l.landing:F3}, {r.landing:F3}");
