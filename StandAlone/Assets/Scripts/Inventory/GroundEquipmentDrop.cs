@@ -40,7 +40,7 @@ namespace Nightfall
                 Destroy(parcel);
                 return false;
             }
-            drop.box.SetGroundContents(contents);
+            drop.box.SetContents("地面装备", contents);
             parcel.SetActive(true);
             Physics.SyncTransforms();
             return true;

@@ -171,6 +171,7 @@ public static class PrototypeBuilder
         v.player = Player(PortTerminal.Spawn);
         v.player.transform.rotation = Quaternion.Euler(0, -20, 0);
         terminal.Daylight(v.player.view);
+        terminal.PlaceGuard(v);
 
         EquipPlayer(v);
         Save(SceneCatalog.TestMap);

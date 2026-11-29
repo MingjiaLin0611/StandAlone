@@ -18,9 +18,9 @@ namespace Nightfall
 
         void Awake() => Initialize();
 
-        internal void SetGroundContents(LootContents contents)
+        internal void SetContents(string title, LootContents contents)
         {
-            displayName = "地面装备";
+            displayName = title;
             Contents = contents;
         }
 

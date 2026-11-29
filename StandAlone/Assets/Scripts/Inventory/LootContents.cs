@@ -41,6 +41,14 @@ namespace Nightfall
             return new LootContents(grid);
         }
 
+        internal static LootContents FromGuardArmor(GridItem armor)
+        {
+            var grid = new GridInventory(8, 8);
+            armor.Revealed = false;
+            if (!grid.TryPack(armor)) throw new InvalidOperationException("Guard armor does not fit.");
+            return new LootContents(grid);
+        }
+
         public static bool TryCreateGroundDrop(WearableLoadout loadout, WearableSlot slot, out LootContents contents)
         {
             contents = null;
