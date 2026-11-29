@@ -112,3 +112,12 @@ AKMN 与 MCX SPEAR 的第一人称整枪后坐来自 GCR 的运行时表现层�
 | HarborChest.glb | James Ray Cock 的 Wooden Crate 01，CC0。合并原版 glTF、网格缓冲与 1K 漫反射、法线和 AO/粗糙度/金属度贴图为 GLB，下载时逐件核对 MD5。[Poly Haven](https://polyhaven.com/a/wooden_crate_01) |
 | TransitCrate.glb | Quaternius 的 Ultimate Fantasy RTS，CC0。采用 real_time_strategy_pack/Crate.glb。[作者资源页](https://quaternius.com/packs/ultimatefantasyrts.html) |
 | FieldBox.glb、EquipmentCase.glb、ArchiveCase.glb | Quaternius 的 Ultimate Modular Sci-Fi Pack，CC0。分别采用 modular_sci_fi 下的 Props_Crate、Props_CrateLong 和 Props_Chest，使用原配材质。[作者资源页](https://quaternius.com/packs/ultimatemodularscifi.html) · [GLB 版本与授权清单](https://github.com/trebeljahr/quaternius-showcase/blob/0128ca510d653bb04d6d1e4885bd8890b5050b4f/LICENSES.md) |
+
+## 弹药、武器、工具和建材容器
+
+| 场景用途 | 免费模型与许可 |
+| --- | --- |
+| 旧港与靶场弹药补给 | Pichuliru 的深色金属提手弹药箱，使用原配调色板贴图。CC0。[Ammo Can](https://poly.pizza/m/9xeB2FkEYr) |
+| 旧港与靶场武器补给 | J-Toastie 的枪械硬箱，按场地缩放和转向。CC BY 3.0，Windows 包附作者及许可。[Gun Case](https://poly.pizza/m/MWGrS8iNpC) |
+| 南仓维修工具箱 | CreativeTrio 的敞口提梁工具箱，放在木顶工作台上。CC0。[Toolbox](https://poly.pizza/m/3ImQcIK0Gp) |
+| 北仓建材托盘 | Quaternius 的木托盘，装载使用工程木纹材质的板材和两道钢带。CC0。[Pallet](https://poly.pizza/m/cUAsYHDqfD) |

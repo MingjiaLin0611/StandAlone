@@ -86,6 +86,19 @@ public class PortTests : GameInputFixture
             var bounds = searchable.GetComponent<BoxCollider>().bounds;
             foreach (var box in searchable.GetComponents<BoxCollider>()) bounds.Encapsulate(box.bounds);
             var face = new Vector3(bounds.min.x, bounds.min.y + Mathf.Min(.9f, bounds.size.y * .55f), bounds.center.z);
+            if (name == "Parts rack")
+            {
+                var toolbox = searchable.GetComponentsInChildren<MeshRenderer>()
+                    .First(renderer => renderer.gameObject != searchable.gameObject).bounds;
+                face = new Vector3(toolbox.min.x, toolbox.center.y, toolbox.center.z);
+                Assert.AreEqual("维修工具箱", searchable.displayName);
+            }
+            if (name == "Slatted crate")
+            {
+                Assert.AreEqual("建材托盘", searchable.displayName);
+                CollectionAssert.AreEquivalent(new[] { "hex_nut", "cable", "bearing" },
+                    searchable.Grid.Items.Select(item => item.Data.Id));
+            }
             Assert.IsTrue(Physics.Raycast(face - Vector3.right, Vector3.right, out var hit, 1.5f), name);
             Assert.AreSame(searchable, hit.collider.GetComponentInParent<LootContainer>());
             Assert.IsNotEmpty(searchable.Grid.Items);

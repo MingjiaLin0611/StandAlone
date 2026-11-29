@@ -599,20 +599,30 @@ internal sealed partial class PortTerminal
     static LootContainer StorageCrate(string name, string modelName, Vector3 basePosition, float width)
     {
         var root = new GameObject(name);
+        var bounds = PlaceCargoModel(root.transform, modelName, Vector3.zero, width);
+        var collider = root.AddComponent<BoxCollider>();
+        collider.size = bounds.size;
+        collider.center = bounds.center;
+        root.transform.position = basePosition;
+        return root.AddComponent<LootContainer>();
+    }
+
+    // Fit the authored model to a horizontal span and rest its base on the requested point.
+    internal static Bounds PlaceCargoModel(Transform parent, string modelName, Vector3 localBase, float width, float yaw = 0f)
+    {
         var asset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Port/Containers/" + modelName + ".glb");
-        var model = (GameObject)PrefabUtility.InstantiatePrefab(asset, root.transform);
+        var model = (GameObject)PrefabUtility.InstantiatePrefab(asset);
+        model.transform.rotation = Quaternion.Euler(0f, yaw, 0f) * model.transform.rotation;
         var renderers = model.GetComponentsInChildren<MeshRenderer>();
         var bounds = renderers[0].bounds;
         foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
         float scale = width / Mathf.Max(bounds.size.x, bounds.size.z);
         var baseCenter = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
-        model.transform.localPosition = (model.transform.localPosition - baseCenter) * scale;
+        model.transform.SetParent(parent, false);
+        model.transform.localPosition = localBase + (model.transform.localPosition - baseCenter) * scale;
         model.transform.localScale *= scale;
-        var collider = root.AddComponent<BoxCollider>();
-        collider.size = bounds.size * scale;
-        collider.center = Vector3.up * (collider.size.y * .5f);
-        root.transform.position = basePosition;
-        return root.AddComponent<LootContainer>();
+        Vector3 size = bounds.size * scale;
+        return new Bounds(localBase + Vector3.up * (size.y * .5f), size);
     }
 
     static void ConfigureSupply(LootContainer supply, string objectName, string label,

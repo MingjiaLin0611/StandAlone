@@ -17,25 +17,14 @@ internal sealed partial class PortTerminal
     void PartsRacks()
     {
         var rack = new PortSection("Parts rack", new Vector3(37, .06f, -37));
-        foreach (float x in new[] { -.78f, .78f })
-            foreach (float z in new[] { -2.85f, 0, 2.85f })
-            {
-                rack.Box(blue, x, 1.78f, z, .12f, 3.56f, .12f, true);
-                rack.Box(ochre, x, .25f, z, .19f, .5f, .19f);
-            }
-        foreach (float y in new[] { .35f, 1.65f, 3.05f })
-        {
-            rack.Box(zinc, 0, y, 0, 1.65f, .12f, 5.85f, true);
-            foreach (float x in new[] { -.8f, .8f })
-                rack.Box(ochre, x, y, 0, .1f, .18f, 5.85f);
-            foreach (float z in new[] { -1.95f, -.75f, 1.55f })
-            {
-                rack.Box(freightTimber, .12f, y + .38f, z, 1.1f, .64f, .95f, true);
-                rack.Box(ivory, -.44f, y + .43f, z, .02f, .19f, .35f);
-            }
-        }
-        rack.Finish("Warehouse parts shelving");
-        ConfigureSupply(rack.root.AddComponent<LootContainer>(), "Parts rack", "维修备件架", false,
+        rack.Box(freightTimber, 0, .80f, 0, 1.35f, .09f, .75f, true);
+        foreach (float x in new[] { -.58f, .58f })
+            foreach (float z in new[] { -.30f, .30f })
+                rack.Box(steel, x, .38f, z, .075f, .76f, .075f, true);
+        var toolbox = PlaceCargoModel(rack.root.transform, "Toolbox", Vector3.up * .845f, .92f, 90f);
+        rack.Collider(toolbox.center, toolbox.size);
+        rack.Finish("Repair bench");
+        ConfigureSupply(rack.root.AddComponent<LootContainer>(), "Parts rack", "维修工具箱", false,
             "wrench", "bearing", "gear", "hex_nut");
         CopyCargo(rack.root, 43, .06f, -25);
         CopyCargo(rack.root, 36, .06f, 22);
@@ -66,19 +55,22 @@ internal sealed partial class PortTerminal
     void SlattedCrates()
     {
         var crate = new PortSection("Slatted crate", new Vector3(30, .06f, 37));
-        Pallet(crate);
-        crate.Box(freightTimber, 0, .79f, 0, 1.84f, 1.18f, 1.16f, true);
-        foreach (int side in new[] { -1, 1 })
+        var pallet = PlaceCargoModel(crate.root.transform, "MaterialPallet", Vector3.zero, 1.8f);
+        crate.Collider(pallet.center, pallet.size);
+        float deck = pallet.size.y;
+        for (int layer = 0; layer < 4; layer++)
+            for (int board = 0; board < 5; board++)
+                crate.Box(freightTimber, 0, deck + .06f + layer * .12f, (board - 2) * .225f, 1.72f, .115f, .215f);
+        crate.Collider(Vector3.up * (deck + .24f), new Vector3(1.72f, .48f, 1.12f));
+        foreach (float x in new[] { -.54f, .54f })
         {
-            for (int i = 0; i < 6; i++)
-                crate.Box(freightTimber, -.775f + i * .31f, .79f, side * .6f, .28f, 1.17f, .05f);
-            crate.Beam(freightTimber, new Vector3(-.85f, .27f, side * .64f),
-                new Vector3(.85f, 1.29f, side * .64f), .13f, .065f);
-            crate.Box(zinc, side * .75f, 1.39f, 0, .06f, .035f, 1.25f);
+            crate.Box(steel, x, deck + .483f, 0, .042f, .012f, 1.124f);
+            foreach (float z in new[] { -.562f, .562f })
+                crate.Box(steel, x, deck + .24f, z, .042f, .48f, .012f);
         }
-        crate.Finish("Braced timber cargo");
-        ConfigureSupply(crate.root.AddComponent<LootContainer>(), "Slatted crate", "转运板条箱", false,
-            "beans", "juice", "mess_tin", "gauze");
+        crate.Finish("Banded construction boards");
+        ConfigureSupply(crate.root.AddComponent<LootContainer>(), "Slatted crate", "建材托盘", false,
+            "hex_nut", "cable", "bearing");
         CopyCargo(crate.root, 39, .06f, -20);
         CopyCargo(crate.root, -20, 0, 12);
         CopyCargo(crate.root, 15, 0, -45);

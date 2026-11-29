@@ -21,6 +21,7 @@ public static class BuildPlayer
 
         File.Copy("Assets/Art/Character/Saki/模型说明.txt", Path.Combine(output, "Saki模型说明.txt"), true);
         File.Copy("Assets/Art/Port/LICENSE.txt", Path.Combine(output, "Harbor vehicles - MIT.txt"), true);
+        File.Copy("Assets/Art/Port/Containers/Credits.txt", Path.Combine(output, "Container model credits.txt"), true);
         Debug.Log("NIGHTFALL_BUILD_READY " + output);
     }
 }
