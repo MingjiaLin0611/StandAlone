@@ -18,11 +18,33 @@ namespace Nightfall
         public const int GroupCount = 6;
         public GridInventory Grid { get; }
         public SearchQueue Search { get; }
+        public HumanoidLoot Humanoid { get; }
 
-        LootContents(GridInventory grid)
+        LootContents(GridInventory grid, HumanoidLoot humanoid = null, IEnumerable<GridItem> searchOrder = null)
         {
             Grid = grid;
-            Search = new SearchQueue(grid.Items);
+            Humanoid = humanoid;
+            Search = new SearchQueue(searchOrder ?? grid.Items);
+        }
+
+        internal bool Contains(GridInventory grid) => grid != null && (grid == Grid || Humanoid?.Contains(grid) == true);
+
+        public static LootContents CreateHumanoid(IReadOnlyList<string> itemIds, bool allowsRestrictedLoot = false)
+        {
+            var body = new HumanoidLoot();
+            var items = new List<GridItem>();
+            foreach (var id in itemIds)
+            {
+                var data = ItemCatalog.Get(id);
+                if (data.Restricted && !allowsRestrictedLoot)
+                    throw new InvalidOperationException($"Restricted loot '{id}' requires a designated source.");
+                var item = new GridItem(data, false);
+                var grid = data.Slot.HasValue ? body.Wearable(data.Slot.Value) :
+                    data.Weapon != CarriedWeapon.None ? body.Weapon(WeaponLoadout.PreferredSlot(data.Weapon)) : body.Pockets;
+                if (!grid.TryPack(item)) throw new InvalidOperationException($"'{data.Id}' does not fit its patrol slot.");
+                items.Add(item);
+            }
+            return new LootContents(body.Pockets, body, items);
         }
 
         public static LootContents Create(int group, IReadOnlyList<string> itemIds = null, bool allowsRestrictedLoot = false)
@@ -43,11 +65,12 @@ namespace Nightfall
 
         internal static LootContents FromGuardWeapon(GridItem weapon)
         {
-            var grid = new GridInventory(8, 8);
+            var body = new HumanoidLoot();
             weapon.Magazine.EndUse();
             weapon.Revealed = false;
+            var grid = body.Weapon(CarrySlot.Primary);
             if (!grid.TryPack(weapon)) throw new InvalidOperationException("Guard weapon does not fit.");
-            return new LootContents(grid);
+            return new LootContents(body.Pockets, body, grid.Items);
         }
 
         public static bool TryCreateGroundDrop(WearableLoadout loadout, WearableSlot slot, out LootContents contents)

@@ -79,3 +79,7 @@ AKMN 和 MCX SPEAR 的可动模型由 `tools/Prepare-GcrWeaponRigs.py` 从同版
 三把长枪按模组注册分别播放 `m4a1_fire`、`akmn_fire` 和 `mcx_spear_fire`。换弹声使用源动作的事件时间。手枪和短刀保留静态握持，未绑定武器动作或音效。
 
 AKMN 与 MCX SPEAR 的第一人称整枪后坐来自 GCR 的运行时表现层。模组的射击片段驱动枪机等部件，整枪的后移、旋转和回位另由后坐控制器计算。两把枪各自采用模组注册的视觉参数。游戏镜头的逐发上扬由玩家移动组件单独处理。
+
+## 旧港守卫遗物箱 · 木板纹理
+
+本地资源清单第 03 项，Poly Haven 的 Raw Plank Wall，CC0。使用 1K diffuse JPG 作为木箱颜色贴图，材质染成军绿色。下载文件 MD5 为 `2eef61339d80b5f7ba8ce389861d2b10`。[作者资源页](https://polyhaven.com/a/raw_plank_wall) · [原始贴图](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/raw_plank_wall/raw_plank_wall_diff_1k.jpg) · [许可](https://polyhaven.com/license)

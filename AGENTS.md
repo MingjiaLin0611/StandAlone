@@ -1,5 +1,9 @@
 # StandAlone 工程约定
 
+## 本地资料空间
+
+旧港原型的资源索引约定放在 [ArtSource/Prototype2/OldPort/README.md](ArtSource/Prototype2/OldPort/README.md)。开发旧港内容前优先阅读该索引。材质、模型和音效先查[资源引用清单](ArtSource/Prototype2/OldPort/old-port-asset-references.md)。完整归档另含[守卫 AI 设计](ArtSource/Prototype2/OldPort/prototype-2-guard-ai.md)和[材质对照图](ArtSource/Prototype2/OldPort/old-port-materials.jpg)，恢复后用于核对行为和选色。按资源编号、来源、许可和包内路径核实实际文件。资料包按本机保留。当前 worktree 缺少资料目录时，用 `git worktree list` 定位主工作副本，先读其中的同名路径。在新机器上将 `old-port-local-resources.zip` 的内容恢复到该目录。工程已经采用的素材另见[素材来源](docs/asset-sources.md)和[物品目录](docs/item-catalog.md)。
+
 ## 整体设计
 
 StandAlone 是 Windows 单机搜打撤原型。用 Unity 6000.3.28f1 打开 `StandAlone/`。运行时代码位于 `Assets/Scripts/`，由 `Nightfall.Runtime.asmdef` 编译。保留单进程和现有场景组件，按数据的归属与生命周期划分职责。

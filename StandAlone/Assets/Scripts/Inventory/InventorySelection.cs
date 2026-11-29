@@ -26,7 +26,7 @@ namespace Nightfall
 
         bool Contains(GridInventory grid)
         {
-            return grid != null && (grid == backpack || grid == container?.Grid || IsWeaponSlot(grid) ||
+            return grid != null && (grid == backpack || container?.Contains(grid) == true || IsWeaponSlot(grid) ||
                 grid == equipment?.Get(WearableSlot.ChestRig)?.Contents ||
                 grid == equipment?.Get(WearableSlot.Backpack)?.Contents);
         }
@@ -62,7 +62,7 @@ namespace Nightfall
 
         public bool WaitingForSearch(GridInventory grid)
         {
-            return container != null && grid == container.Grid && !container.Search.Complete;
+            return container?.Contains(grid) == true && !container.Search.Complete;
         }
 
         public bool PlacementWaitsForSearch(GridInventory grid)

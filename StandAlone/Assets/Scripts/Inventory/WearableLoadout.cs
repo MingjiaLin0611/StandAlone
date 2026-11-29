@@ -2,7 +2,8 @@ namespace Nightfall
 {
     public sealed class WearableLoadout
     {
-        readonly GridItem[] equipped = new GridItem[3];
+        public const int SlotCount = (int)WearableSlot.Helmet + 1;
+        readonly GridItem[] equipped = new GridItem[SlotCount];
 
         public GridItem Get(WearableSlot slot) => equipped[(int)slot];
 

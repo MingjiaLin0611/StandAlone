@@ -5,6 +5,69 @@ using Nightfall;
 public class InventoryTests
 {
     [Test]
+    public void EmptyHelmetSlotsAcceptOnlyHeadgearAndPreserveItAcrossExchange()
+    {
+        var loot = LootContents.CreateHumanoid(new[] { "dog_tag" });
+        var head = loot.Humanoid.Wearable(WearableSlot.Helmet);
+        Assert.IsEmpty(head.Items);
+        Assert.IsFalse(head.TryPack(new GridItem(ItemCatalog.Get("armor_duty"))));
+        loot.Search.Tick(10);
+        var data = new ItemData("helmet_test", "头盔", "盔", ItemQuality.White, 2, 2, "", WearableSlot.Helmet);
+        var found = new GridItem(data) { Durability = 37 };
+        var original = new GridItem(data);
+        var equipment = new WearableLoadout();
+        Assert.IsTrue(equipment.TryEquip(original));
+        Assert.IsTrue(head.TryPack(found));
+        var selection = new InventorySelection(new GridInventory(4, 1), loot, equipment);
+        Assert.IsTrue(selection.SelectAt(head, 0, 0));
+        Assert.IsTrue(selection.TryEquip());
+        Assert.AreSame(found, equipment.Get(WearableSlot.Helmet));
+        Assert.AreSame(original, head.Items.Single());
+        Assert.IsTrue(LootContents.TryCreateGroundDrop(equipment, WearableSlot.Helmet, out var drop));
+        Assert.AreSame(found, drop.Grid.Items.Single());
+        Assert.AreEqual(37, found.Durability);
+        Assert.IsNull(equipment.Get(WearableSlot.Helmet));
+        Assert.IsTrue(ItemCatalog.All.All(definition => definition.Slot != WearableSlot.Helmet));
+    }
+
+    [Test]
+    public void HumanoidGearAndItsStorageTransferTogetherWithoutSharingAnotherTargetsSearch()
+    {
+        string[] ids = { "dog_tag", "bag_sling", "weapon_m4a1" };
+        var loot = LootContents.CreateHumanoid(ids);
+        var other = LootContents.CreateHumanoid(ids);
+        var body = loot.Humanoid;
+        var bagSlot = body.Wearable(WearableSlot.Backpack);
+        var bag = body.Worn(WearableSlot.Backpack);
+        var tag = body.Pockets.Items.Single();
+        var pocket = new GridInventory(4, 1);
+        var equipment = new WearableLoadout();
+        var selection = new InventorySelection(pocket, loot, equipment);
+
+        Assert.IsFalse(selection.SelectAt(bagSlot, 0, 0));
+        Assert.IsEmpty(body.Wearable(WearableSlot.Armor).Items);
+        loot.Search.Tick(QualityInfo.Seconds(tag.Data.Quality));
+        Assert.IsTrue(selection.SelectAt(body.Pockets, 0, 0));
+        Assert.IsFalse(selection.TryPlace(bag.Contents, 0, 0));
+        Assert.IsFalse(selection.TryPlace(pocket, 4, 0));
+        Assert.IsFalse(other.Grid.Items[0].Revealed);
+        Assert.AreEqual(0, other.Search.Found);
+        loot.Search.Tick(30);
+        Assert.IsFalse(selection.TryPlace(bagSlot, 0, 0));
+        Assert.IsFalse(selection.TryPlace(body.Weapon(CarrySlot.Sidearm), 0, 0));
+        Assert.IsTrue(selection.TryPlace(bag.Contents, 0, 0));
+
+        Assert.IsTrue(selection.SelectAt(bagSlot, 0, 0));
+        Assert.IsTrue(selection.TryEquip());
+        Assert.AreSame(bag, equipment.Get(WearableSlot.Backpack));
+        Assert.IsNull(body.Worn(WearableSlot.Backpack));
+        Assert.AreSame(tag, bag.Contents.At(0, 0));
+        Assert.IsTrue(selection.SelectAt(bag.Contents, 0, 0));
+        Assert.IsFalse(selection.TryPlace(other.Humanoid.Pockets, 0, 0));
+        Assert.IsTrue(selection.TryPlace(pocket, 0, 0));
+    }
+
+    [Test]
     public void ContainerGroupsKeepTheirExistingContentsAndSearchOrder()
     {
         for (int group = 0; group < LootContents.GroupCount; group++)

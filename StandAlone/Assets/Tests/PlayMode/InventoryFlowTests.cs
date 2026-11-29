@@ -43,8 +43,8 @@ public class InventoryFlowTests : GameInputFixture
         string[] VisibleTargetItems()
         {
             var panel = GameObject.Find("目标物品").transform;
-            return panel.Cast<Transform>().Where(grid => grid.gameObject.activeSelf)
-                .SelectMany(grid => grid.Find("Items").Cast<Transform>())
+            return panel.GetComponentsInChildren<Transform>().Where(child => child.name == "Items")
+                .SelectMany(items => items.Cast<Transform>())
                 .Where(tile => tile.gameObject.activeSelf).Select(tile => tile.name).ToArray();
         }
 
@@ -56,6 +56,11 @@ public class InventoryFlowTests : GameInputFixture
         interaction.Close();
 
         AimAndSearch(patrol);
+        Assert.NotNull(patrol.Contents.Humanoid);
+        Assert.IsNotNull(GameObject.Find("目标口袋格子"));
+        Assert.IsNotNull(GameObject.Find("目标胸挂装备格子"));
+        Assert.IsNotNull(GameObject.Find("目标背包装备格子"));
+        Assert.IsNotNull(GameObject.Find("目标头盔格子"));
         Assert.IsEmpty(VisibleTargetItems());
         Assert.IsFalse(window.SelectAt(crate.Grid, battery.X, battery.Y));
         Assert.IsFalse(window.SelectAt(patrol.Grid, tag.X, tag.Y));
@@ -73,6 +78,22 @@ public class InventoryFlowTests : GameInputFixture
         Assert.AreEqual(patrolElapsed, patrol.Search.Elapsed);
         Assert.AreSame(crate.Grid, battery.Owner);
         Assert.AreSame(patrol.Grid, tag.Owner);
+        interaction.Close();
+
+        AimAndSearch(patrol);
+        window.Tick(30);
+        var rig = patrol.Contents.Humanoid.Worn(WearableSlot.ChestRig);
+        var rigSlot = GameObject.Find("目标胸挂装备格子");
+        var rigStorage = GameObject.Find("目标胸挂收纳格子");
+        Assert.AreSame(UnityEngine.Resources.Load<UnityEngine.Sprite>(rig.Data.IconPath),
+            rigSlot.GetComponentsInChildren<UnityEngine.UI.Image>().Single(image => image.sprite).sprite);
+        Assert.Less(rigSlot.transform.position.x, rigStorage.transform.position.x);
+        Assert.IsTrue(window.SelectAt(patrol.Grid, tag.X, tag.Y));
+        Assert.IsTrue(window.PlaceAt(rig.Contents, 0, 0));
+        interaction.Close();
+        AimAndSearch(patrol);
+        Assert.IsTrue(window.SelectAt(rig.Contents, 0, 0));
+        Assert.AreSame(tag, window.Selected);
         interaction.Close();
 
         interaction.OpenBackpack();

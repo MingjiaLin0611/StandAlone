@@ -226,6 +226,9 @@ public class WearableWindowTests : GameInputFixture
             window.Show();
             yield return null;
             var grid = (RectTransform)GameObject.Find("背包格子").transform;
+            var wornIcon = GameObject.Find("背包穿戴图标").GetComponent<Image>();
+            Assert.AreSame(Resources.Load<Sprite>(pack.Data.IconPath), wornIcon.sprite);
+            Assert.Less(wornIcon.transform.position.x, grid.position.x);
             var clip = (RectTransform)GameObject.Find("收纳可视区").transform;
             var point = CellCenter(grid,0,battery.Y);
             Assert.IsNull(GameObject.Find("护甲格子"));

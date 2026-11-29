@@ -9,6 +9,7 @@ Add-Type -Path @(
     "$scripts/Inventory/WeaponLoadout.cs",
     "$scripts/Inventory/InventorySession.cs",
     "$scripts/Inventory/SearchQueue.cs",
+    "$scripts/Inventory/HumanoidLoot.cs",
     "$scripts/Inventory/LootContents.cs"
 )
 $bag=[Nightfall.GridInventory]::new(5,10)

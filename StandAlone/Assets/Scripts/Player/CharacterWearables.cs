@@ -6,16 +6,16 @@ namespace Nightfall
     [DisallowMultipleComponent]
     public sealed class CharacterWearables : MonoBehaviour
     {
-        [SerializeField] Transform chestRig, armor, backpack;
-        readonly GridItem[] displayed = new GridItem[3];
-        readonly GameObject[] models = new GameObject[3];
+        [SerializeField] Transform chestRig, armor, backpack, helmet;
+        readonly GridItem[] displayed = new GridItem[WearableLoadout.SlotCount];
+        readonly GameObject[] models = new GameObject[WearableLoadout.SlotCount];
         bool fitted;
         Vector3 modelScale = Vector3.one;
         float armorDepthOffset;
         float modelHeightOffset;
         static readonly Func<string, GameObject> ResourceModel = Resources.Load<GameObject>;
 
-        public bool HasMounts => chestRig && armor && backpack;
+        public bool HasMounts => chestRig && armor && backpack && helmet;
 
         // The prepared character frame faces +Z, even when the imported bone axes differ.
         public static CharacterWearables Ensure(Animator animator, Transform character)
@@ -48,6 +48,16 @@ namespace Nightfall
             if (!view.chestRig) view.chestRig = Mount("Chest rig mount", front);
             if (!view.armor) view.armor = Mount("Armor mount", 0f);
             if (!view.backpack) view.backpack = Mount("Backpack mount", back);
+            if (!view.helmet)
+            {
+                var head = animator.GetBoneTransform(HumanBodyBones.Head);
+                view.helmet = head.Find("Helmet mount");
+                if (!view.helmet)
+                {
+                    view.helmet = new GameObject("Helmet mount").transform;
+                    view.helmet.SetParent(head, false);
+                }
+            }
             return view;
 
             Transform Mount(string name, float depth)
@@ -67,6 +77,7 @@ namespace Nightfall
             WearableSlot.ChestRig => chestRig,
             WearableSlot.Armor => armor,
             WearableSlot.Backpack => backpack,
+            WearableSlot.Helmet => helmet,
             _ => throw new ArgumentOutOfRangeException(nameof(slot))
         };
 
@@ -90,8 +101,11 @@ namespace Nightfall
                 var prefab = (loadModel ?? ResourceModel)(item.Data.ModelPath);
                 if (!prefab) continue;
                 var model = Instantiate(prefab, mount, false);
-                model.transform.localScale = Vector3.Scale(model.transform.localScale, modelScale);
-                model.transform.localPosition += Vector3.up * modelHeightOffset;
+                if (slot != WearableSlot.Helmet)
+                {
+                    model.transform.localScale = Vector3.Scale(model.transform.localScale, modelScale);
+                    model.transform.localPosition += Vector3.up * modelHeightOffset;
+                }
                 if (slot == WearableSlot.Armor)
                     model.transform.localPosition += Vector3.forward * armorDepthOffset;
                 models[i] = model;

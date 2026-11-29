@@ -40,7 +40,8 @@ namespace Nightfall
                 icon.raycastTarget = false;
                 icon.sprite = Resources.Load<Sprite>(item.Data.IconPath);
                 icon.preserveAspect = true;
-                icon.rectTransform.sizeDelta = new Vector2(item.Data.Width*cellSize-12, item.Data.Height*cellSize-12);
+                float padding = Mathf.Min(12f, cellSize * .25f);
+                icon.rectTransform.sizeDelta = new Vector2(item.Data.Width*cellSize-padding, item.Data.Height*cellSize-padding);
                 if (item.Rotated) icon.rectTransform.localRotation = Quaternion.Euler(0, 0, -90);
                 if (item.Data.AmmoTier > 0)
                     Ui.Label(tile.transform,item.AmmoCount.ToString(),Vector2.zero,new Vector2(.94f,.48f),15,Ui.Paper,TextAnchor.LowerRight);

@@ -610,8 +610,12 @@ internal sealed partial class PortTerminal
         body.Collider(new Vector3(-.06f, .12f, -.62f), new Vector3(.68f, .24f, .90f));
         body.Finish("Fallen harbor patrol");
         body.root.transform.rotation = Quaternion.Euler(0, -28, 0);
-        ConfigureSupply(body.root.AddComponent<LootContainer>(), body.root.name, "阵亡港区巡逻兵", false,
+        var patrol = body.root.AddComponent<LootContainer>();
+        ConfigureSupply(patrol, body.root.name, "阵亡港区巡逻兵", false,
             "dog_tag", "bandage", "mess_tin", "chest_canvas");
+        var config = new SerializedObject(patrol);
+        config.FindProperty("humanoid").boolValue = true;
+        config.ApplyModifiedPropertiesWithoutUndo();
     }
 
     static void AddSupply(LootContainer template, Vector3 position, string objectName, string label,

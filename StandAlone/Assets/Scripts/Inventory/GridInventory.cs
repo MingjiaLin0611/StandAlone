@@ -59,18 +59,21 @@ namespace Nightfall
 
         readonly GridItem containerItem;
         readonly int maxItems;
+        readonly Func<ItemData, bool> accepts;
         internal readonly WeaponLoadout WeaponLoadout;
         internal readonly CarrySlot WeaponSlot;
 
         public GridInventory(int width, int height) : this(width, height, null) { }
 
         internal GridInventory(int width, int height, GridItem containerItem, int maxItems = int.MaxValue,
-            WeaponLoadout weaponLoadout = null, CarrySlot weaponSlot = CarrySlot.Unarmed)
+            WeaponLoadout weaponLoadout = null, CarrySlot weaponSlot = CarrySlot.Unarmed,
+            Func<ItemData, bool> accepts = null)
         {
             if (width < 1) throw new ArgumentOutOfRangeException(nameof(width));
             if (height < 1) throw new ArgumentOutOfRangeException(nameof(height));
             this.containerItem = containerItem;
             this.maxItems = maxItems;
+            this.accepts = accepts;
             WeaponLoadout = weaponLoadout;
             WeaponSlot = weaponSlot;
             Width = width;
@@ -104,6 +107,7 @@ namespace Nightfall
         // During an equipment swap the incoming item will leave its grid before the outgoing one is stored.
         bool CanReceive(GridItem item, GridItem incoming)
         {
+            if (accepts != null && !accepts(item.Data)) return false;
             if (WeaponLoadout != null && (!item.Revealed || !Nightfall.WeaponLoadout.Accepts(WeaponSlot, item.Data.Weapon))) return false;
             if (item.Data.Family != AmmoFamily.None && item.AmmoCount <= 0) return false;
             if (items.Count >= maxItems && item.Owner != this && incoming?.Owner != this) return false;

@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 public class CharacterWearableTests : GameInputFixture
 {
     [UnityTest]
-    public IEnumerator BothCharactersHideTheThreeBodyMountsInFirstPerson()
+    public IEnumerator BothCharactersHideWornEquipmentMountsInFirstPerson()
     {
         for (int i = 0; i < 2; i++)
         {
@@ -23,13 +23,15 @@ public class CharacterWearableTests : GameInputFixture
             var chest = mounts.MountFor(WearableSlot.ChestRig);
             var torso = mounts.MountFor(WearableSlot.Armor);
             var back = mounts.MountFor(WearableSlot.Backpack);
+            var head = mounts.MountFor(WearableSlot.Helmet);
+            Assert.AreSame(actor.Animator.GetBoneTransform(HumanBodyBones.Head), head.parent);
             var perspective = actor.motor.GetComponent<PlayerPerspective>();
             Assert.AreSame(mounts, CharacterWearables.Ensure(actor.Animator, actor.transform));
             foreach (bool third in new[] { false, true, false, true })
             {
                 perspective.SetThirdPerson(third);
                 yield return null;
-                foreach (var mount in new[] { chest, torso, back })
+                foreach (var mount in new[] { chest, torso, back, head })
                     Assert.AreEqual(third, mount.gameObject.activeInHierarchy);
                 Assert.Greater(torso.InverseTransformPoint(chest.position).z, .08f);
                 Assert.Less(torso.InverseTransformPoint(back.position).z, -.07f);

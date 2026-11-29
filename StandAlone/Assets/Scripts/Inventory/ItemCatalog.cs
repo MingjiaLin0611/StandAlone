@@ -5,7 +5,7 @@ using System.Linq;
 namespace Nightfall
 {
     public enum AmmoFamily { None, Nato556, Soviet762, Hybrid68, Pistol9 }
-    public enum WearableSlot { ChestRig, Armor, Backpack }
+    public enum WearableSlot { ChestRig, Armor, Backpack, Helmet }
     public enum ItemCategory { Loot, Equipment, Electronics, Food, Drink, Military, Tools, Medical, Household, Machinery, Garden, Collectible, Valuable, Contraband, Ammunition, Weapon }
     public enum ItemQuality { White,Green,Blue,Purple,Gold,Red }
     public static class QualityInfo

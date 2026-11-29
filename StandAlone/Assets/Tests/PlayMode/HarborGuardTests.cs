@@ -24,15 +24,25 @@ public class HarborGuardTests : GameInputFixture
         motor.transform.SetPositionAndRotation(guard.transform.position - guard.transform.forward * 5f, guard.transform.rotation);
         controller.enabled = true;
         motor.SetInputEnabled(true);
+        var actor = guard.model.GetComponent<Animator>();
         var hits = new[] {
-            (new Vector3(0, 1.55f, 0), 40f),
-            (new Vector3(0, 1.14f, 0), 24f),
-            (new Vector3(.26f, 1.05f, .07f), 16f),
-            (new Vector3(-.13f, .48f, 0), 16f)
+            (HumanBodyBones.Head, 40f),
+            (HumanBodyBones.Spine, 24f),
+            (HumanBodyBones.RightUpperArm, 16f),
+            (HumanBodyBones.LeftLowerLeg, 16f)
         };
-        foreach (var (point, damage) in hits)
+        foreach (var (bone, damage) in hits)
         {
-            motor.view.transform.LookAt(guard.transform.TransformPoint(point));
+            var box = actor.GetBoneTransform(bone).Find("Hit zone").GetComponent<BoxCollider>();
+            var point = box.transform.TransformPoint(box.center);
+            if (bone == HumanBodyBones.RightUpperArm)
+            {
+                // The torso overlaps the raised arm from behind. Approach its exposed side.
+                controller.enabled = false;
+                motor.transform.position = guard.transform.position + guard.transform.right * 4f;
+                controller.enabled = true;
+            }
+            motor.view.transform.LookAt(point);
             Physics.SyncTransforms();
             float before = guard.Current;
             for (int i = 0; i < Mathf.CeilToInt(.2f / Time.deltaTime); i++)
@@ -78,6 +88,8 @@ public class HarborGuardTests : GameInputFixture
         Move(new Vector3(19.5f, .12f, -39));
         var health = player.GetComponent<HitPoints>();
         float before = health.Current;
+        int shots = 0;
+        guard.ShotFired += () => shots++;
         Assert.AreEqual(10000f, before);
         Assert.AreEqual(100f, guard.Current);
         // Keep patrol heading facing the door while the player is being acquired.
@@ -90,7 +102,11 @@ public class HarborGuardTests : GameInputFixture
         Assert.AreEqual(GuardState.Engage, guard.Brain.State);
         Assert.AreEqual(before, health.Current, "The guard sees over the cover but the muzzle is blocked.");
         cover.enabled = false;
-        yield return new WaitForSeconds(.25f);
+        float burstDeadline = Time.time + 1f;
+        while (shots < 3 && Time.time < burstDeadline) yield return null;
+        Assert.AreEqual(3, shots);
+        yield return new WaitForSeconds(.38f);
+        Assert.AreEqual(3, shots, "There must be a break after a short burst.");
         Assert.Less(health.Current, before);
         var last = guard.Brain.LastSeen;
         float after = health.Current;
@@ -112,14 +128,33 @@ public class HarborGuardTests : GameInputFixture
         yield return null;
         Assert.IsFalse(agent.enabled);
         var drop = guard.GetComponentInChildren<LootContainer>();
-        Assert.AreEqual(1, drop.Grid.Items.Count);
-        Assert.AreEqual("weapon_m4a1", drop.Grid.Items[0].Data.Id);
-        Assert.IsFalse(drop.Grid.Items[0].Revealed);
-        var magazine = drop.Grid.Items[0].Magazine;
+        Assert.IsFalse(guard.model.gameObject.activeSelf);
+        var box = drop.GetComponent<BoxCollider>();
+        Assert.IsTrue(box.isTrigger);
+        Assert.IsEmpty(drop.Grid.Items);
+        var weapons = drop.Contents.Humanoid.Weapon(CarrySlot.Primary).Items;
+        Assert.AreEqual(1, weapons.Count);
+        Assert.AreEqual("weapon_m4a1", weapons[0].Data.Id);
+        Assert.IsFalse(weapons[0].Revealed);
+        var magazine = weapons[0].Magazine;
         Assert.AreEqual(AmmoFamily.Nato556, magazine.Family);
         Assert.Less(magazine.Rounds, magazine.MagazineCapacity);
         if (InventorySession.Equipment.Get(WearableSlot.Armor) == null)
             Assert.AreEqual((magazine.MagazineCapacity - magazine.Rounds) * 24f, before - after);
         Assert.IsFalse(guard.enabled);
+
+        var center = box.bounds.center;
+        Move(new Vector3(center.x, guard.transform.position.y, center.z - 1.25f));
+        var motor = player.GetComponent<FirstPersonMotor>();
+        motor.GetComponent<PlayerPerspective>().SetThirdPerson(false);
+        motor.SetInputEnabled(true);
+        motor.view.transform.LookAt(center);
+        Physics.SyncTransforms();
+        var loot = guard.scene.inventory;
+        Assert.IsTrue(loot.TryOpenFocusedContainer(), "Aim at the non-solid crate.");
+        Assert.AreSame(drop, loot.Window.Container);
+        loot.Close();
+        player.Move(Vector3.forward * 2.6f);
+        Assert.Greater(player.bounds.min.z, box.bounds.max.z, "The character can cross the crate.");
     }
 }

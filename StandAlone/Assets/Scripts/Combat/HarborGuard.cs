@@ -9,6 +9,9 @@ namespace Nightfall
         public CharacterController target;
         public Transform model;
         public Transform muzzle;
+        public GameObject lootBox;
+        public event System.Action ShotFired;
+        readonly GuardFirePattern firePattern = new();
         public Vector3[] patrol;
         public SceneView scene;
         public EnemyBrain Brain { get; } = new();
@@ -51,14 +54,11 @@ namespace Nightfall
             {
                 agent.enabled = false;
                 foreach (var zone in zones) zone.GetComponent<Collider>().enabled = false;
-                model.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-                model.localPosition = Vector3.up * .24f;
                 shotFlash.enabled = false;
-                var body = model.gameObject.AddComponent<BoxCollider>();
-                body.center = Vector3.up * .85f;
-                body.size = new Vector3(.5f, 1.7f, .4f);
-                var loot = model.gameObject.AddComponent<LootContainer>();
+                model.gameObject.SetActive(false);
+                var loot = lootBox.AddComponent<LootContainer>();
                 loot.SetContents("阵亡南仓守卫", LootContents.FromGuardWeapon(rifle));
+                lootBox.SetActive(true);
                 enabled = false;
                 return;
             }
@@ -67,6 +67,7 @@ namespace Nightfall
             if (!agent.isOnNavMesh) return;
             if (scene.IsPaused)
             {
+                firePattern.Interrupt(Time.time);
                 agent.isStopped = true;
                 return;
             }
@@ -80,12 +81,14 @@ namespace Nightfall
             Brain.Observe(visible, visible ? target.transform.position : default, Time.deltaTime);
             if (previous != Brain.State)
             {
+                firePattern.Interrupt(Time.time);
                 agent.ResetPath();
                 hasDestination = false;
                 dwell = 0f;
                 previous = Brain.State;
             }
 
+            agent.speed = Brain.State == GuardState.Engage && sight.sqrMagnitude > 12f * 12f ? 4.8f : 2.4f;
             switch (Brain.State)
             {
                 case GuardState.Patrol:
@@ -103,6 +106,7 @@ namespace Nightfall
                 case GuardState.Engage:
                     if (sight.sqrMagnitude > 12f * 12f)
                     {
+                        firePattern.Interrupt(Time.time);
                         WalkTo(Brain.LastSeen);
                         break;
                     }
@@ -114,13 +118,16 @@ namespace Nightfall
                     var breech = transform.position + Vector3.up * (muzzle.position.y - transform.position.y);
                     if (Vector3.Angle(transform.forward, heading) < 10f
                         && !Physics.Linecast(breech, muzzle.position, shotMask, QueryTriggerInteraction.Ignore)
-                        && HitsPlayer(muzzle.position, chest, out var hit) && rifle.Magazine.TryFire(Time.time))
+                        && HitsPlayer(muzzle.position, chest, out var hit))
                     {
+                        if (!firePattern.TryFire(rifle.Magazine, Time.time)) break;
                         playerHealth.ApplyWeaponHit(hit, WeaponState.BulletDamage, rifle.Magazine.LastFiredRound.AmmoTier);
                         if (shotSound) gunAudio.PlayOneShot(shotSound);
                         flashUntil = Time.time + .08f;
                         shotFlash.enabled = true;
+                        ShotFired?.Invoke();
                     }
+                    else firePattern.Interrupt(Time.time);
                     break;
                 case GuardState.Investigate:
                     bool foundPath = WalkTo(Brain.LastSeen);

@@ -12,3 +12,7 @@ Builds/
 *.slnx
 .vs/
 .DS_Store
+
+# Local Old Port reference library and its transfer archive
+/ArtSource/Prototype2/OldPort/
+old-port-local-resources.zip

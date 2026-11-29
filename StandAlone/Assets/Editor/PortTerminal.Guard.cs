@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor.SceneManagement;
 using Nightfall;
 using Unity.AI.Navigation;
 using UnityEditor;
@@ -30,59 +33,21 @@ internal sealed partial class PortTerminal
         PlaceGuardActor(scene);
     }
 
+    public static void RefreshGuardInTestMap()
+    {
+        var map = EditorSceneManager.OpenScene(SceneCatalog.TestMap.AssetPath);
+        var scene = Object.FindFirstObjectByType<Nightfall.SceneView>();
+        var oldGuard = Object.FindFirstObjectByType<HarborGuard>();
+        if (oldGuard) Object.DestroyImmediate(oldGuard.gameObject);
+        new PortTerminal().PlaceGuardActor(scene);
+        EditorSceneManager.MarkSceneDirty(map);
+        EditorSceneManager.SaveScene(map);
+    }
+
     internal void PlaceGuardActor(Nightfall.SceneView scene)
     {
         var root = new GameObject("南仓巡逻守卫");
         root.transform.position = new Vector3(27, .1f, -38);
-        var body = new PortSection("Guard uniform", Vector3.zero);
-        body.root.transform.SetParent(root.transform, false);
-        body.Box(leaf, 0, 1.12f, 0, .47f, .56f, .29f);
-        void Zone(BodyRegion region, Vector3 center, Vector3 size, Quaternion rotation)
-        {
-            var zone = new GameObject(region.ToString());
-            zone.layer = LayerMask.NameToLayer("GuardHitZone");
-            zone.transform.SetParent(body.root.transform, false);
-            zone.transform.localPosition = center;
-            zone.transform.localRotation = rotation;
-            zone.AddComponent<BoxCollider>().size = size;
-            zone.AddComponent<BodyHitZone>().region = region;
-        }
-
-        void Arm(Vector3 start, Vector3 end, float width, float depth)
-        {
-            body.Beam(leaf, start, end, width, depth);
-            var delta = end - start;
-            Zone(BodyRegion.Limb, (start + end) * .5f, new Vector3(width, delta.magnitude, depth),
-                Quaternion.FromToRotation(Vector3.up, delta));
-        }
-
-        Zone(BodyRegion.Chest, new Vector3(0, 1.11f, 0), new Vector3(.47f, .60f, .31f), Quaternion.identity);
-        Zone(BodyRegion.Head, new Vector3(0, 1.565f, 0), new Vector3(.31f, .38f, .32f), Quaternion.identity);
-        body.Box(bark, 0, .86f, 0, .43f, .10f, .31f);
-        body.Shape(seal, PrimitiveType.Sphere, new Vector3(0, 1.53f, 0),
-            new Vector3(.27f, .34f, .27f), Quaternion.identity);
-        body.Shape(leaf, PrimitiveType.Sphere, new Vector3(0, 1.65f, 0),
-            new Vector3(.34f, .23f, .34f), Quaternion.identity);
-        body.Box(glass, 0, 1.55f, .13f, .22f, .07f, .04f);
-        foreach (float x in new[] { -.13f, .13f })
-        {
-            body.Box(leaf, x, .49f, 0, .18f, .71f, .21f);
-            body.Box(seal, x, .12f, .04f, .20f, .21f, .31f);
-            var elbow = new Vector3(x * 2f, 1.03f, .07f);
-            Zone(BodyRegion.Limb, new Vector3(x, .43f, .02f), new Vector3(.20f, .84f, .31f), Quaternion.identity);
-            Arm(new Vector3(x * 1.7f, 1.34f, 0), elbow, .14f, .15f);
-            Arm(elbow, new Vector3(.1f, 1.18f, x < 0 ? .36f : .17f), .13f, .13f);
-        }
-        body.Finish("South shed guard");
-        var mount = new GameObject("M4A1").transform;
-        mount.SetParent(body.root.transform, false);
-        var receiver = GcrRifle.AssembleM4(mount, out var muzzle, out _);
-        var nodes = receiver.GetComponentsInChildren<Transform>(true);
-        var grip = System.Array.Find(nodes, t => t.name == "REAR_GRIP");
-        var barrel = System.Array.Find(nodes, t => t.name == "BARREL");
-        mount.rotation = Quaternion.Inverse(Quaternion.LookRotation(muzzle.position - barrel.position, root.transform.up));
-        mount.position += body.root.transform.TransformPoint(new Vector3(.1f, 1.2f, .17f)) - grip.position;
-        muzzle.rotation = root.transform.rotation;
         var agent = root.AddComponent<NavMeshAgent>();
         agent.speed = 2.4f;
         agent.radius = .3f;
@@ -91,9 +56,79 @@ internal sealed partial class PortTerminal
         var guard = root.AddComponent<HarborGuard>();
         guard.scene = scene;
         guard.shotSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/GcrTrial/WeaponSounds/m4a1_fire.ogg");
-        guard.model = body.root.transform;
-        guard.muzzle = muzzle;
         guard.target = scene.player.GetComponent<CharacterController>();
         guard.patrol = new[] { new Vector3(27, .1f, -22), new Vector3(34, .1f, -28), root.transform.position };
+
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Generated/Characters/BlockSaki/Character.prefab");
+        var body = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
+        guard.model = body.transform;
+        var animator = body.GetComponent<Animator>();
+        animator.runtimeAnimatorController = Resources.Load<AnimatorOverrideController>("ArmedLocomotion");
+        PrefabUtility.RecordPrefabInstancePropertyModifications(animator);
+        var skin = body.GetComponentInChildren<SkinnedMeshRenderer>();
+        skin.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Character/BlockSaki/Harbor Uniform.mat");
+        PrefabUtility.RecordPrefabInstancePropertyModifications(skin);
+        AddGuardZones(skin);
+
+        var mount = new GameObject("M4A1").transform;
+        mount.SetParent(body.transform, false);
+        var receiver = GcrRifle.AssembleM4(mount, out var muzzle, out _);
+        var nodes = receiver.GetComponentsInChildren<Transform>(true);
+        Transform Node(string name) => nodes.Single(t => t.name == name);
+        mount.rotation = root.transform.rotation *
+            Quaternion.Inverse(Quaternion.LookRotation(muzzle.position - Node("BARREL").position, root.transform.up));
+        var rearGrip = Node("REAR_GRIP");
+        mount.position += body.transform.TransformPoint(new Vector3(.065f, 1.22f, .17f)) - rearGrip.position;
+        muzzle.rotation = root.transform.rotation;
+        guard.muzzle = muzzle;
+
+        var view = body.AddComponent<HarborGuardView>();
+        var grip = body.AddComponent<CharacterGrip>();
+        grip.leftWrist = grip.rightWrist = mount;
+        view.mount = mount;
+        view.receiver = receiver;
+        view.rearGrip = rearGrip;
+        view.firingPalm = Node("INNER_R").Find("R_MALE");
+        view.supportPalm = Node("HANDGUARD").GetComponentsInChildren<Transform>().Single(t => t.name == "L_MALE");
+        var clips = AssetDatabase.LoadAllAssetsAtPath("Assets/GcrTrial/m4a1_main.glb").OfType<AnimationClip>();
+        view.basePose = clips.Single(c => c.name == "base");
+        view.firePose = clips.Single(c => c.name == "shoot");
+        PlaceGuardLootBox(guard);
+    }
+
+    // Each section of BlockSaki is a rigid cuboid weighted to one joint.
+    // Build the collider in that joint's bind space so it follows the visible surface.
+    static void AddGuardZones(SkinnedMeshRenderer skin)
+    {
+        var mesh = skin.sharedMesh;
+        var vertices = mesh.vertices;
+        var weights = mesh.boneWeights;
+        var bind = mesh.bindposes;
+        var parts = new Dictionary<int, Bounds>();
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            int bone = weights[i].boneIndex0;
+            var point = bind[bone].MultiplyPoint3x4(vertices[i]);
+            if (!parts.TryGetValue(bone, out var bounds)) bounds = new Bounds(point, Vector3.zero);
+            else bounds.Encapsulate(point);
+            parts[bone] = bounds;
+        }
+        var bones = skin.bones;
+        foreach (var part in parts)
+        {
+            var bone = bones[part.Key];
+            var hit = new GameObject("Hit zone");
+            hit.transform.SetParent(bone, false);
+            hit.layer = LayerMask.NameToLayer("GuardHitZone");
+            var box = hit.AddComponent<BoxCollider>();
+            box.center = part.Value.center;
+            box.size = part.Value.size;
+            hit.AddComponent<BodyHitZone>().region = bone.name switch
+            {
+                "Head" => BodyRegion.Head,
+                "Spine" => BodyRegion.Chest,
+                _ => BodyRegion.Limb
+            };
+        }
     }
 }

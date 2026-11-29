@@ -46,16 +46,18 @@ namespace Nightfall
             const float reach = 2.8f;
             float distance = Vector3.Distance(eye,ray.origin) + reach;
             var hits = focusHits;
-            int count = Physics.RaycastNonAlloc(ray,hits,distance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            int count = Physics.RaycastNonAlloc(ray,hits,distance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Collide);
             if (count == hits.Length)
             {
-                hits = Physics.RaycastAll(ray,distance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                hits = Physics.RaycastAll(ray,distance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Collide);
                 count = hits.Length;
             }
             int nearest = -1;
             for (int i = 0; i < count; i++)
             {
-                if (hits[i].transform.IsChildOf(view.player.transform)) continue;
+                var collider = hits[i].collider;
+                if (collider.transform.IsChildOf(view.player.transform)) continue;
+                if (collider.isTrigger && !collider.GetComponentInParent<LootContainer>()) continue;
                 if (nearest < 0 || hits[i].distance < hits[nearest].distance) nearest = i;
             }
             if (nearest < 0 || Vector3.Distance(eye,hits[nearest].point) > reach) return null;

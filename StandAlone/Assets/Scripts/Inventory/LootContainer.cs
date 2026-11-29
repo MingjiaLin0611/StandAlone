@@ -11,6 +11,7 @@ namespace Nightfall
         [SerializeField] string[] itemIds = System.Array.Empty<string>();
 
         [SerializeField] bool allowsRestrictedLoot;
+        [SerializeField] bool humanoid;
 
         public LootContents Contents { get; private set; }
         public GridInventory Grid => Contents?.Grid;
@@ -27,7 +28,8 @@ namespace Nightfall
         public void Initialize()
         {
             if (Contents == null)
-                Contents = LootContents.Create(group, itemIds, allowsRestrictedLoot);
+                Contents = humanoid ? LootContents.CreateHumanoid(itemIds, allowsRestrictedLoot) :
+                    LootContents.Create(group, itemIds, allowsRestrictedLoot);
         }
     }
 }

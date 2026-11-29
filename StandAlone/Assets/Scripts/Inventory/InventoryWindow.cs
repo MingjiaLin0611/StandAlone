@@ -6,10 +6,10 @@ using UnityEngine.UI;
 
 namespace Nightfall
 {
-    public sealed class InventoryWindow
+    public sealed partial class InventoryWindow
     {
-        static readonly WearableSlot[] slots = { WearableSlot.ChestRig, WearableSlot.Armor, WearableSlot.Backpack };
-        static readonly string[] slotNames = { "胸挂", "护甲", "背包" };
+        static readonly WearableSlot[] slots = { WearableSlot.ChestRig, WearableSlot.Armor, WearableSlot.Backpack, WearableSlot.Helmet };
+        static readonly string[] slotNames = { "胸挂", "护甲", "背包", "头盔" };
         static readonly Color panelColor = new Color32(28, 31, 32, 255);
         static readonly Color insetColor = new Color32(36, 40, 41, 255);
         static readonly CarrySlot[] weaponSlots = { CarrySlot.Primary, CarrySlot.Secondary, CarrySlot.Sidearm, CarrySlot.Melee };
@@ -27,6 +27,7 @@ namespace Nightfall
         readonly List<InventoryGridView> storageGrids = new List<InventoryGridView>();
         readonly Text[] slotLabels = new Text[slots.Length];
         readonly RectTransform[] slotCards = new RectTransform[slots.Length];
+        readonly RectTransform[] storageSlots = new RectTransform[slots.Length];
         readonly Text[] durabilityLabels = new Text[slots.Length];
         readonly Image[] slotIcons = new Image[slots.Length];
         readonly Button[] unequip = new Button[slots.Length];
@@ -34,7 +35,6 @@ namespace Nightfall
         readonly InventoryGridView personalGrid;
         readonly Image progress, dragIcon;
         readonly Button equip;
-        InventoryGridView boxView;
         InventorySelection selection;
         LootContainer container;
         bool dragStarted;
@@ -85,10 +85,22 @@ namespace Nightfall
             portrait.sprite = Resources.Load<Sprite>("InventoryPortrait");
             portrait.enabled = portrait.sprite;
 
-            EmptySlot(character,"头盔",16,78,109,126);
             for (int i = 0; i < slots.Length; i++)
             {
                 var slot = slots[i];
+                if (slot == WearableSlot.Helmet)
+                {
+                    var head = Panel(character, "头盔槽", 16, 78, 109, 184, insetColor).rectTransform;
+                    slotCards[i] = head;
+                    Label(head, "头盔", 10, 1, 90, 36, 21);
+                    slotIcons[i] = Panel(head, "装备图标", 20, 37, 68, 58, Color.white);
+                    slotIcons[i].preserveAspect = true;
+                    slotLabels[i] = Label(head, "", 8, 95, 95, 28, 17);
+                    durabilityLabels[i] = Label(head, "", 8, 122, 95, 26, 16, Ui.Muted);
+                    unequip[i] = ActionButton(head, "卸下", 8, 150, 93, 29, () => Unequip(slot));
+                    unequip[i].name = "卸下头盔";
+                    continue;
+                }
                 var card = Panel(character,slotNames[i]+"槽",356,78+i*135,194,126,insetColor).rectTransform;
                 slotCards[i] = card;
                 Label(card,slotNames[i],12,1,90,38,21);
@@ -165,13 +177,6 @@ namespace Nightfall
             weaponGrids[index] = grid;
         }
 
-        static void EmptySlot(Transform parent,string name,int x,int y,int width,int height)
-        {
-            var slot = Panel(parent,name+"槽",x,y,width,height,insetColor).rectTransform;
-            Label(slot,name,12,6,width-22,30,21);
-            Label(slot,"空",12,40,width-22,33,18,Ui.Muted);
-        }
-
         static Button ActionButton(Transform parent,string caption,int x,int y,int width,int height,UnityEngine.Events.UnityAction action)
         {
             var button = Ui.Button(Rect(parent,caption+"按钮",x,y,width,height),caption,Vector2.zero,Vector2.one,action);
@@ -203,8 +208,7 @@ namespace Nightfall
             selection = new InventorySelection(backpack,container?.Contents,equipment,weapons,
                 () => activeWeapon && activeWeapon.IsSlotSelectionPending);
             dragStarted = false;
-            ClearChildren(targetContent);
-            boxView = box ? new InventoryGridView(targetContent,box.Grid,0,0) : null;
+            RebuildTarget();
             targetName.text = box ? box.displayName : "未选择搜刮目标";
             status.text = box && !box.Search.Complete ? "搜索会逐件揭示物品，已发现的物品可立即取走。" : "选中装备后可穿戴，或将物品移入收纳格。";
             canvas.gameObject.SetActive(true);
@@ -221,9 +225,8 @@ namespace Nightfall
             int top = 0;
             for (int i = 0; i < slots.Length; i++)
             {
-                if (slots[i] == WearableSlot.Armor) continue;
-                var item = equipment.Get(slots[i]);
-                top = AddGroup(slotNames[i],item?.Data.Name ?? "未穿戴",item?.Contents,top);
+                if (slots[i] != WearableSlot.ChestRig && slots[i] != WearableSlot.Backpack) continue;
+                top = AddGroup(i, top);
             }
             top -= 16; // The gap separates groups and does not follow the last row.
             scrollContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,top);
@@ -234,18 +237,32 @@ namespace Nightfall
             scrollContent.anchoredPosition = Vector2.zero;
         }
 
-        int AddGroup(string group,string itemName,GridInventory grid,int top)
+        int AddGroup(int index, int top)
         {
-            string caption = itemName == null ? group : group + "   /   " + itemName;
+            var slot = slots[index];
+            var item = equipment.Get(slot);
+            var grid = item?.Contents;
+            string group = slotNames[index];
+            string caption = group + "   /   " + (item?.Data.Name ?? "未穿戴");
             var header = Panel(scrollContent,group,0,top,420,38,insetColor).rectTransform;
             Label(header,caption,10,1,304,36,20,grid == null ? Ui.Muted : Ui.Paper);
+            storageSlots[index] = header;
             if (grid == null) return top + 54;
             var capacity = Label(header,grid.Width+" × "+grid.Height,309,1,99,36,18,Ui.Muted);
             capacity.alignment = TextAnchor.MiddleRight;
-            var view = new InventoryGridView(scrollContent,grid,0,top+43,viewport);
+            var card = Panel(scrollContent,group+"穿戴栏",0,top+43,78,86,insetColor).rectTransform;
+            storageSlots[index] = card;
+            var icon = Panel(card,group+"穿戴图标",3,3,72,52,Color.white);
+            icon.preserveAspect = true;
+            icon.sprite = Resources.Load<Sprite>(item.Data.IconPath);
+            var remove = ActionButton(card,"卸下",3,55,72,28,() => Unequip(slot));
+            remove.name = group+"收纳旁卸下";
+            remove.interactable = dropWearable != null;
+            float cell = Mathf.Min(InventoryGridView.Cell, 334f / grid.Width);
+            var view = new InventoryGridView(scrollContent,grid,86,top+43,viewport,cell);
             view.Root.name = group+"格子";
             storageGrids.Add(view);
-            return top + 43 + Mathf.RoundToInt(grid.Height*InventoryGridView.Cell) + 16;
+            return top + 43 + Mathf.Max(86,Mathf.CeilToInt(grid.Height*cell)) + 16;
         }
 
         public bool EquipSelected()
@@ -339,7 +356,8 @@ namespace Nightfall
             if (personalGrid.CellAt(screen,out x,out y)) return personalGrid;
             foreach (var grid in storageGrids)
                 if (grid.CellAt(screen,out x,out y)) return grid;
-            if (boxView != null && boxView.CellAt(screen,out x,out y)) return boxView;
+            foreach (var grid in targetGrids)
+                if (grid.CellAt(screen,out x,out y)) return grid;
             x = y = 0;
             return null;
         }
@@ -348,7 +366,9 @@ namespace Nightfall
         {
             for (int i = 0; i < slots.Length; i++)
             {
-                if (!RectTransformUtility.RectangleContainsScreenPoint(slotCards[i],screen)) continue;
+                bool besideStorage = storageSlots[i] && RectTransformUtility.RectangleContainsScreenPoint(viewport,screen)
+                    && RectTransformUtility.RectangleContainsScreenPoint(storageSlots[i],screen);
+                if (!besideStorage && !RectTransformUtility.RectangleContainsScreenPoint(slotCards[i],screen)) continue;
                 if (Selected.Data.Slot == slots[i]) EquipSelected();
                 return;
             }
@@ -422,7 +442,7 @@ namespace Nightfall
             foreach (var grid in weaponGrids) grid.Preview(null,0,0,false,false);
             personalGrid.Preview(null,0,0,false,false);
             foreach (var grid in storageGrids) grid.Preview(null, 0, 0, false, false);
-            boxView?.Preview(null, 0, 0, false, false);
+            foreach (var grid in targetGrids) grid.Preview(null, 0, 0, false, false);
             bool dragging = dragStarted && moved && mouse.leftButton.isPressed && Selected != null;
             if (dragging) UpdateDragIcon(cursor);
             else dragIcon.enabled = false;
@@ -462,7 +482,7 @@ namespace Nightfall
             }
             personalGrid.Render(Selected);
             foreach (var grid in storageGrids) grid.Render(Selected);
-            boxView?.Render(Selected);
+            RefreshTarget();
             for (int i = 0; i < slots.Length; i++)
             {
                 var item = equipment.Get(slots[i]);
