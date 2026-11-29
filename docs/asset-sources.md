@@ -64,13 +64,13 @@ The full FBX set (including accessory models) is now retained in Assets/Art/Ulti
 原始文件位于本地 `gcr-1.3.3-BETA.jar`。其中 `assets/gcr/model_assets/animation/m4a1_main.animation.json` 包含三段换弹动作，三段都给左右手臂节点 `INNER_L` 与 `INNER_R` 设置了位置和旋转关键帧。`assets/gcr/model_assets/gltf/arms.gltf` 的 Classic 与 Slim 手臂各自作为刚性方块随节点运动。工程内的 `Assets/GcrTrial/m4a1_main.glb` 已包含这些轨道。原渲染器按动画时间线的 `c_left_arm` 在护木的静止方臂与主体的动画方臂之间混合。两侧方臂坐标的原点都位于掌端，局部 +Y 指向肩端。当前工程将这三段来源切换时序保存在 `Assets/GcrTrial/events.json`。
 
 
-## 穿戴装备图标
+## 背包物品图标
 
-九张胸挂、背包和护甲图标由 OpenAI ImageGen 为本项目生成，按单件裁切为透明 PNG，保存在 `Assets/Resources/LootIcons/`。各槽位包含普通、精良、稀有三档装备。人物立绘和主武器缩略图取自本项目内方块祥子与 GCR 的游戏模型渲染。
+87 张物品图标使用 OpenAI ImageGen 为旧港绘制的原创平涂插画，按单件裁切为透明 PNG。同口径弹药共用盒型，以封条颜色和侧面数字区分等级。54 件搜刮物资、9 件穿戴装备和 19 种弹药位于 `Assets/Resources/LootIcons/`。M4A1 使用 `Assets/Resources/InventoryPrimaryWeapon.png`，其余四件武器使用 `Assets/Resources/Phase2Weapons/` 中的图标。人物立绘取自本项目内方块祥子模型渲染。
 
 ## 原型 2 武器模型
 
-MCX SPEAR 与 AKMN 使用本地 GCR 1.3.3-BETA 的游戏网格和贴图。该版本的武器名称表列有 M4A1、AK74M、AK24、MCX SPEAR、AKMN 五款长枪。随身手枪和短刀来自 Ultimate Guns Pack 的 `Pistol_1` 与 `Bayonet_2`（CC0）。四件模型及使用 Unity 渲染的透明背包图标位于 `Assets/Resources/Phase2Weapons/`。
+MCX SPEAR 与 AKMN 使用本地 GCR 1.3.3-BETA 的游戏网格和贴图。该版本的武器名称表列有 M4A1、AK74M、AK24、MCX SPEAR、AKMN 五款长枪。随身手枪和短刀来自 Ultimate Guns Pack 的 `Pistol_1` 与 `Bayonet_2`（CC0）。四件模型位于 `Assets/Resources/Phase2Weapons/`。
 
 原型采用 MCX SPEAR 的美军 M7 型号与 6.8×51 mm 弹族。弹药等级用于游戏内的护甲结算。[美国陆军的 M7 定型公告](https://www.army.mil/article/285678) · [SIG 的 MCX SPEAR 型号说明](https://www.sigsauer.com/media/sigsauer/resources/FULL_DEFENSE_CAT_26_PRINT.pdf)
 
