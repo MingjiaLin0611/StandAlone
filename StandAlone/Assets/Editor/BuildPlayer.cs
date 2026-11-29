@@ -20,6 +20,7 @@ public static class BuildPlayer
             throw new InvalidOperationException("Windows build failed: " + report.summary.result);
 
         File.Copy("Assets/Art/Character/Saki/模型说明.txt", Path.Combine(output, "Saki模型说明.txt"), true);
+        File.Copy("Assets/Art/Port/LICENSE.txt", Path.Combine(output, "Harbor vehicles - MIT.txt"), true);
         Debug.Log("NIGHTFALL_BUILD_READY " + output);
     }
 }

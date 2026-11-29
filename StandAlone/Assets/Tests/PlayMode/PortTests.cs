@@ -36,6 +36,11 @@ public class PortTests : GameInputFixture
         Assert.Greater(ground.size.z, 36f);
         Assert.AreEqual(8, objects.Count(t => t.name == "Cargo container"));
         var crates = objects.Select(t => t.GetComponent<LootContainer>()).Where(crate => crate != null);
+        Assert.AreEqual(16, crates.Count(), "Placed searchable containers, including supply and equipment crates");
+        var staging = GameObject.Find("Freight staging");
+        Assert.GreaterOrEqual(staging.transform.childCount, 75);
+        Assert.IsEmpty(staging.GetComponentsInChildren<LootContainer>(true));
+        Assert.GreaterOrEqual(GameObject.Find("Coastal shelterbelts").transform.childCount, 400);
         var supply = crates.Single(crate => crate.name == "Wearable supply crate");
         Assert.AreEqual(9, supply.Grid.Items.Count);
         Assert.IsTrue(supply.Grid.Items.All(item => item.Data.Slot.HasValue));
@@ -75,18 +80,15 @@ public class PortTests : GameInputFixture
         var containers = Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None);
         foreach (string name in new[] { "Parts rack", "Slatted crate", "Drum pallet", "Survey case" })
         {
-            var copies = containers.Where(c => c.name == name).ToArray();
-            Assert.GreaterOrEqual(copies.Length, 2, name);
-            Assert.AreNotSame(copies[0].Contents, copies[1].Contents);
-            foreach (var copy in copies)
-            {
-                var bounds = copy.GetComponent<BoxCollider>().bounds;
-                foreach (var box in copy.GetComponents<BoxCollider>()) bounds.Encapsulate(box.bounds);
-                var face = new Vector3(bounds.min.x, bounds.min.y + Mathf.Min(.9f, bounds.size.y * .55f), bounds.center.z);
-                Assert.IsTrue(Physics.Raycast(face - Vector3.right, Vector3.right, out var hit, 1.5f), name);
-                Assert.AreSame(copy, hit.collider.GetComponentInParent<LootContainer>());
-                Assert.IsNotEmpty(copy.Grid.Items);
-            }
+            var searchable = containers.Single(c => c.name == name);
+            Assert.Greater(GameObject.FindObjectsByType<Transform>(FindObjectsSortMode.None)
+                .Count(t => t.name == name && !t.GetComponent<LootContainer>()), 0, name);
+            var bounds = searchable.GetComponent<BoxCollider>().bounds;
+            foreach (var box in searchable.GetComponents<BoxCollider>()) bounds.Encapsulate(box.bounds);
+            var face = new Vector3(bounds.min.x, bounds.min.y + Mathf.Min(.9f, bounds.size.y * .55f), bounds.center.z);
+            Assert.IsTrue(Physics.Raycast(face - Vector3.right, Vector3.right, out var hit, 1.5f), name);
+            Assert.AreSame(searchable, hit.collider.GetComponentInParent<LootContainer>());
+            Assert.IsNotEmpty(searchable.Grid.Items);
         }
         yield return SceneManager.LoadSceneAsync("MainMenu");
     }

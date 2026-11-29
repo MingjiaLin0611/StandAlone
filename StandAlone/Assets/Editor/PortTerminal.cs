@@ -53,9 +53,10 @@ internal sealed partial class PortTerminal
         brick = Paint("Crane oxide red", "AA493A");
         blue = Paint("Roof enamel", "416B80");
         glass = Paint("Blue grey glazing", "5C8191", .66f);
-        turf = Paint("Grass verge", "829363");
+        turf = TexturedPaint("Grass verge", "sparse_grass.jpg", "D6D1AE", 3);
         leaf = Paint("Coastal foliage", "647A52");
         bark = Paint("Aged timber", "817360");
+        freightTimber = TexturedPaint("Freight timber", "raw_plank_wall/RawPlankWall.jpg", "BC956C", 1);
         cargo = new[] { Paint("Freight iron red", "9C5344"), Paint("Freight cobalt", "44647D"),
             Paint("Freight jade", "607F75"), Paint("Freight ochre", "BF944C") };
     }
@@ -89,6 +90,7 @@ internal sealed partial class PortTerminal
         FreightYard();
         TransitSheds();
         WarehouseCargo();
+        FreightStaging();
         Gatehouse();
         Loot();
     }
@@ -121,30 +123,39 @@ internal sealed partial class PortTerminal
         float inland = Mathf.SmoothStep(0, 1, distance / 150);
         float broad = Mathf.PerlinNoise((x + 410) * .009f, (z + 560) * .009f);
         float bank = Mathf.PerlinNoise((x + 220) * .023f, (z + 460) * .023f);
-        return -.75f + inland * (5 + 43 * broad + 9 * bank);
+        float shelf = Mathf.SmoothStep(0, 1, distance / 30);
+        float swale = Mathf.Pow(1 - Mathf.Abs(2 * bank - 1), 4);
+        return -.75f + inland * (5 + 43 * broad + 9 * bank)
+            + shelf * (6 * bank - 4 * swale);
     }
 
     void BuildHinterland()
     {
         // Vary the coastline beyond the engineered quay. The play surface and
         // its perimeter colliders stay level and independent of this backdrop.
-        const int columns = 54, rows = 101;
+        const int columns = 81, rows = 151;
         var vertices = new Vector3[columns * rows];
+        var uv = new Vector2[vertices.Length];
+        var blend = new Color[vertices.Length];
         var indices = new int[(columns - 1) * (rows - 1) * 6];
         int index = 0;
         for (int j = 0; j < rows; j++)
         {
-            float z = (j - rows / 2) * 12;
+            float z = (j - rows / 2) * 8;
             float shore = Mathf.SmoothStep(0, 1, (Mathf.Abs(z) - 72) / 72);
             float edge = -60 - shore * (22 + 51 * Mathf.PerlinNoise(z * .012f + 10, 3));
             for (int i = 0; i < columns; i++)
             {
-                float x = edge + i * 12;
+                float x = edge + i * 8;
                 int k = j * columns + i;
                 float y = HinterlandHeight(x, z);
                 if (i == 0) y = -3.5f;
                 else if (i == 1) y = Mathf.Lerp(y, -.4f, shore);
                 vertices[k] = new Vector3(x, y, z);
+                uv[k] = new Vector2(x, z);
+                float clearings = Mathf.PerlinNoise((x + 24) * .035f, (z + 173) * .035f);
+                float rocky = Mathf.InverseLerp(14, 33, y + 10 * clearings);
+                blend[k] = new Color(Mathf.SmoothStep(0, 1, clearings), rocky, 0, 1);
                 if (i == columns - 1 || j == rows - 1) continue;
                 indices[index++] = k;
                 indices[index++] = k + columns;
@@ -160,34 +171,16 @@ internal sealed partial class PortTerminal
         if (!mesh) mesh = new Mesh { name = "Coastal hinterland" };
         mesh.Clear();
         mesh.vertices = vertices;
+        mesh.uv = uv;
+        mesh.colors = blend;
         mesh.triangles = indices;
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
         if (AssetDatabase.Contains(mesh)) EditorUtility.SetDirty(mesh);
         else AssetDatabase.CreateAsset(mesh, path);
         horizon.AddComponent<MeshFilter>().sharedMesh = mesh;
-        horizon.AddComponent<MeshRenderer>().sharedMaterial = Paint("Coastal grass", "828A6B");
-
-        var hedges = new PortSection("Coastal shelterbelts", Vector3.zero);
-        var canopy = Paint("Distant canopy", "65745E");
-        Vector2[] stands = { new(-38, 107), new(38, 126), new(73, 84), new(96, 29),
-            new(97, -40), new(39, -106), new(-19, -121), new(31, 185), new(133, -15) };
-        var random = new System.Random(1421);
-        foreach (var stand in stands)
-        {
-            for (int k = 0; k < 5; k++)
-            {
-                float x = stand.x + (float)random.NextDouble() * 20 - 10;
-                float z = stand.y + (float)random.NextDouble() * 16 - 8;
-                float y = HinterlandHeight(x, z);
-                float height = 4 + (float)random.NextDouble() * 3.5f;
-                hedges.Box(bark, x, y + height * .25f, z, .34f, height * .5f, .34f);
-                hedges.Shape(k % 3 == 0 ? leaf : canopy, PrimitiveType.Sphere,
-                    new Vector3(x, y + height * .63f, z), new Vector3(height, height * .84f, height * .88f),
-                    Quaternion.identity);
-            }
-        }
-        hedges.Finish("Shelterbelts");
+        horizon.AddComponent<MeshRenderer>().sharedMaterial = HinterlandMaterial();
+        CoastalForest();
     }
     public void Daylight(Camera camera)
     {
@@ -262,7 +255,7 @@ internal sealed partial class PortTerminal
 
     void Perimeter()
     {
-        var p = new PortSection("Quay edge and perimeter", Vector3.zero, concrete);
+        var p = new PortSection("Quay edge and perimeter", Vector3.zero, concrete, turf);
         // A low solid curb and two rails run the full length of the waterside
         // edge. Other edges have continuous parapets behind the verges.
         p.Box(concrete, -59.7f, .19f, 0, .6f, .38f, 144, true);
@@ -280,14 +273,6 @@ internal sealed partial class PortTerminal
         foreach (int end in new[] { -72, 72 })
             p.Box(concrete, 0, .78f, end, 120, 1.56f, .42f, true);
         p.Box(turf, 56.7f, .055f, 0, 5.4f, .11f, 142);
-        for (int z = -62; z <= 62; z += 15)
-        {
-            p.Box(bark, 56.8f, 1.5f, z, .41f, 3, .41f, true);
-            p.Shape(leaf, PrimitiveType.Sphere, new Vector3(56.8f, 4.3f, z),
-                new Vector3(4, 4.4f, 3.6f), Quaternion.identity);
-            p.Shape(turf, PrimitiveType.Sphere, new Vector3(56.05f, 4, z + .65f),
-                new Vector3(2.65f, 3, 2.8f), Quaternion.identity);
-        }
         for (int z = -52; z < 70; z += 28)
         {
             p.Box(zinc, 10.7f, 3.4f, z, .18f, 6.8f, .18f, true);

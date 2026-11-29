@@ -30,7 +30,7 @@ internal sealed partial class PortTerminal
                 rack.Box(ochre, x, y, 0, .1f, .18f, 5.85f);
             foreach (float z in new[] { -1.95f, -.75f, 1.55f })
             {
-                rack.Box(bark, .12f, y + .38f, z, 1.1f, .64f, .95f, true);
+                rack.Box(freightTimber, .12f, y + .38f, z, 1.1f, .64f, .95f, true);
                 rack.Box(ivory, -.44f, y + .43f, z, .02f, .19f, .35f);
             }
         }
@@ -59,7 +59,7 @@ internal sealed partial class PortTerminal
         drums.Finish("Fuel drums on skids");
         ConfigureSupply(drums.root.AddComponent<LootContainer>(), "Drum pallet", "油料托盘", false, "tape", "wrench");
         CopyCargo(drums.root, 45, .06f, 20);
-        CopyCargo(drums.root, -33, 0, -17);
+        CopyCargo(drums.root, -30.4f, 0, -17);
         CopyCargo(drums.root, 15, 0, 45);
     }
 
@@ -67,12 +67,12 @@ internal sealed partial class PortTerminal
     {
         var crate = new PortSection("Slatted crate", new Vector3(30, .06f, 37));
         Pallet(crate);
-        crate.Box(bark, 0, .79f, 0, 1.84f, 1.18f, 1.16f, true);
+        crate.Box(freightTimber, 0, .79f, 0, 1.84f, 1.18f, 1.16f, true);
         foreach (int side in new[] { -1, 1 })
         {
             for (int i = 0; i < 6; i++)
-                crate.Box(bark, -.775f + i * .31f, .79f, side * .6f, .28f, 1.17f, .05f);
-            crate.Beam(bark, new Vector3(-.85f, .27f, side * .64f),
+                crate.Box(freightTimber, -.775f + i * .31f, .79f, side * .6f, .28f, 1.17f, .05f);
+            crate.Beam(freightTimber, new Vector3(-.85f, .27f, side * .64f),
                 new Vector3(.85f, 1.29f, side * .64f), .13f, .065f);
             crate.Box(zinc, side * .75f, 1.39f, 0, .06f, .035f, 1.25f);
         }
@@ -90,8 +90,8 @@ internal sealed partial class PortTerminal
         var axle = Quaternion.Euler(0, 0, 90);
         foreach (int side in new[] { -1, 1 })
         {
-            reel.Box(bark, 0, .12f, side * .47f, 1.85f, .24f, .23f, true);
-            reel.Shape(bark, PrimitiveType.Cylinder, new Vector3(side * .7f, 1, 0),
+            reel.Box(freightTimber, 0, .12f, side * .47f, 1.85f, .24f, .23f, true);
+            reel.Shape(freightTimber, PrimitiveType.Cylinder, new Vector3(side * .7f, 1, 0),
                 new Vector3(1.95f, .08f, 1.95f), axle);
             reel.Shape(steel, PrimitiveType.Cylinder, new Vector3(side * .79f, 1, 0),
                 new Vector3(.35f, .035f, .35f), axle);
@@ -152,9 +152,9 @@ internal sealed partial class PortTerminal
     void Pallet(PortSection section)
     {
         foreach (float x in new[] { -.79f, 0, .79f })
-            section.Box(bark, x, .065f, 0, .16f, .13f, 1.4f);
+            section.Box(freightTimber, x, .065f, 0, .16f, .13f, 1.4f);
         for (int i = 0; i < 6; i++)
-            section.Box(bark, 0, .165f, -.6f + .24f * i, 2, .07f, .2f);
+            section.Box(freightTimber, 0, .165f, -.6f + .24f * i, 2, .07f, .2f);
         section.Collider(new Vector3(0, .1f, 0), new Vector3(2, .2f, 1.4f));
     }
 
@@ -168,5 +168,7 @@ internal sealed partial class PortTerminal
     {
         var copy = Object.Instantiate(template, new Vector3(x, y, z), Quaternion.identity);
         copy.name = template.name;
+        if (copy.TryGetComponent<LootContainer>(out var supply))
+            Object.DestroyImmediate(supply);
     }
 }
