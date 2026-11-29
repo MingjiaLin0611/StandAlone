@@ -102,3 +102,13 @@ AKMN 与 MCX SPEAR 的第一人称整枪后坐来自 GCR 的运行时表现层�
 | RangeHit | 靶场与旧港共用工程原有的 `Assets/Audio/Weapons/RangeHit.wav`，随 X 命中标记播放。 |
 | BodyHit（玩家受伤） | [qubodup 的 Punch 1](https://freesound.org/people/qubodup/sounds/773737/) |
 | HardHit | [Johnnyfarmer 的 Metal Hit Cartoon](https://freesound.org/people/Johnnyfarmer/sounds/209771/)，仅取撞击起音 |
+
+## 旧港可搜刮箱体
+
+六个编号物资箱轮换使用旧木箱、运输木箱和硬质物资箱。穿戴装备箱使用长箱，码头补给箱使用旧木箱，港务封存箱使用带横扣的箱体。[旧港实景](screenshots/old-port-loot-crates.jpg)
+
+| 工程资产 | 原件、作者及许可 |
+| --- | --- |
+| HarborChest.glb | James Ray Cock 的 Wooden Crate 01，CC0。合并原版 glTF、网格缓冲与 1K 漫反射、法线和 AO/粗糙度/金属度贴图为 GLB，下载时逐件核对 MD5。[Poly Haven](https://polyhaven.com/a/wooden_crate_01) |
+| TransitCrate.glb | Quaternius 的 Ultimate Fantasy RTS，CC0。采用 real_time_strategy_pack/Crate.glb。[作者资源页](https://quaternius.com/packs/ultimatefantasyrts.html) |
+| FieldBox.glb、EquipmentCase.glb、ArchiveCase.glb | Quaternius 的 Ultimate Modular Sci-Fi Pack，CC0。分别采用 modular_sci_fi 下的 Props_Crate、Props_CrateLong 和 Props_Chest，使用原配材质。[作者资源页](https://quaternius.com/packs/ultimatemodularscifi.html) · [GLB 版本与授权清单](https://github.com/trebeljahr/quaternius-showcase/blob/0128ca510d653bb04d6d1e4885bd8890b5050b4f/LICENSES.md) |

@@ -480,46 +480,39 @@ internal sealed partial class PortTerminal
     }
     void Loot()
     {
+        PlaceStorageCrates();
+        PrototypeBuilder.PlaceSupplyCrates(new Vector3(-7, .45f, -35.5f), new Vector3(-4.7f, .297f, -35.5f));
+        PlaceFallenPatrol();
+    }
+
+    internal static void PlaceStorageCrates()
+    {
         Vector3[] positions = {
             new(-10, 0, -32), new(-25, 0, -7), new(16, 0, -12),
             new(-31, 0, 13), new(17, 0, 38), new(-9, 0, 49)
         };
-        var p = new PortSection("Loot crate 1", positions[0] + Vector3.up * .45f);
-        p.Box(bark, 0, 0, 0, 1.1f, .9f, .85f, true);
-        p.Box(steel, 0, .46f, 0, 1.15f, .08f, .9f);
-        foreach (float x in new[] { -.38f, .38f })
-        {
-            p.Box(zinc, x, 0, -.431f, .06f, .9f, .04f);
-            p.Box(zinc, x, .51f, 0, .06f, .02f, .89f);
-        }
-        p.Box(ivory, 0, .06f, -.431f, .42f, .16f, .025f);
-        p.Box(ochre, -.16f, .06f, -.449f, .065f, .16f, .02f);
-        p.Finish("Supply crate");
-        var first = p.root.AddComponent<LootContainer>();
+        string[] models = { "HarborChest", "TransitCrate", "FieldBox" };
         for (int i = 0; i < positions.Length; i++)
         {
-            var crate = i == 0 ? first : Object.Instantiate(first, positions[i] + Vector3.up * .45f, Quaternion.identity);
-            crate.name = "Loot crate " + (i + 1);
+            var crate = StorageCrate("Loot crate " + (i + 1), models[i % models.Length], positions[i], 1.1f);
             crate.group = i;
             crate.displayName = "旧港物资箱 " + (i + 1).ToString("00");
         }
 
-        PrototypeBuilder.PlaceSupplyCrates(new Vector3(-7, .45f, -35.5f), new Vector3(-4.7f, .297f, -35.5f));
-        AddSupply(first, new Vector3(-9.5f, .45f, -35.5f), "Wearable supply crate", "穿戴装备箱", false,
+        ConfigureSupply(StorageCrate("Wearable supply crate", "EquipmentCase", new Vector3(-9.5f, 0, -35.5f), 1.45f), "Wearable supply crate", "穿戴装备箱", false,
             new[] {
                 "chest_canvas", "bag_sling", "armor_duty",
                 "chest_patrol", "bag_hiking", "chest_modular",
                 "armor_patrol", "bag_expedition", "armor_heavy"
             });
-        AddSupply(first, new Vector3(-12f, .45f, -35.5f), "Harbor provisions", "码头补给箱", false,
+        ConfigureSupply(StorageCrate("Harbor provisions", "HarborChest", new Vector3(-12f, 0, -35.5f), 1.25f), "Harbor provisions", "码头补给箱", false,
             new[] {
                 "usb", "mouse", "beans", "bread", "juice", "soda", "mess_tin", "dog_tag",
                 "wrench", "hex_nut", "tape", "gauze", "toothbrush", "pencil", "bearing",
                 "gear", "seeds", "trowel", "cards", "ring", "pearl"
             });
-        AddSupply(first, new Vector3(-10.5f, .45f, 49), "Sealed harbor archive", "港务封存箱", true,
+        ConfigureSupply(StorageCrate("Sealed harbor archive", "ArchiveCase", new Vector3(-10.5f, 0, 49), 1.15f), "Sealed harbor archive", "港务封存箱", true,
             new[] { "medal", "sealed_chip", "archive_seal" });
-        PlaceFallenPatrol();
     }
 
     void PlaceFallenPatrol()
@@ -603,11 +596,23 @@ internal sealed partial class PortTerminal
         config.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    static void AddSupply(LootContainer template, Vector3 position, string objectName, string label,
-        bool allowsRestrictedLoot, string[] ids)
+    static LootContainer StorageCrate(string name, string modelName, Vector3 basePosition, float width)
     {
-        var supply = Object.Instantiate(template, position, Quaternion.identity);
-        ConfigureSupply(supply, objectName, label, allowsRestrictedLoot, ids);
+        var root = new GameObject(name);
+        var asset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Port/Containers/" + modelName + ".glb");
+        var model = (GameObject)PrefabUtility.InstantiatePrefab(asset, root.transform);
+        var renderers = model.GetComponentsInChildren<MeshRenderer>();
+        var bounds = renderers[0].bounds;
+        foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+        float scale = width / Mathf.Max(bounds.size.x, bounds.size.z);
+        var baseCenter = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+        model.transform.localPosition = (model.transform.localPosition - baseCenter) * scale;
+        model.transform.localScale *= scale;
+        var collider = root.AddComponent<BoxCollider>();
+        collider.size = bounds.size * scale;
+        collider.center = Vector3.up * (collider.size.y * .5f);
+        root.transform.position = basePosition;
+        return root.AddComponent<LootContainer>();
     }
 
     static void ConfigureSupply(LootContainer supply, string objectName, string label,
