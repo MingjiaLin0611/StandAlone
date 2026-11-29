@@ -30,6 +30,24 @@ public static class GcrRifle
         EditorSceneManager.SaveScene(scene);
     }
 
+    internal static GameObject AssembleM4(Transform root, out Transform muzzle, out Transform magazine)
+    {
+        var main = Part("m4a1_main", root);
+        var t = main.transform;
+        t.localScale = Vector3.one * .11f;
+        t.localRotation = Quaternion.Euler(0, 180, 0);
+        t.localPosition = new Vector3(0, .07f, -.01f);
+        var barrel = Part("m4_profile_fsb_barrel", Node(t, "BARREL"));
+        var flash = Part("a2_flash_hider", Node(barrel.transform, "MUZZLE"));
+        muzzle = Node(flash.transform, "MUZZLE_FLASH");
+        magazine = Part("stanag_mag_30r", Node(t, "MAG")).transform;
+        Part("car_15_handguard", Node(t, "HANDGUARD"));
+        Part("ar_marine_stock", Node(t, "STOCK"));
+        Part("a2_pistol_grip", Node(t, "REAR_GRIP"));
+        Part("a2_carry_handle", Node(t, "SCOPE"));
+        return main;
+    }
+
     public static void Attach(PlayerWeapon gun)
     {
         var root=gun.weaponRoot;
@@ -37,22 +55,13 @@ public static class GcrRifle
         foreach(var r in root.GetComponentsInChildren<Renderer>())r.enabled=false;
         var trial=gun.gameObject.AddComponent<GcrView>();gun.equipmentView=trial;trial.gun=gun;
         trial.leftWrist=Node(root,"Left wrist");trial.rightWrist=Node(root,"Right wrist");
-        var main=Part("m4a1_main",root);trial.receiver=main;
-        var t=main.transform;
-        t.localScale=Vector3.one*.11f;
-        t.localRotation=Quaternion.Euler(0,180,0);
-        t.localPosition=new Vector3(0,.07f,-.01f);
-        var barrel=Part("m4_profile_fsb_barrel",Node(t,"BARREL"));
-        var flash=Part("a2_flash_hider",Node(barrel.transform,"MUZZLE"));
-        gun.muzzle=Node(flash.transform,"MUZZLE_FLASH");
+        var main = AssembleM4(root, out var muzzle, out trial.magazine);
+        gun.muzzle = muzzle;
+        trial.receiver = main;
+        var t = main.transform;
         trial.support=Node(t,"INNER_L");trial.rightGrip=Node(t,"INNER_R");
         trial.magSocket=Node(t,"MAG");trial.barrelSocket=Node(t,"HANDGUARD");
         trial.cameraBone=Node(t,"camera");
-        trial.magazine=Part("stanag_mag_30r",trial.magSocket).transform;
-        Part("car_15_handguard",trial.barrelSocket);
-        Part("ar_marine_stock",Node(t,"STOCK"));
-        Part("a2_pistol_grip",Node(t,"REAR_GRIP"));
-        Part("a2_carry_handle",Node(t,"SCOPE"));
         trial.clips=AssetDatabase.LoadAllAssetsAtPath(Art+"m4a1_main.glb").OfType<AnimationClip>().ToArray();
         foreach(var c in trial.clips)
         {

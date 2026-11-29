@@ -4,7 +4,9 @@ namespace Nightfall
 {
     public sealed class HitPointState
     {
-        public float Current { get; private set; } = 100f;
+        public float Current { get; private set; }
+
+        public HitPointState(float initial = 100f) => Current = initial;
 
         public void ApplyHit(float damage, int roundLevel, GridItem armor)
         {

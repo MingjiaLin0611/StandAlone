@@ -199,7 +199,7 @@ namespace Nightfall
             if (!aim.blocked && aim.hit.collider && !aim.hit.collider.transform.IsChildOf(motor.transform) &&
                 Vector3.Distance(motor.view.transform.position, aim.point) <= 1.5f)
             {
-                aim.hit.collider.GetComponentInParent<HitPoints>()?.ApplyHit(12f, 1);
+                aim.hit.collider.GetComponentInParent<HitPoints>()?.ApplyWeaponHit(aim.hit, 12f, 1);
                 SurfaceHit?.Invoke(aim.hit.collider);
             }
             return true;
@@ -245,7 +245,7 @@ namespace Nightfall
             if (aim.hit.collider)
             {
                 impacts.Place(aim.hit);
-                aim.hit.collider.GetComponentInParent<HitPoints>()?.ApplyHit(20f, State.LastFiredRound.AmmoTier);
+                aim.hit.collider.GetComponentInParent<HitPoints>()?.ApplyWeaponHit(aim.hit, WeaponState.BulletDamage, State.LastFiredRound.AmmoTier);
                 SurfaceHit?.Invoke(aim.hit.collider);
             }
             tracer.SetPosition(0, muzzle.position);

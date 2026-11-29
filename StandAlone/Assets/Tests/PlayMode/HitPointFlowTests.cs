@@ -47,11 +47,11 @@ public class HitPointFlowTests : GameInputFixture
         try
         {
             player.ApplyHit(20f, 1);
-            Assert.AreEqual(98f, player.Current);
+            Assert.AreEqual(9998f, player.Current);
             Assert.AreEqual(80f, armor.Durability);
             Assert.IsTrue(loadout.TryUnequip(WearableSlot.Armor, returnGrid));
             player.ApplyHit(20f, 1);
-            Assert.AreEqual(78f, player.Current);
+            Assert.AreEqual(9978f, player.Current);
             Assert.AreEqual(80f, armor.Durability);
         }
         finally

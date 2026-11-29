@@ -9,6 +9,40 @@ using UnityEngine.TestTools;
 public class HarborGuardTests : GameInputFixture
 {
     [UnityTest]
+    public IEnumerator PlayerRifleHitsTheGuardsHeadChestArmsAndLegs()
+    {
+        yield return SceneManager.LoadSceneAsync("TestMap");
+        yield return null;
+        var guard = Object.FindFirstObjectByType<HarborGuard>();
+        var gun = Object.FindFirstObjectByType<PlayerWeapon>();
+        guard.enabled = false;
+        guard.GetComponent<NavMeshAgent>().isStopped = true;
+        var motor = gun.motor;
+        motor.GetComponent<PlayerPerspective>().SetThirdPerson(false);
+        var controller = motor.GetComponent<CharacterController>();
+        controller.enabled = false;
+        motor.transform.SetPositionAndRotation(guard.transform.position - guard.transform.forward * 5f, guard.transform.rotation);
+        controller.enabled = true;
+        motor.SetInputEnabled(true);
+        var hits = new[] {
+            (new Vector3(0, 1.55f, 0), 40f),
+            (new Vector3(0, 1.14f, 0), 24f),
+            (new Vector3(.26f, 1.05f, .07f), 16f),
+            (new Vector3(-.13f, .48f, 0), 16f)
+        };
+        foreach (var (point, damage) in hits)
+        {
+            motor.view.transform.LookAt(guard.transform.TransformPoint(point));
+            Physics.SyncTransforms();
+            float before = guard.Current;
+            for (int i = 0; i < Mathf.CeilToInt(.2f / Time.deltaTime); i++)
+                gun.SendMessage("UpdateWeapon", true);
+            Assert.IsTrue(gun.TryShoot(), $"Shot failed at {point}");
+            Assert.AreEqual(before - damage, guard.Current, $"Hit at {point}");
+        }
+    }
+
+    [UnityTest]
     public IEnumerator GuardUsesSightAndSearchesOnlyTheLastSeenPosition()
     {
         yield return SceneManager.LoadSceneAsync("TestMap");
@@ -44,11 +78,13 @@ public class HarborGuardTests : GameInputFixture
         Move(new Vector3(19.5f, .12f, -39));
         var health = player.GetComponent<HitPoints>();
         float before = health.Current;
+        Assert.AreEqual(10000f, before);
+        Assert.AreEqual(100f, guard.Current);
         // Keep patrol heading facing the door while the player is being acquired.
         agent.updateRotation = false;
         var cover = new GameObject("Muzzle-height cover").AddComponent<BoxCollider>();
-        cover.transform.SetParent(guard.muzzle, false);
-        cover.transform.localPosition = Vector3.forward * .3f;
+        cover.transform.SetParent(guard.transform, false);
+        cover.transform.position = guard.muzzle.position + guard.transform.forward * .3f;
         cover.size = new Vector3(1f, .18f, .08f);
         yield return new WaitForSeconds(.85f);
         Assert.AreEqual(GuardState.Engage, guard.Brain.State);
@@ -76,9 +112,14 @@ public class HarborGuardTests : GameInputFixture
         yield return null;
         Assert.IsFalse(agent.enabled);
         var drop = guard.GetComponentInChildren<LootContainer>();
-        Assert.AreEqual("armor_patrol", drop.Grid.Items[0].Data.Id);
+        Assert.AreEqual(1, drop.Grid.Items.Count);
+        Assert.AreEqual("weapon_m4a1", drop.Grid.Items[0].Data.Id);
         Assert.IsFalse(drop.Grid.Items[0].Revealed);
-        Assert.Less(drop.Grid.Items[0].Durability, drop.Grid.Items[0].MaxDurability);
+        var magazine = drop.Grid.Items[0].Magazine;
+        Assert.AreEqual(AmmoFamily.Nato556, magazine.Family);
+        Assert.Less(magazine.Rounds, magazine.MagazineCapacity);
+        if (InventorySession.Equipment.Get(WearableSlot.Armor) == null)
+            Assert.AreEqual((magazine.MagazineCapacity - magazine.Rounds) * 24f, before - after);
         Assert.IsFalse(guard.enabled);
     }
 }

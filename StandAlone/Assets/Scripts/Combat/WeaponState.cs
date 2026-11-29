@@ -42,6 +42,7 @@ namespace Nightfall
 
     public sealed class WeaponState
     {
+        public const float BulletDamage = 20f;
         public const int Capacity = 30;
         public const int RoundsPerMinute = 850;
         public const float ShotInterval = 60f / RoundsPerMinute;

@@ -41,11 +41,12 @@ namespace Nightfall
             return new LootContents(grid);
         }
 
-        internal static LootContents FromGuardArmor(GridItem armor)
+        internal static LootContents FromGuardWeapon(GridItem weapon)
         {
             var grid = new GridInventory(8, 8);
-            armor.Revealed = false;
-            if (!grid.TryPack(armor)) throw new InvalidOperationException("Guard armor does not fit.");
+            weapon.Magazine.EndUse();
+            weapon.Revealed = false;
+            if (!grid.TryPack(weapon)) throw new InvalidOperationException("Guard weapon does not fit.");
             return new LootContents(grid);
         }
 

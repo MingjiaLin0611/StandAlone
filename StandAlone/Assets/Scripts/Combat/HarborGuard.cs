@@ -3,7 +3,7 @@ using UnityEngine.AI;
 
 namespace Nightfall
 {
-    [RequireComponent(typeof(NavMeshAgent), typeof(CapsuleCollider))]
+    [RequireComponent(typeof(NavMeshAgent))]
     public sealed class HarborGuard : HitPoints
     {
         public CharacterController target;
@@ -12,8 +12,12 @@ namespace Nightfall
         public Vector3[] patrol;
         public SceneView scene;
         public EnemyBrain Brain { get; } = new();
-        protected override GridItem Armor => armor;
-        readonly GridItem armor = new(ItemCatalog.Get("armor_patrol"));
+        protected override GridItem Armor => null;
+        readonly GridItem rifle = new(ItemCatalog.Get("weapon_m4a1"));
+        public AudioClip shotSound;
+        AudioSource gunAudio;
+        BodyHitZone[] zones;
+        int shotMask;
         NavMeshPath path;
         NavMeshAgent agent;
         HitPoints playerHealth;
@@ -21,11 +25,16 @@ namespace Nightfall
         Vector3 destination;
         bool hasDestination;
         int waypoint;
-        float dwell, nextShot, repath, flashUntil;
+        float dwell, repath, flashUntil;
         GuardState previous;
 
         void Start()
         {
+            zones = GetComponentsInChildren<BodyHitZone>();
+            shotMask = (Physics.DefaultRaycastLayers | (1 << target.gameObject.layer)) & ~(1 << zones[0].gameObject.layer);
+            gunAudio = muzzle.gameObject.AddComponent<AudioSource>();
+            gunAudio.spatialBlend = 1f;
+            gunAudio.volume = PlayerWeapon.WeaponVolumeScale;
             path = new NavMeshPath();
             agent = GetComponent<NavMeshAgent>();
             playerHealth = target.GetComponent<HitPoints>();
@@ -41,7 +50,7 @@ namespace Nightfall
             if (Current <= 0f)
             {
                 agent.enabled = false;
-                GetComponent<CapsuleCollider>().enabled = false;
+                foreach (var zone in zones) zone.GetComponent<Collider>().enabled = false;
                 model.localRotation = Quaternion.Euler(-90f, 0f, 0f);
                 model.localPosition = Vector3.up * .24f;
                 shotFlash.enabled = false;
@@ -49,7 +58,7 @@ namespace Nightfall
                 body.center = Vector3.up * .85f;
                 body.size = new Vector3(.5f, 1.7f, .4f);
                 var loot = model.gameObject.AddComponent<LootContainer>();
-                loot.SetContents("阵亡南仓守卫", LootContents.FromGuardArmor(armor));
+                loot.SetContents("阵亡南仓守卫", LootContents.FromGuardWeapon(rifle));
                 enabled = false;
                 return;
             }
@@ -67,7 +76,7 @@ namespace Nightfall
             var eye = transform.position + Vector3.up * 1.56f;
             var sight = chest - eye;
             bool visible = playerHealth && playerHealth.Current > 0f && sight.sqrMagnitude <= 24f * 24f
-                && Vector3.Angle(transform.forward, sight) <= 60f && HitsPlayer(eye, chest);
+                && Vector3.Angle(transform.forward, sight) <= 60f && HitsPlayer(eye, chest, out _);
             Brain.Observe(visible, visible ? target.transform.position : default, Time.deltaTime);
             if (previous != Brain.State)
             {
@@ -102,15 +111,15 @@ namespace Nightfall
                     if (heading.sqrMagnitude > .001f)
                         transform.rotation = Quaternion.RotateTowards(transform.rotation,
                             Quaternion.LookRotation(heading), 240f * Time.deltaTime);
-                    var breech = transform.position + Vector3.up * muzzle.localPosition.y;
-                    if (Time.time >= nextShot && Vector3.Angle(transform.forward, heading) < 10f
-                        && !Physics.Linecast(breech, muzzle.position, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                        && HitsPlayer(muzzle.position, chest))
+                    var breech = transform.position + Vector3.up * (muzzle.position.y - transform.position.y);
+                    if (Vector3.Angle(transform.forward, heading) < 10f
+                        && !Physics.Linecast(breech, muzzle.position, shotMask, QueryTriggerInteraction.Ignore)
+                        && HitsPlayer(muzzle.position, chest, out var hit) && rifle.Magazine.TryFire(Time.time))
                     {
-                        playerHealth.ApplyHit(10f, 1);
+                        playerHealth.ApplyWeaponHit(hit, WeaponState.BulletDamage, rifle.Magazine.LastFiredRound.AmmoTier);
+                        if (shotSound) gunAudio.PlayOneShot(shotSound);
                         flashUntil = Time.time + .08f;
                         shotFlash.enabled = true;
-                        nextShot = Time.time + 1.2f;
                     }
                     break;
                 case GuardState.Investigate:
@@ -120,13 +129,12 @@ namespace Nightfall
             }
         }
 
-        bool HitsPlayer(Vector3 origin, Vector3 chest)
+        bool HitsPlayer(Vector3 origin, Vector3 chest, out RaycastHit hit)
         {
             Vector3 delta = chest - origin;
             // The player's controller is on Ignore Raycast to avoid blocking their own shots.
-            int mask = Physics.DefaultRaycastLayers | (1 << target.gameObject.layer);
-            return Physics.Raycast(origin, delta.normalized, out var hit, delta.magnitude + .05f,
-                mask, QueryTriggerInteraction.Ignore) && hit.collider == target;
+            return Physics.Raycast(origin, delta.normalized, out hit, delta.magnitude + .05f,
+                shotMask, QueryTriggerInteraction.Ignore) && hit.collider == target;
         }
 
         bool Arrived() => hasDestination && !agent.pathPending &&
