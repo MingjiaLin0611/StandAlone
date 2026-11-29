@@ -52,6 +52,22 @@ public class HarborGuardTests : GameInputFixture
             marker.alpha = 0;
             Assert.IsTrue(gun.TryShoot(), $"Shot failed at {point}");
             Assert.AreEqual(1f, marker.alpha, "The guard hit zone triggers the shared X");
+            var strokes = marker.GetComponentsInChildren<UnityEngine.UI.Image>();
+            Assert.AreEqual(bone == HumanBodyBones.Head ? 8 : 4, strokes.Length);
+            if (bone == HumanBodyBones.Head)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    var a = strokes[2 * i].rectTransform;
+                    var b = strokes[2 * i + 1].rectTransform;
+                    var rotation = Quaternion.Euler(0, 0, 45 + 90 * i);
+                    Assert.Less(Quaternion.Angle(a.localRotation, rotation), .1f);
+                    Assert.Less(Quaternion.Angle(a.localRotation, b.localRotation), .1f);
+                    Vector2 gap = Quaternion.Inverse(rotation) * (b.anchoredPosition - a.anchoredPosition);
+                    Assert.AreEqual(0f, gap.x, .01f);
+                    Assert.Greater(Mathf.Abs(gap.y), a.sizeDelta.y);
+                }
+            }
             Assert.IsNull(GameObject.Find("Impact audio"), "A guard hit should only play the confirmation cue");
             Assert.AreEqual(before - damage, guard.Current, $"Hit at {point}");
         }

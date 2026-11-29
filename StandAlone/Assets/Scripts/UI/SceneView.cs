@@ -78,11 +78,6 @@ namespace Nightfall
             Ui.Panel(dialog, new Vector2(.09f, .677f), new Vector2(.91f, .68f), Ui.Line);
             Ui.Label(dialog, "WASD 移动    Shift 奔跑    Ctrl 静步\nC 蹲起    Q / E 探头    Tab 背包\nEnter 切换人称    点按右键开关镜，第三人称长按肩射",
                 new Vector2(.09f, .51f), new Vector2(.93f, .67f), 19, Ui.Muted);
-            var shoes = Ui.Button(dialog, "脚步音色", new Vector2(.09f, .40f), new Vector2(.91f, .50f), null);
-            var shoeLabel = shoes.GetComponentInChildren<Text>();
-            void ShowShoes() => shoeLabel.text = GameplayFoley.HighHeels ? "脚步音色　高跟鞋" : "脚步音色　普通鞋";
-            ShowShoes();
-            shoes.onClick.AddListener(() => { GameplayFoley.ToggleShoes(); ShowShoes(); });
             Ui.Button(dialog, "继续", new Vector2(.09f, .265f), new Vector2(.91f, .395f),
                 () => SetPause(false), true);
             Ui.Button(dialog, "返回主菜单", new Vector2(.09f, .095f), new Vector2(.91f, .225f),

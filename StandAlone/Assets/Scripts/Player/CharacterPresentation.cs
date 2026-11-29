@@ -46,7 +46,6 @@ namespace Nightfall
         float runContactWeight;
         Vector3 travelDirection;
         RunFootContacts.Stride stride;
-        FootstepTrack steps;
         internal Vector3 CameraBob { get; private set; }
 
         // Invert the presentation-only transform for simulation and world-camera tracks.
@@ -58,11 +57,7 @@ namespace Nightfall
 
         void Start()
         {
-            if (motor)
-            {
-                aimPerspective = motor.GetComponent<PlayerPerspective>();
-                steps = new FootstepTrack(gameObject, false);
-            }
+            if (motor) aimPerspective = motor.GetComponent<PlayerPerspective>();
             var profile = Resources.Load<CharacterProfile>("ActiveCharacter");
             if (!profile || !profile.prefab || !profile.controller)
             {
@@ -230,12 +225,11 @@ namespace Nightfall
         // samples its clip and before CharacterGrip solves the elbows and fingers.
         void LateUpdate()
         {
-            if (steps != null && Animator)
+            if (motor && Animator)
             {
                 float speed = motor.LocalVelocity.magnitude;
                 bool moving = motor.InputEnabled && motor.IsGrounded && !motor.IsJumping && speed > .15f && Time.deltaTime > 0;
                 var state = Animator.GetCurrentAnimatorStateInfo(0);
-                steps.Sample(state, moving, GameplayFoley.HighHeels, motor.Quiet || motor.Crouched ? .13f : motor.IsSprinting ? .40f : .26f);
                 float phase = state.normalizedTime * 2 * Mathf.PI;
                 float amplitude = moving ? Mathf.Lerp(.012f, .032f, Mathf.InverseLerp(1.5f, 6f, speed)) : 0f;
                 if (aimPerspective.SightsOpen || motor.Quiet || motor.Crouched) amplitude *= .32f;

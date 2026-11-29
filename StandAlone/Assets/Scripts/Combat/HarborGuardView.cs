@@ -14,7 +14,6 @@ namespace Nightfall
         NavMeshAgent agent;
         Animator animator;
         CharacterGrip grip;
-        FootstepTrack steps;
         Transform shoulder;
         Quaternion carryRotation;
         float shotTime = float.PositiveInfinity;
@@ -27,7 +26,6 @@ namespace Nightfall
             guard = GetComponentInParent<HarborGuard>();
             agent = guard.GetComponent<NavMeshAgent>();
             animator = GetComponent<Animator>();
-            steps = new FootstepTrack(gameObject, true);
             grip = GetComponent<CharacterGrip>();
             shoulder = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
             carryRotation = mount.localRotation;
@@ -54,8 +52,6 @@ namespace Nightfall
 
         void LateUpdate()
         {
-            steps.Sample(animator.GetCurrentAnimatorStateInfo(0),
-                !guard.scene.IsPaused && agent.enabled && agent.isOnNavMesh && agent.velocity.sqrMagnitude > .04f, false, .3f);
             if (guard.scene.IsPaused) return;
             basePose.SampleAnimation(receiver, 0);
             float recoil = 0;
