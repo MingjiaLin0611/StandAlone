@@ -1,5 +1,17 @@
 # Verification
 
+## 2026-11-29 · 原型 2 穿戴、敌军搜刮与跑步联调
+
+从原型 2 的 `bf87122` 开发，合并后验证的玩法源码为 `f87bb0a`。Unity 6000.3.28f1 全量 EditMode **134/134**、PlayMode **70/70** 通过，零跳过。导航、移动、库存和武器四组规则检查均通过。
+
+- 两种角色均验证三档胸挂、背包与护甲的替换、卸下、奔跑、换弹和人称切换。原版长发会盖住背包边缘，持枪时前臂会遮住部分胸袋。[装备正背面与动作对照](screenshots/prototype2-wearables.jpg)
+- 旧港出港路牌下放置了一名阵亡巡逻兵。实景测试在物资箱、巡逻兵和个人背包之间切换，核对右栏显示、物品归属和各目标独立的搜索进度。[巡逻兵位置与外观](screenshots/prototype2-fallen-patrol.png)
+- 第三人称平地直跑两秒，在 30、60、120 FPS 下均前进 12.0000 米。原版各记录 7 个完整支撑期，校准前鞋底最大滑动分别为 7.12、8.07、8.07 厘米。方块版校准后各记录 9 个完整支撑期，校准前最大滑动分别为 21.79、24.77、24.77 厘米。校准后两种角色在三档帧率的最大滑动均小于 0.1 毫米。[原版侧视对比](screenshots/prototype2-saki-run.mp4) · [方块侧视对比](screenshots/prototype2-block-run.mp4)
+
+Windows x64 独立测试程序 **3/3** 通过，覆盖箱子与巡逻兵切换、三栏收纳与换装、在旧港换甲受击后经主菜单进入靶场、从库存装填并射击带甲靶。可用 `tools/Test-WindowsGameplay.ps1` 重跑。交付包通过 `BuildPlayer.Windows` 单独构建，完整目录为 `Builds/StandAlone-Windows/`，共 193 个文件，独立程序通过静音启动检查。交付包 `Nightfall.Runtime.dll` 的 SHA-256 为 `b989250b8de203e017b31a5599f04bcd7d3a416b5c61f24b3216ead4957c073d`。
+
+测试、截图、构建与启动均使用 `NIGHTFALL_MUTE_AUDIO=1` 和 `-nosound`。编辑器与交付包日志在本机 `staging/proto2-release/`，独立测试程序结果在 `staging/windows-gameplay/4e01cabda69a4ace8186a29a61692938/gameplay.xml`。穿戴外观与操作手感仍待玩家试玩反馈。
+
 ## 2026-11-28 · 光学瞄具、机械瞄具与第一人称握持
 
 在旧港用同一机位检查两种取景。MCX SPEAR 从已装 EOTech 的模型读取瞄具中心，AKMN 使用机匣上的机械瞄具定位点，M4A1 使用提把照门定位点，手枪使用静态模型的准星尖端。截图在手臂蒙皮更新之后采集，从左到右为 MCX、AKMN、手枪。[开镜实拍对比](screenshots/prototype2-sights.jpg)

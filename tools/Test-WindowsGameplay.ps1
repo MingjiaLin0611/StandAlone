@@ -1,7 +1,7 @@
 param(
     [string]$Editor = "C:/Program Files/Unity/Hub/Editor/6000.3.28f1/Editor/Unity.exe",
     [string]$OutputDirectory,
-    [string]$TestFilter = "PortToRangeEquipmentTests;WearableWindowTests.SearchEquipSwapAndReopenWornStorageInMenu"
+    [string]$TestFilter = "PortToRangeEquipmentTests;WearableWindowTests.SearchEquipSwapAndReopenWornStorageInMenu;InventoryFlowTests.SearchSwitchesBetweenCrateAndFallenPatrol"
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
