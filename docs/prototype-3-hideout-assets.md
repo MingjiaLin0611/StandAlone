@@ -10,8 +10,8 @@
 | --- | --- | --- |
 | 入口灯座 | `pull_chain_light_socket` · Josh Dean | 瓷座直径约 0.110 m，含拉链高约 0.165 m。灯座与拉链共 10,902 个三角形，优先用于入口近景。[资源页](https://polyhaven.com/a/pull_chain_light_socket) |
 | 入口灯泡 | `lightbulb_01` · Josh Dean | 直径约 0.060 m，高约 0.100 m，4,372 个三角形。灯泡含半透明玻璃和自发光贴图，现场暖光仍由藏身处的点光源控制。[资源页](https://polyhaven.com/a/lightbulb_01) |
-| 休息室床垫面料 | `fabric_pattern_05` · Rob Tuytel | 沿用贴地床垫网格。布纹一个循环约 0.50 m，1K 颜色款 `col_01`、OpenGL 法线和粗糙度各一张。铺在床垫顶面后按实际长宽平铺。[资源页](https://polyhaven.com/a/fabric_pattern_05) |
-| 储物间普通柜子 | `painted_wooden_cabinet` · Kirill Sannikov | 双门双抽，宽 1.195 × 深 0.617 × 高 1.182 m，2,227 个三角形。门和抽屉各有节点；静态初版可用覆盖柜身的 BoxCollider。[资源页](https://polyhaven.com/a/painted_wooden_cabinet) |
+| 休息区床垫面料 | `fabric_pattern_05` · Rob Tuytel | 沿用贴地床垫网格。布纹一个循环约 0.50 m，1K 颜色款 `col_01`、OpenGL 法线和粗糙度各一张。铺在床垫顶面后按实际长宽平铺。[资源页](https://polyhaven.com/a/fabric_pattern_05) |
+| 储物区普通柜子 | `painted_wooden_cabinet` · Kirill Sannikov | 双门双抽，宽 1.195 × 深 0.617 × 高 1.182 m，2,227 个三角形。门和抽屉各有节点；静态初版可用覆盖柜身的 BoxCollider。[资源页](https://polyhaven.com/a/painted_wooden_cabinet) |
 
 试装模型时将相应目录整体复制到 Unity 的美术目录，保持 `.gltf`、`.bin` 与 `textures/` 的相对位置。工程已锁定 glTFast 6.21.0。导入后从设施锚点挂模型，按上表核对实际尺寸。床垫用 URP Lit，以 `col_01` 作为 Base Map，将 `nor_gl` 标为 Normal map。需要保留织物的局部光泽差异时，将粗糙度反相写入光滑度通道。[Unity glTFast 编辑器导入文档](https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.21/manual/ImportEditor.html)
 
