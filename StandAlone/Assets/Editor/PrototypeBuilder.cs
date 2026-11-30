@@ -12,7 +12,7 @@ using SceneView = Nightfall.SceneView;
 public static class PrototypeBuilder
 {
     static readonly Color Charcoal = new Color(.17f,.17f,.17f);
-    static readonly Color Plaster = new Color(.80f,.79f,.76f);
+
     static Material Mat(string name,Color color)
     {
         string path="Assets/Generated/"+name+".mat";
@@ -47,10 +47,11 @@ public static class PrototypeBuilder
         var motor=go.AddComponent<FirstPersonMotor>();var c=Camera("First Person",position+Vector3.up*1.55f,position+Vector3.up*1.55f+Vector3.forward);
         c.transform.SetParent(go.transform,true);c.fieldOfView=70;motor.view=c;go.AddComponent<FirstPersonLean>().motor=motor;return motor;
     }
-    static SceneView NewScene(SceneCatalog scene)
+    static SceneView NewScene(SceneCatalog scene, bool daylight = true)
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
-        LightScene();var v=new GameObject("Scene Interface").AddComponent<SceneView>();v.sceneKind=scene.Id;
+        if (daylight) LightScene();
+        var v=new GameObject("Scene Interface").AddComponent<SceneView>();v.sceneKind=scene.Id;
         v.inventory=v.gameObject.AddComponent<LootInteraction>();v.inventory.view=v;return v;
     }
     static void Save(SceneCatalog scene)
@@ -132,35 +133,30 @@ public static class PrototypeBuilder
             lower.rotation=Quaternion.AngleAxis(Vector3.SignedAngle(from,to,axis),axis)*lower.rotation;
         hand.rotation=rotation;
     }
-    static void BuildHideout()
+    [MenuItem("StandAlone/Build Hideout Scene")]
+    public static void BuildHideout()
     {
-        var v=NewScene(SceneCatalog.Hideout);var floor=Mat("Floor",new Color(.60f,.59f,.56f));var wall=Mat("Walls",Plaster);var dark=Mat("Furniture",Charcoal);var wood=Mat("Wood",new Color(.59f,.49f,.38f));
-        Box("Floor",new Vector3(0,-.15f,0),new Vector3(9,.3f,7),floor);
-        var walls=new[]{Box("North wall",new Vector3(0,1.6f,3.5f),new Vector3(9,3.2f,.2f),wall),Box("South wall",new Vector3(0,1.6f,-3.5f),new Vector3(9,3.2f,.2f),wall),Box("East wall",new Vector3(4.5f,1.6f,0),new Vector3(.2f,3.2f,7),wall),Box("West wall",new Vector3(-4.5f,1.6f,0),new Vector3(.2f,3.2f,7),wall)};
-        foreach(var w in walls)Box("Wall base",new Vector3(w.transform.position.x,.15f,w.transform.position.z),new Vector3(w.transform.localScale.x+.025f,.3f,w.transform.localScale.z+.025f),dark);
-        var ceiling=Box("Ceiling",new Vector3(0,3.25f,0),new Vector3(9,.1f,7),Mat("Ceiling",Plaster));
-        for(int i=0;i<3;i++)
-        {
-            Box("Storage locker",new Vector3(-3.5f+i*.9f,1.05f,2.95f),new Vector3(.8f,2.1f,.7f),dark);
-            Box("Locker panel",new Vector3(-3.5f+i*.9f,1.1f,2.58f),new Vector3(.64f,1.65f,.035f),Mat("Locker steel",new Color(.40f,.41f,.40f)));
-            Box("Handle",new Vector3(-3.25f+i*.9f,1.1f,2.54f),new Vector3(.05f,.22f,.06f),floor);
-        }
-        Box("Workbench",new Vector3(1,.85f,2.65f),new Vector3(2.5f,.15f,1),wood);
-        foreach(float x in new[]{0f,2f})Box("Desk leg",new Vector3(x,.4f,2.65f),new Vector3(.12f,.8f,.7f),dark);
-        Box("Equipment case",new Vector3(1,1.08f,2.75f),new Vector3(.9f,.3f,.45f),dark);
-        Box("Bed base",new Vector3(3.45f,.3f,-1.6f),new Vector3(1.4f,.6f,2.4f),wood);
-        Box("Mattress",new Vector3(3.45f,.7f,-1.6f),new Vector3(1.35f,.22f,2.25f),floor);
-        Box("Blanket",new Vector3(3.45f,.84f,-1.9f),new Vector3(1.36f,.09f,1.5f),Mat("Blanket",new Color(.33f,.34f,.33f)));
-        Box("Pillow",new Vector3(3.45f,.9f,-.75f),new Vector3(.9f,.15f,.4f),Mat("Pillow",Color.white));
-        Box("Rug",new Vector3(0,.015f,-.5f),new Vector3(3,.03f,2),Mat("Rug",new Color(.30f,.29f,.27f)));
-        Box("Lamp column",new Vector3(-3.6f,1,-2.6f),new Vector3(.1f,2,.1f),dark);
-        Box("Lamp shade",new Vector3(-3.6f,2.05f,-2.6f),new Vector3(.65f,.3f,.65f),Mat("Warm",new Color(1,.82f,.49f)));
-        var player=Player(new Vector3(0,.05f,-2.6f));v.player=player;
-        var character=player.gameObject.AddComponent<CharacterPresentation>();character.motor=player;character.inventory=v.inventory;
-        var orbit=Camera("Overview",new Vector3(-6,9,-9),Vector3.zero);
-        var h=new GameObject("View Controller").AddComponent<HideoutCamera>();h.player=player;h.orbitCamera=orbit;h.cutawayWalls=walls.Concat(new[]{ceiling}).Select(w=>w.GetComponent<Renderer>()).ToArray();v.hideout=h;
-        player.view.gameObject.SetActive(false);Save(SceneCatalog.Hideout);
+        var view = NewScene(SceneCatalog.Hideout, daylight: false);
+        var layout = new HideoutLayoutBuilder();
+        var shell = layout.Build();
+
+        var player = Player(new Vector3(0f, .05f, -5.8f));
+        var character = player.gameObject.AddComponent<CharacterPresentation>();
+        character.motor = player;
+        character.inventory = view.inventory;
+        view.player = player;
+
+        var orbit = Camera("Overview", new Vector3(-6f, 16f, -15f), Vector3.zero);
+        var cameras = new GameObject("View Controller").AddComponent<HideoutCamera>();
+        cameras.player = player;
+        cameras.orbitCamera = orbit;
+        cameras.cutawayWalls = new[] { shell };
+        view.hideout = cameras;
+        player.view.gameObject.SetActive(false);
+        Save(SceneCatalog.Hideout);
+        AssetDatabase.SaveAssets();
     }
+
     internal static void BuildMap()
     {
         var v = NewScene(SceneCatalog.TestMap);
