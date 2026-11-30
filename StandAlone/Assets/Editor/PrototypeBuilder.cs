@@ -134,6 +134,13 @@ public static class PrototypeBuilder
         hand.rotation=rotation;
     }
     [MenuItem("StandAlone/Build Hideout Scene")]
+    static void BuildHideoutFromMenu()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+        if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            BuildHideout();
+    }
+
     public static void BuildHideout()
     {
         var view = NewScene(SceneCatalog.Hideout, daylight: false);

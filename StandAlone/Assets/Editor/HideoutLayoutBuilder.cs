@@ -264,4 +264,3 @@ internal sealed class HideoutLayoutBuilder
         fill.transform.rotation = Quaternion.Euler(52f, -32f, 0);
     }
 }
-
