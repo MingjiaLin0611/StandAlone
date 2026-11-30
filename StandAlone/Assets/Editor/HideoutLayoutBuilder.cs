@@ -210,7 +210,7 @@ internal sealed class HideoutLayoutBuilder
         light.type = LightType.Point;
         light.color = new Color(1f, .75f, .45f);
         light.range = 7.4f;
-        light.intensity = 6.8f;
+        light.intensity = 2.3f;
         light.shadows = LightShadows.Soft;
     }
 
