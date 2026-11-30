@@ -132,7 +132,7 @@ namespace Nightfall
             {
                 bool inRoom = hideout.IsFirstPerson;
                 hint.text = inRoom ? "Enter 切换人称    V 总览    Tab 背包" : "右键旋转    滚轮缩放    Tab 背包    Esc 菜单";
-                modeLabel.text = inRoom ? "房间总览 [V]" : "进入房间 [V]";
+                modeLabel.text = inRoom ? "大厅总览 [V]" : "第一人称 [V]";
                 overviewReturn.SetActive(!inRoom);
                 return;
             }
