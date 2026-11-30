@@ -124,3 +124,13 @@ AKMN 与 MCX SPEAR 的第一人称整枪后坐来自 GCR 的运行时表现层�
 ## 藏身处床垫面料
 
 Rob Tuytel 的 Fabric Pattern 05 用于休息区的贴地床垫。素材编号 `fabric_pattern_05`，许可 CC0 1.0。采用原始 1K 底色图，包内路径为 `Assets/Art/Hideout/fabric_pattern_05_col_01_1k.jpg`。藏身处配方在 URP 材质中调整了织物的色调、平铺尺寸和粗糙度。[Poly Haven 素材页](https://polyhaven.com/a/fabric_pattern_05) · [许可](https://polyhaven.com/license)
+
+## 藏身处家具表面
+
+`Assets/Art/Hideout/Finishes/` 内三套 URP Lit 材质均使用底色／光滑度和法线两张贴图。下表重复长度适用于以米为单位的 UV。原文件的下载链接、校验值及包内路径见[藏身处素材索引](prototype-3-hideout-assets.md#家具表面原文件)。
+
+| 材质文件 | 表面与来源 | 重复长度 | 金属度 / 光滑度倍率 |
+| --- | --- | --- | --- |
+| `Oak.mat` | 暖棕直纹橡木贴皮。Jenelle van Heerden，`oak_veneer_01`，CC0。[Poly Haven](https://polyhaven.com/a/oak_veneer_01) | 1.8 m | 0 / 0.64 |
+| `Weave.mat` | 带细格纹的橄榄色棉布。Rob Tuytel，`fabric_pattern_05`，CC0。[Poly Haven](https://polyhaven.com/a/fabric_pattern_05) | 0.50 m | 0 / 0.34 |
+| `Brushed metal.mat` | 冷灰色拉丝钢面带浅划痕。ambientCG，`Metal009`，CC0。[ambientCG](https://ambientcg.com/view?id=Metal009) | 0.75 m | 0.88 / 0.82 |

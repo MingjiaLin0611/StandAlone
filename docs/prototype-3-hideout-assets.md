@@ -1,6 +1,6 @@
 # 藏身处首轮素材索引
 
-开局设施试装用的 19 个源文件共 7,091,471 字节，存放在主工作副本的 `ArtSource/Prototype3/Hideout/`。三套模型均包含 glTF、网格缓冲和纹理。已逐文件核对官方字节数和 MD5，并检查模型引用的相对路径。以下六项均由 Poly Haven 按 CC0 发布。[逐文件下载清单](prototype-3-hideout-files.csv) · [素材许可](https://polyhaven.com/license)
+藏身处开局模型和家具表面共归档 23 个源文件，合计 13,850,265 字节，存放在主工作副本的 `ArtSource/Prototype3/Hideout/`。三套模型均包含 glTF、网格缓冲和纹理。Poly Haven 文件已与官方 MD5 比对，ambientCG 压缩包已检查 ZIP CRC 并记录本地 MD5。工程使用的两套旧港墙地纹理已随仓库提交。[逐文件下载清单](prototype-3-hideout-files.csv)
 
 ## 开局设施
 
@@ -23,6 +23,16 @@
 | --- | --- | --- |
 | `concrete_wall_003/` | Dimitrios Savva（摄影）、Rico Cilliers（处理） | 源纹理宽约 3 m，工程中已为 8 m 重复单元处理过颜色与法线，墙面可依照旧港材质的比例试装。[墙面来源](https://polyhaven.com/a/concrete_wall_003) |
 | `concrete_floor_01/` | Rob Tuytel | 源纹理宽约 2 m，旧港地面也按 2 m 重复，可沿用这个尺寸。[地面来源](https://polyhaven.com/a/concrete_floor_01) |
+
+## 家具表面原文件
+
+工程材质路径为 `Assets/Art/Hideout/Finishes/`。每套从 1K 缩至 512 × 512，颜色 PNG 的 RGB 存底色，alpha 存反相的粗糙度。独立 JPG 法线使用 OpenGL 方向。米制 UV 下的表面尺寸与 URP Lit 参数见[素材来源](asset-sources.md#藏身处家具表面)。
+
+| 工程材质 | 原文件和包内路径 | 许可 |
+| --- | --- | --- |
+| Oak | `oak_veneer_01/oak_veneer_01_{diff,nor_gl,rough}_1k.jpg` | [Poly Haven CC0](https://polyhaven.com/license) |
+| Weave | `fabric_pattern_05/fabric_pattern_05_{col_01,nor_gl,rough}_1k.jpg`，与开局床垫共用原文件。 | [Poly Haven CC0](https://polyhaven.com/license) |
+| Brushed metal | `Metal009/Metal009_1K-JPG.zip` 根目录下的 `Metal009_1K-JPG_{Color,NormalGL,Roughness}.jpg`。源金属度图为纯白，工程材质用统一金属度。 | [ambientCG CC0](https://docs.ambientcg.com/license/) |
 
 ## 在新工作副本恢复原文件
 
