@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Nightfall
 {
     public sealed class WearableLoadout
@@ -6,6 +8,15 @@ namespace Nightfall
         readonly GridItem[] equipped = new GridItem[SlotCount];
 
         public GridItem Get(WearableSlot slot) => equipped[(int)slot];
+
+        public IEnumerable<GridInventory> CarriedGrids(GridInventory pockets)
+        {
+            yield return pockets;
+            var rig = Get(WearableSlot.ChestRig)?.Contents;
+            var pack = Get(WearableSlot.Backpack)?.Contents;
+            if (rig != null) yield return rig;
+            if (pack != null) yield return pack;
+        }
 
         public bool TryEquip(GridItem item) => TryEquip(item, item?.Owner);
 

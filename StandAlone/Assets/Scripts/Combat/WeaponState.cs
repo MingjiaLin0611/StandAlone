@@ -77,15 +77,6 @@ namespace Nightfall
             magazine = new Queue<ItemData>(Enumerable.Repeat(initialRound, capacity));
         }
 
-        IEnumerable<GridInventory> CarriedGrids()
-        {
-            yield return pockets;
-            var chest = equipment.Get(WearableSlot.ChestRig)?.Contents;
-            var backpack = equipment.Get(WearableSlot.Backpack)?.Contents;
-            if (chest != null) yield return chest;
-            if (backpack != null) yield return backpack;
-        }
-
         bool CanLoad(GridItem item) => item.Revealed && item.Data.Family == Family && item.AmmoCount > 0;
 
         int CountRounds(GridInventory grid)
@@ -100,7 +91,7 @@ namespace Nightfall
             return count;
         }
 
-        IEnumerable<GridItem> CompatibleStacks() => CarriedGrids().SelectMany(grid => grid.Items).Where(CanLoad);
+        IEnumerable<GridItem> CompatibleStacks() => equipment.CarriedGrids(pockets).SelectMany(grid => grid.Items).Where(CanLoad);
 
         public bool IsReloading { get; private set; }
         float nextShot, reloadEnd;
