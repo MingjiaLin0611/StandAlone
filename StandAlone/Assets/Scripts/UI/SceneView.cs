@@ -20,6 +20,7 @@ namespace Nightfall
         Text hint, modeLabel;
         Image aimDot;
         PlayerWeapon weapon;
+        HideoutFacilityInteraction facilities;
         static readonly Color ObstructedAim = new Color32(255, 174, 55, 255);
         bool paused;
 
@@ -54,6 +55,7 @@ namespace Nightfall
             hint = Ui.Label(controls.transform, "", new Vector2(.035f, 0), new Vector2(.975f, 1), 19);
             if (hideout)
             {
+                facilities = new HideoutFacilityInteraction(this, root);
                 var button = Ui.Button(root, "切换视角 [V]", new Vector2(.78f, .89f), new Vector2(.975f, .962f),
                     () => hideout.SetFirstPerson(!hideout.IsFirstPerson));
                 modeLabel = button.GetComponentInChildren<Text>();
@@ -117,6 +119,11 @@ namespace Nightfall
         void Update()
         {
             if (SceneFlow.Instance && SceneFlow.Instance.IsLoading) return;
+            if (facilities != null && facilities.PageOpen)
+            {
+                facilities.UpdatePage();
+                return;
+            }
             if (InventoryOpen || (inventory && inventory.ConsumedThisFrame)) return;
             var keyboard = Keyboard.current;
             bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
@@ -130,8 +137,9 @@ namespace Nightfall
             if (paused) return;
             if (hideout)
             {
+                facilities.UpdateFocus();
                 bool inRoom = hideout.IsFirstPerson;
-                hint.text = inRoom ? "Enter 切换人称    V 总览    Tab 背包" : "右键旋转    滚轮缩放    Tab 背包    Esc 菜单";
+                hint.text = inRoom ? "F 使用设施    V 总览    Tab 背包" : "右键旋转    滚轮缩放    Tab 背包    Esc 菜单";
                 modeLabel.text = inRoom ? "大厅总览 [V]" : "第一人称 [V]";
                 overviewReturn.SetActive(!inRoom);
                 return;
@@ -158,6 +166,7 @@ namespace Nightfall
 
         void OnDestroy()
         {
+            facilities?.Dispose();
             if (canvas) Destroy(canvas.gameObject);
         }
     }

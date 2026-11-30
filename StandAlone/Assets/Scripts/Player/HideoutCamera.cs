@@ -9,6 +9,7 @@ namespace Nightfall
         public Renderer[] cutawayWalls;
         public bool IsFirstPerson { get; private set; }
         public bool Paused { get; private set; }
+        int resumedFrame = -1;
         float yaw=15,pitch=52,distance=24;
         void Start(){SetFirstPerson(false);}
         public void SetFirstPerson(bool value)
@@ -20,10 +21,15 @@ namespace Nightfall
                 UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
             if(cutawayWalls!=null)foreach(var wall in cutawayWalls)wall.enabled=value;
         }
-        public void SetPaused(bool value){Paused=value;player.SetInputEnabled(IsFirstPerson&&!value);}
+        public void SetPaused(bool value)
+        {
+            if (Paused && !value) resumedFrame = Time.frameCount;
+            Paused = value;
+            player.SetInputEnabled(IsFirstPerson && !value);
+        }
         void LateUpdate()
         {
-            if(Paused || (SceneFlow.Instance&&SceneFlow.Instance.IsLoading))return;
+            if(Paused || resumedFrame == Time.frameCount || (SceneFlow.Instance&&SceneFlow.Instance.IsLoading))return;
             if(Keyboard.current!=null&&Keyboard.current.vKey.wasPressedThisFrame)SetFirstPerson(!IsFirstPerson);
             if(IsFirstPerson)return;
             var m=Mouse.current;

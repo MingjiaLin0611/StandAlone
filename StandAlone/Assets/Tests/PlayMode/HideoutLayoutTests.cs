@@ -21,14 +21,14 @@ public class HideoutLayoutTests : GameInputFixture
         {
             "Power/Lighting", "Storage/WeaponRack", "Storage/Shelving", "Storage/Freezer",
             "Rest/Bed", "Rest/Seating", "Rest/Rug", "Rest/Table", "Workshop/WeaponBench",
-            "Workshop/AssemblyBench", "Workshop/ChemistryBench"
+            "Workshop/AssemblyBench", "Workshop/SalvageBench", "Workshop/ChemistryBench"
         }, slots.Select(slot => slot.parent.name + "/" + slot.name));
 
         var views = slots.Select(slot => slot.GetComponent<HideoutFacilityView>()).ToArray();
         Assert.IsTrue(views.All(view => view));
         CollectionAssert.AreEquivalent(new[] { "Lighting", "Shelving", "Bed" },
             views.Where(view => view.Level == 1).Select(view => view.name));
-        Assert.AreEqual(8, views.Count(view => view.Level == 0 && view.VisibleLevel == 0));
+        Assert.AreEqual(9, views.Count(view => view.Level == 0 && view.VisibleLevel == 0));
         var lighting = views.Single(view => view.name == "Lighting");
         Assert.AreEqual(3, lighting.VisibleLevel);
         var leds = lighting.GetComponentsInChildren<Light>();
@@ -52,7 +52,7 @@ public class HideoutLayoutTests : GameInputFixture
         var camera = Object.FindFirstObjectByType<HideoutCamera>();
         camera.SetFirstPerson(true);
         var views = Object.FindObjectsByType<HideoutFacilityView>(FindObjectsSortMode.None);
-        Assert.AreEqual(11, views.Length);
+        Assert.AreEqual(12, views.Length);
         foreach (var view in views)
         {
             int start = view.Level;

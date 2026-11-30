@@ -193,7 +193,7 @@ public sealed class AimTrajectoryTests : GameInputFixture
         yield return SceneManager.LoadSceneAsync("MainMenu");
     }
 
-    static void SaveHudFrame(Camera eye, Canvas[] overlays, RenderTexture target, Texture2D pixels, string path)
+    internal static void SaveHudFrame(Camera eye, Canvas[] overlays, RenderTexture target, Texture2D pixels, string path)
     {
         // An overlay canvas normally goes straight to the window. Render the same HUD through
         // the eye camera for this frame so offscreen captures include the actual gameplay HUD.

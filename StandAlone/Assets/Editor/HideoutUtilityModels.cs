@@ -41,6 +41,7 @@ internal sealed class HideoutUtilityModels
             case "Freezer": fixture.Freezer(level); break;
             case "WeaponBench": fixture.MaintenanceBench(level); break;
             case "AssemblyBench": fixture.AssemblyBench(level); break;
+            case "SalvageBench": fixture.SalvageBench(level); break;
             case "ChemistryBench": fixture.LabBench(level); break;
             default: throw new ArgumentException("Unknown fixture " + slot);
         }
@@ -244,6 +245,26 @@ internal sealed class HideoutUtilityModels
             Box(oak, 0, 1.63f, .22f, w, .048f, .34f);
             foreach (float x in new[] { -w / 2 + .06f, w / 2 - .06f })
                 Box(brushed, x, 1.46f, .367f, .055f, .36f, .063f);
+        }
+    }
+
+    void SalvageBench(int level)
+    {
+        float w = 1.36f + .27f * level;
+        Worktop(w, brushed, graphite);
+        Box(rubber, -.20f, .916f, -.07f, .72f, .018f, .44f);
+        for (int i = 0; i <= level; i++)
+            PartsBin((i - level * .5f) * .29f, .91f, .27f, jade);
+        if (level >= 2)
+        {
+            Backboard(w, .48f, ochre);
+            Box(brushed, 0, 1.30f, .23f, w - .12f, .035f, .29f);
+        }
+        if (level == 3)
+        {
+            Pedestal(w * .30f, .57f, ochre);
+            Box(jade, -w * .24f, .32f, .04f, .61f, .46f, .47f);
+            Box(white, -w * .24f, .34f, -.199f, .25f, .075f, .015f);
         }
     }
 

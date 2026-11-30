@@ -84,7 +84,7 @@ namespace Nightfall
         {
             if (!CanOpen() || !facility || !facility.isActiveAndEnabled || !view.hideout ||
                 facility.gameObject.scene != gameObject.scene) return false;
-            string slot = facility.name;
+            string slot = facility.FacilityId;
             var contents = InventorySession.HideoutStorage.GetContents(slot, facility.Level);
             if (contents == null) return false;
             string hint = slot == "Freezer" ? "仅存放食品和饮品" : "可存放各类物品";

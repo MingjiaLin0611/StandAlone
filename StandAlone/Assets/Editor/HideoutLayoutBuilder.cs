@@ -203,9 +203,10 @@ internal sealed class HideoutLayoutBuilder
         Add(storage, "Shelving", "货架", -6.48f, .2f, 2.2f, .75f, -90f, 1, BuildStorage);
         Add(storage, "WeaponRack", "武器架", -6.3f, -2.7f, 2.25f, .8f, -90f, 0, HideoutUtilityModels.Build);
         Add(storage, "Freezer", "冷柜", -3.45f, -5.65f, 1.75f, 1f, 180f, 0, HideoutUtilityModels.Build);
-        Add(workshop, "WeaponBench", "武器台", -4.65f, 5.6f, 2.55f, 1.1f, 0, 0, HideoutUtilityModels.Build);
-        Add(workshop, "AssemblyBench", "合成台", 0, 5.6f, 2.55f, 1.1f, 0, 0, HideoutUtilityModels.Build);
-        Add(workshop, "ChemistryBench", "化工台", 4.65f, 5.6f, 2.55f, 1.1f, 0, 0, HideoutUtilityModels.Build);
+        Add(workshop, "WeaponBench", "武器台", -5.1f, 5.6f, 2.55f, 1.1f, 0, 0, HideoutUtilityModels.Build);
+        Add(workshop, "AssemblyBench", "制造台", -1.7f, 5.6f, 2.55f, 1.1f, 0, 0, HideoutUtilityModels.Build);
+        Add(workshop, "SalvageBench", "分解台", 1.7f, 5.6f, 2.55f, 1.1f, 0, 0, HideoutUtilityModels.Build);
+        Add(workshop, "ChemistryBench", "化工台", 5.1f, 5.6f, 2.55f, 1.1f, 0, 0, HideoutUtilityModels.Build);
     }
 
     void BuildStorage(string slot, int level, Transform parent)
