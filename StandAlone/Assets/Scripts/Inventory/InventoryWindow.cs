@@ -519,6 +519,10 @@ namespace Nightfall
             if (data.Slot.HasValue) details.text += $"    耐久 {item.Durability:0.#} / {item.MaxDurability}";
             if (data.AmmoTier > 0) details.text += $"    数量 {item.AmmoCount} 发";
             if (data.ArmorLevel > 0) details.text += $"    护甲等级 {data.ArmorLevel}";
+            var grip = item.Part(WeaponPartSlot.Grip);
+            var charm = item.Part(WeaponPartSlot.Charm);
+            if (grip != null) details.text += "    握把：" + grip.Data.Name;
+            if (charm != null) details.text += "    挂牌：" + charm.Data.Name;
             details.text += "\n" + data.Description;
         }
 

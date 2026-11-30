@@ -3,6 +3,8 @@ using System.Collections.Generic;
 
 namespace Nightfall
 {
+    public enum WeaponPartSlot { Grip, Charm }
+
     public sealed class GridItem
     {
         public ItemData Data { get; }
@@ -10,6 +12,28 @@ namespace Nightfall
         public GridInventory Owner { get; internal set; }
         public GridInventory Contents { get; }
         public WearableLoadout EquippedBy { get; internal set; }
+        public GridItem MountedOn { get; private set; }
+        GridItem grip, charm;
+        public GridItem Part(WeaponPartSlot slot) => slot switch
+        {
+            WeaponPartSlot.Grip => grip,
+            WeaponPartSlot.Charm => charm,
+            _ => null
+        };
+
+        internal void SetPart(WeaponPartSlot slot, GridItem part)
+        {
+            var previous = Part(slot);
+            if (previous != null) previous.MountedOn = null;
+            switch (slot)
+            {
+                case WeaponPartSlot.Grip: grip = part; break;
+                case WeaponPartSlot.Charm: charm = part; break;
+                default: throw new ArgumentOutOfRangeException(nameof(slot));
+            }
+            if (part != null) part.MountedOn = this;
+        }
+
         public int MaxDurability => Data.Slot.HasValue ? 100 : 0;
         float durability;
         public float Durability
@@ -100,7 +124,7 @@ namespace Nightfall
 
         internal bool CanPlaceReplacing(GridItem item, int x, int y, bool rotated, GridItem vacating)
         {
-            return item != null && item.EquippedBy == null && (item.Owner == null || item.Revealed)
+            return item != null && item.EquippedBy == null && item.MountedOn == null && (item.Owner == null || item.Revealed)
                 && CanReceive(item, vacating) && Fits(item, x, y, rotated, vacating);
         }
 
