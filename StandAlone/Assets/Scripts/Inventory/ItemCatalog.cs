@@ -173,7 +173,11 @@ namespace Nightfall
             WeaponItem("weapon_akmn", "AKMN", CarriedWeapon.Akmn, AmmoFamily.Soviet762, 30),
             WeaponItem("weapon_mcx_spear", "MCX SPEAR", CarriedWeapon.McxSpear, AmmoFamily.Hybrid68, 20),
             WeaponItem("weapon_sidearm", "手枪", CarriedWeapon.Sidearm, AmmoFamily.Pistol9, 12),
-            WeaponItem("weapon_knife", "短刀", CarriedWeapon.Knife, AmmoFamily.None, 0)
+            WeaponItem("weapon_knife", "短刀", CarriedWeapon.Knife, AmmoFamily.None, 0),
+            D("electronic_parts", "电子零件", "零件", ItemQuality.Green, 1, 1, "分拣过的电子元件，可供合成台使用。", ItemCategory.Electronics),
+            D("circuit_board", "电路板", "电路板", ItemQuality.Blue, 1, 1, "调试过的通用电路板，可继续制造电子物品。", ItemCategory.Electronics),
+            D("weapon_grip", "勤务握把", "握把", ItemQuality.Green, 1, 1, "藏身处制作的长枪配件。", ItemCategory.Military),
+            D("weapon_charm", "港徽挂牌", "挂牌", ItemQuality.Green, 1, 1, "印有旧港徽记的小挂牌，可作为武器装饰。", ItemCategory.Collectible)
         }).ToArray());
 
         static ItemData WeaponItem(string id, string name, CarriedWeapon weapon, AmmoFamily family, int capacity) =>
