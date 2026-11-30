@@ -12,11 +12,11 @@ namespace Nightfall
         {
             ClearChildren(targetContent);
             targetGrids.Clear();
-            if (!container) return;
-            var body = container.Contents.Humanoid;
+            if (targetLoot == null) return;
+            var body = targetLoot.Humanoid;
             if (body == null)
             {
-                targetGrids.Add(new InventoryGridView(targetContent, container.Grid, 0, 0));
+                targetGrids.Add(new InventoryGridView(targetContent, targetLoot.Grid, 0, 0));
                 return;
             }
 
@@ -53,7 +53,7 @@ namespace Nightfall
 
         void RefreshTarget()
         {
-            var body = container ? container.Contents.Humanoid : null;
+            var body = targetLoot?.Humanoid;
             if (body != null)
                 for (int i = 0; i < slots.Length; i++)
                     if (displayedWearables[i] != RevealedWearable(body, slots[i]))

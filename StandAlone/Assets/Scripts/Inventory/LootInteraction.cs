@@ -69,19 +69,44 @@ namespace Nightfall
         }
         public bool TryOpenFocusedContainer()
         {
-            if(IsOpen || view.IsPaused || (SceneFlow.Instance && SceneFlow.Instance.IsLoading))return false;
+            if(!CanOpen())return false;
             var box=FocusedContainer();if(!box)return false;
             Open(box);return true;
         }
         public void OpenBackpack()
         {
-            if(!IsOpen && !view.IsPaused && !(SceneFlow.Instance && SceneFlow.Instance.IsLoading))Open(null);
+            if(CanOpen())Open(null);
         }
+        bool CanOpen() => Window != null && !IsOpen && !view.IsPaused && !view.InventoryOpen &&
+            !(SceneFlow.Instance && SceneFlow.Instance.IsLoading);
+
+        public bool TryOpenHideoutStorage(HideoutFacilityView facility)
+        {
+            if (!CanOpen() || !facility || !facility.isActiveAndEnabled || !view.hideout ||
+                facility.gameObject.scene != gameObject.scene) return false;
+            string slot = facility.name;
+            var contents = InventorySession.HideoutStorage.GetContents(slot, facility.Level);
+            if (contents == null) return false;
+            string hint = slot == "Freezer" ? "仅存放食品和饮品" : "可存放各类物品";
+            Window.ShowStorage(contents, facility.DisplayName, hint,
+                view.player ? view.player.GetComponent<PlayerWeapon>() : null);
+            EnterWindow(false);
+            return true;
+        }
+
         void Open(LootContainer container)
         {
-            fabric = !container || container.Contents?.Humanoid != null;
+            Window.Show(container, view.player ? view.player.GetComponent<PlayerWeapon>() : null);
+            EnterWindow(!container || container.Contents?.Humanoid != null);
+        }
+        void EnterWindow(bool useFabricSound)
+        {
+            fabric = useFabricSound;
             GameplayFoley.Play(interactionAudio, fabric ? "ZipOpen" : "LatchOpen", .40f);
-            Window.Show(container, view.player ? view.player.GetComponent<PlayerWeapon>() : null);view.SetInventoryOpen(true);consumedFrame=Time.frameCount;prompt.text="";itemName.text="";
+            view.SetInventoryOpen(true);
+            consumedFrame = Time.frameCount;
+            prompt.text = "";
+            itemName.text = "";
         }
         public void Close()
         {
@@ -103,7 +128,7 @@ namespace Nightfall
             }
             prompt.text="";
             itemName.text="";
-            if(view.IsPaused)return;
+            if(view.IsPaused || view.InventoryOpen)return;
             if(k!=null && k.tabKey.wasPressedThisFrame){OpenBackpack();return;}
             var box=FocusedContainer();
             if(box)

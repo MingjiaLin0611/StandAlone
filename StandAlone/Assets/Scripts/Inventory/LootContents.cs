@@ -29,6 +29,8 @@ namespace Nightfall
 
         internal bool Contains(GridInventory grid) => grid != null && (grid == Grid || Humanoid?.Contains(grid) == true);
 
+        internal static LootContents ForStorage(GridInventory grid) => new LootContents(grid);
+
         public static LootContents CreateHumanoid(IReadOnlyList<string> itemIds, bool allowsRestrictedLoot = false)
         {
             var body = new HumanoidLoot();
