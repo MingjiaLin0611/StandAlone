@@ -145,7 +145,7 @@ public static class PrototypeBuilder
     {
         var view = NewScene(SceneCatalog.Hideout, daylight: false);
         var layout = new HideoutLayoutBuilder();
-        var shell = layout.Build();
+        var cutaway = layout.Build();
 
         var player = Player(new Vector3(0f, .05f, -5.8f));
         var character = player.gameObject.AddComponent<CharacterPresentation>();
@@ -157,7 +157,7 @@ public static class PrototypeBuilder
         var cameras = new GameObject("View Controller").AddComponent<HideoutCamera>();
         cameras.player = player;
         cameras.orbitCamera = orbit;
-        cameras.cutawayWalls = new[] { shell };
+        cameras.cutawayWalls = cutaway;
         view.hideout = cameras;
         player.view.gameObject.SetActive(false);
         Save(SceneCatalog.Hideout);

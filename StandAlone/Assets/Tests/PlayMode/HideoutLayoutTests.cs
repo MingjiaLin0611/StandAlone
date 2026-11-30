@@ -24,11 +24,53 @@ public class HideoutLayoutTests : GameInputFixture
             "Workshop/AssemblyBench", "Workshop/ChemistryBench"
         }, slots.Select(slot => slot.parent.name + "/" + slot.name));
 
-        var built = slots.Where(slot => slot.Find("Level 1")).ToArray();
-        CollectionAssert.AreEquivalent(new[] { "Lighting", "Shelving", "Bed" }, built.Select(slot => slot.name));
-        foreach (var slot in built)
-            Assert.IsTrue(slot.Find("Level 1").GetComponentsInChildren<Renderer>()
-                .Any(renderer => renderer.enabled), slot.name + " has no visible level-one model.");
+        var views = slots.Select(slot => slot.GetComponent<HideoutFacilityView>()).ToArray();
+        Assert.IsTrue(views.All(view => view));
+        CollectionAssert.AreEquivalent(new[] { "Lighting", "Shelving", "Bed" },
+            views.Where(view => view.Level == 1).Select(view => view.name));
+        Assert.AreEqual(8, views.Count(view => view.Level == 0 && view.VisibleLevel == 0));
+        var lighting = views.Single(view => view.name == "Lighting");
+        Assert.AreEqual(3, lighting.VisibleLevel);
+        var leds = lighting.GetComponentsInChildren<Light>();
+        Assert.GreaterOrEqual(leds.Length, 2);
+        Assert.IsTrue(leds.All(led => led.isActiveAndEnabled && led.useColorTemperature &&
+            led.colorTemperature >= 4000 && led.colorTemperature <= 5000));
+    }
+
+    [UnityTest]
+    public IEnumerator EachFacilityHasThreeDistinctModelsAndSwitchesAsAUnit()
+    {
+        yield return SceneManager.LoadSceneAsync(SceneCatalog.Hideout.Id);
+        yield return null;
+        var camera = Object.FindFirstObjectByType<HideoutCamera>();
+        camera.SetFirstPerson(true);
+        var views = Object.FindObjectsByType<HideoutFacilityView>(FindObjectsSortMode.None);
+        Assert.AreEqual(11, views.Length);
+        foreach (var view in views)
+        {
+            int start = view.Level;
+            int appearance = view.VisibleLevel;
+            var meshes = new System.Collections.Generic.HashSet<Mesh>();
+            for (int level = 0; level <= 3; level++)
+            {
+                view.SetLevel(level);
+                Assert.AreEqual(level, view.Level);
+                var active = view.transform.Cast<Transform>().Single(child => child.gameObject.activeSelf);
+                Assert.AreEqual(level == 0 ? "Footprint" : "Level " + level, active.name);
+                Assert.IsTrue(active.GetComponentsInChildren<MeshRenderer>()
+                    .All(renderer => renderer.enabled && renderer.sharedMaterials.All(material => material)));
+                var filters = active.GetComponentsInChildren<MeshFilter>();
+                Assert.IsNotEmpty(filters, view.name + " tier " + level);
+                if (level == 0)
+                    Assert.IsEmpty(active.GetComponentsInChildren<Collider>());
+                else
+                    Assert.IsTrue(filters.Select(filter => filter.sharedMesh).Any(mesh => mesh && meshes.Add(mesh)),
+                        view.name + " needs a distinct model for tier " + level);
+            }
+            view.RestoreStartingAppearance();
+            Assert.AreEqual(start, view.Level);
+            Assert.AreEqual(appearance, view.VisibleLevel);
+        }
     }
 
     [UnityTest]
@@ -50,6 +92,13 @@ public class HideoutLayoutTests : GameInputFixture
         var workshop = new Vector2(-4, 4);
         AssertOpenSightline(storage, rest, room.player.view.transform.position.y);
         AssertOpenSightline(storage, workshop, room.player.view.transform.position.y);
+        WalkTo(controller, storage);
+        WalkTo(controller, rest);
+        WalkTo(controller, workshop);
+        WalkTo(controller, new Vector2(entry.x, entry.z));
+        foreach (var facility in Object.FindObjectsByType<HideoutFacilityView>(FindObjectsSortMode.None))
+            facility.SetLevel(3);
+        Physics.SyncTransforms();
         WalkTo(controller, storage);
         WalkTo(controller, rest);
         WalkTo(controller, workshop);

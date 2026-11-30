@@ -1,8 +1,12 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
+using Nightfall;
 using UnityEditor;
 using UnityEditor.Rendering.Universal.ShaderGUI;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Object = UnityEngine.Object;
 
 // Single open hall with four perimeter zones. All dimensions are in metres.
 internal sealed class HideoutLayoutBuilder
@@ -12,6 +16,7 @@ internal sealed class HideoutLayoutBuilder
     readonly Material floor, wall, damp, steel, zinc, chalk;
     readonly Material storageFloor, restFloor, workFloor;
     readonly PortSection slab, shell;
+    readonly List<Renderer> cutaway = new();
 
     public HideoutLayoutBuilder()
     {
@@ -66,7 +71,7 @@ internal sealed class HideoutLayoutBuilder
         return material;
     }
 
-    public Renderer Build()
+    public Renderer[] Build()
     {
         ZoneFinishes();
         Wall(0, -6.5f, 14.2f, .2f);
@@ -81,7 +86,8 @@ internal sealed class HideoutLayoutBuilder
         shell.Finish("Basement shell", Folder);
         Facilities();
         LightBasement();
-        return shell.root.GetComponent<Renderer>();
+        cutaway.Add(shell.root.GetComponent<Renderer>());
+        return cutaway.ToArray();
     }
 
     void Wall(float x, float z, float width, float depth)
@@ -162,35 +168,50 @@ internal sealed class HideoutLayoutBuilder
         var storage = Group("Storage", facilities);
         var workshop = Group("Workshop", facilities);
 
-        var fixture = LevelOne(power, "Lighting", .85f, -4.45f);
-        var bed = LevelOne(rest, "Bed", 5.85f, -.05f);
-        var locker = LevelOne(storage, "Shelving", -6.48f, .2f);
-        locker.parent.localRotation = Quaternion.Euler(0, -90, 0);
-        BuildLamp(fixture);
-        BuildMattress(bed);
-        BuildLocker(locker);
-
         var footprint = FootprintMesh();
-        EmptySlot(rest, "Seating", 5.65f, -4.9f, 2f, 1.12f, footprint);
-        EmptySlot(rest, "Rug", 4.4f, -2.7f, 2f, 1.55f, footprint);
-        EmptySlot(rest, "Table", 2.6f, -5.35f, 1.32f, .84f, footprint);
-        EmptySlot(storage, "WeaponRack", -6.3f, -2.7f, .8f, 2.25f, footprint);
-        EmptySlot(storage, "Freezer", -3.45f, -5.65f, 1.75f, 1f, footprint);
-        EmptySlot(workshop, "WeaponBench", -4.65f, 5.6f, 2.55f, 1.1f, footprint);
-        EmptySlot(workshop, "AssemblyBench", 0, 5.6f, 2.55f, 1.1f, footprint);
-        EmptySlot(workshop, "ChemistryBench", 4.65f, 5.6f, 2.55f, 1.1f, footprint);
+        const string fabricPath = "Assets/Art/Hideout/fabric_pattern_05_col_01_1k.jpg";
+        var fabric = AssetDatabase.LoadAssetAtPath<Texture2D>(fabricPath);
+        if (!fabric) throw new FileNotFoundException("Missing mattress fabric", fabricPath);
+        Surface("Woven mattress ticking", "Chalk white", new Color(.70f, .66f, .59f),
+            .07f, albedo: fabric, tiling: 1.6f);
+
+        void Add(Transform zone, string slot, string label, float x, float z, float width, float depth,
+            float yaw, int start, Action<string, int, Transform> build, int? startingAppearance = null)
+        {
+            var anchor = Group(slot, zone);
+            anchor.localPosition = new Vector3(x, 0, z);
+            anchor.localRotation = Quaternion.Euler(0, yaw, 0);
+            var models = new GameObject[4];
+            models[0] = MakeFootprint(anchor, width, depth, footprint);
+            for (int level = 1; level <= 3; level++)
+            {
+                var tier = Group("Level " + level, anchor);
+                build(slot, level, tier);
+                models[level] = tier.gameObject;
+            }
+            anchor.gameObject.AddComponent<HideoutFacilityView>()
+                .Configure(label, models, start, startingAppearance ?? start);
+        }
+
+        // Keep the inaugural facility level while the lighting review uses
+        // the complete LED installation. Other slots show their actual level.
+        Add(power, "Lighting", "照明", .85f, -4.45f, .8f, .8f, 0, 1, BuildLighting, startingAppearance: 3);
+        Add(rest, "Bed", "床", 5.85f, -.05f, 1.6f, 2.35f, 0, 1, HideoutRestModels.Build);
+        Add(rest, "Seating", "坐具", 5.65f, -4.9f, 2f, 1.12f, 180f, 0, HideoutRestModels.Build);
+        Add(rest, "Rug", "地毯", 4.4f, -2.7f, 2f, 1.55f, 0, 0, HideoutRestModels.Build);
+        Add(rest, "Table", "桌子", 2.6f, -5.35f, 1.32f, .84f, 180f, 0, HideoutRestModels.Build);
+        Add(storage, "Shelving", "货架", -6.48f, .2f, 2.2f, .75f, -90f, 1, BuildStorage);
+        Add(storage, "WeaponRack", "武器架", -6.3f, -2.7f, 2.25f, .8f, -90f, 0, HideoutUtilityModels.Build);
+        Add(storage, "Freezer", "冷柜", -3.45f, -5.65f, 1.75f, 1f, 180f, 0, HideoutUtilityModels.Build);
+        Add(workshop, "WeaponBench", "武器台", -4.65f, 5.6f, 2.55f, 1.1f, 0, 0, HideoutUtilityModels.Build);
+        Add(workshop, "AssemblyBench", "合成台", 0, 5.6f, 2.55f, 1.1f, 0, 0, HideoutUtilityModels.Build);
+        Add(workshop, "ChemistryBench", "化工台", 4.65f, 5.6f, 2.55f, 1.1f, 0, 0, HideoutUtilityModels.Build);
     }
 
-    static Transform Slot(Transform room, string name, float x, float z)
+    void BuildStorage(string slot, int level, Transform parent)
     {
-        var slot = Group(name, room);
-        slot.localPosition = new Vector3(x, 0, z);
-        return slot;
-    }
-
-    static Transform LevelOne(Transform room, string name, float x, float z)
-    {
-        return Group("Level 1", Slot(room, name, x, z));
+        if (level == 1) BuildLocker(parent);
+        else HideoutUtilityModels.Build(slot, level, parent);
     }
 
     Mesh FootprintMesh()
@@ -211,20 +232,46 @@ internal sealed class HideoutLayoutBuilder
         return mesh;
     }
 
-    void EmptySlot(Transform room, string name, float x, float z, float width, float depth, Mesh mesh)
+    GameObject MakeFootprint(Transform anchor, float width, float depth, Mesh mesh)
     {
-        var outline = Group("Footprint", Slot(room, name, x, z));
+        var outline = Group("Footprint", anchor);
         outline.localPosition = Vector3.up * .008f;
         outline.localScale = new Vector3(width, 1, depth);
         outline.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
         var renderer = outline.gameObject.AddComponent<MeshRenderer>();
         renderer.sharedMaterial = chalk;
         renderer.shadowCastingMode = ShadowCastingMode.Off;
+        return outline.gameObject;
     }
 
-    void BuildLamp(Transform parent)
+    void BuildLighting(string slot, int level, Transform parent)
     {
-        var model = new PortSection("Pendant lamp", Vector3.zero);
+        var fixture = new PortSection("Ceiling fixtures", Vector3.zero);
+        string meshName;
+        if (level == 1)
+        {
+            BuildPendant(fixture, parent);
+            meshName = "Entrance pendant";
+        }
+        else if (level == 2)
+        {
+            BuildCagedFixture(fixture, parent);
+            meshName = "Caged utility light";
+        }
+        else
+        {
+            BuildLedRows(fixture, parent);
+            meshName = "Hall LED battens";
+        }
+        fixture.Finish(meshName, Folder);
+        fixture.root.transform.SetParent(parent, false);
+        // The overhead model cuts away with the roof. Light objects remain
+        // siblings so the overview has the same illumination as the floor.
+        cutaway.Add(fixture.root.GetComponent<Renderer>());
+    }
+
+    void BuildPendant(PortSection model, Transform parent)
+    {
         model.Shape(steel, PrimitiveType.Cylinder, new Vector3(0, 3.08f, 0),
             new Vector3(.19f, .03f, .19f), Quaternion.identity);
         model.Shape(zinc, PrimitiveType.Cylinder, new Vector3(0, 2.86f, 0),
@@ -237,33 +284,58 @@ internal sealed class HideoutLayoutBuilder
             emission: new Color(2f, 1.2f, .46f));
         model.Shape(bulb, PrimitiveType.Sphere, new Vector3(0, 2.405f, 0),
             new Vector3(.13f, .19f, .13f), Quaternion.identity);
-        model.Finish("Entrance pendant", Folder);
-        model.root.transform.SetParent(parent, false);
-        var socket = Group("Incandescent pool", parent);
-        socket.localPosition = new Vector3(0, 2.25f, 0);
-        var light = socket.gameObject.AddComponent<Light>();
-        light.type = LightType.Point;
-        light.color = new Color(1f, .75f, .45f);
-        light.range = 7.4f;
-        light.intensity = 2.3f;
-        light.shadows = LightShadows.Soft;
+        PointLight(parent, "Incandescent pool", new Vector3(0, 2.25f, 0), 2.3f, 7.4f, 2900f);
     }
 
-    void BuildMattress(Transform parent)
+    void BuildCagedFixture(PortSection model, Transform parent)
     {
-        const string fabricPath = "Assets/Art/Hideout/fabric_pattern_05_col_01_1k.jpg";
-        var fabric = AssetDatabase.LoadAssetAtPath<Texture2D>(fabricPath);
-        if (!fabric) throw new FileNotFoundException("Missing mattress fabric", fabricPath);
-        var ticking = Surface("Woven mattress ticking", "Chalk white", new Color(.70f, .66f, .59f),
-            .07f, albedo: fabric, tiling: 1.6f);
-        var mattress = new PortSection("Floor mattress", Vector3.zero, ticking);
-        var canvas = PortMaterial("Tarpaulin bottle green");
-        mattress.Box(ticking, 0, .09f, 0, 1.28f, .18f, 2.12f, true);
-        mattress.Box(canvas, 0, .17f, -.36f, 1.30f, .08f, 1.32f);
-        mattress.Shape(chalk, PrimitiveType.Sphere, new Vector3(0, .20f, .75f),
-            new Vector3(.85f, .18f, .41f), Quaternion.Euler(0, -6, 0));
-        mattress.Finish("Floor mattress", Folder);
-        mattress.root.transform.SetParent(parent, false);
+        var lens = Surface("Frosted utility lens", "Chalk white", new Color(1f, .91f, .70f), .27f,
+            emission: new Color(1.7f, 1.44f, 1.1f));
+        model.Shape(steel, PrimitiveType.Cylinder, new Vector3(0, 2.98f, 0),
+            new Vector3(.42f, .12f, .42f), Quaternion.identity);
+        model.Shape(lens, PrimitiveType.Capsule, new Vector3(0, 2.70f, 0),
+            new Vector3(.25f, .20f, .25f), Quaternion.identity);
+        for (int bar = 0; bar < 8; bar++)
+        {
+            var radial = Quaternion.Euler(0, 45f * bar, 0) * Vector3.forward * .166f;
+            model.Beam(zinc, radial + Vector3.up * 2.89f, radial + Vector3.up * 2.56f, .021f, .021f);
+            model.Beam(zinc, radial + Vector3.up * 2.56f, radial * .38f + Vector3.up * 2.47f, .021f, .021f);
+        }
+        model.Shape(steel, PrimitiveType.Cylinder, new Vector3(0, 2.46f, 0),
+            new Vector3(.15f, .014f, .15f), Quaternion.identity);
+        PointLight(parent, "Utility pool", new Vector3(0, 2.42f, 0), 3.3f, 9f, 3400f);
+    }
+
+    void BuildLedRows(PortSection model, Transform parent)
+    {
+        var diffuser = Surface("LED polycarbonate", "Chalk white", new Color(.99f, .99f, .97f), .18f,
+            emission: new Color(2.2f, 2.14f, 2.04f));
+        // Fixtures are fixed to the hall ceiling. Mesh and light coordinates
+        // are relative to the entrance facility for the level switch.
+        foreach (float worldX in new[] { -3.5f, 3.5f })
+            foreach (float worldZ in new[] { -4.05f, 0f, 4.05f })
+            {
+                var center = parent.InverseTransformPoint(new Vector3(worldX, 3.03f, worldZ));
+                model.Box(steel, center.x, center.y, center.z, 1.72f, .14f, .25f);
+                model.Box(diffuser, center.x, center.y - .08f, center.z, 1.59f, .043f, .198f);
+                foreach (float end in new[] { -.835f, .835f })
+                    model.Box(zinc, center.x + end, center.y - .025f, center.z, .067f, .105f, .256f);
+                PointLight(parent, "4300 K batten", center + Vector3.down * .21f, 4.1f, 8.4f, 4300f);
+            }
+    }
+
+    static void PointLight(Transform parent, string name, Vector3 localPosition, float intensity,
+        float range, float temperature)
+    {
+        var socket = Group(name, parent);
+        socket.localPosition = localPosition;
+        var light = socket.gameObject.AddComponent<Light>();
+        light.type = LightType.Point;
+        light.useColorTemperature = true;
+        light.colorTemperature = temperature;
+        light.intensity = intensity;
+        light.range = range;
+        light.shadows = LightShadows.None;
     }
 
     void BuildLocker(Transform parent)
@@ -288,8 +360,7 @@ internal sealed class HideoutLayoutBuilder
         RenderSettings.fog = false;
         RenderSettings.ambientMode = AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(.36f, .38f, .40f);
-        // Soft cool fill keeps the far work bays legible. The entrance bulb
-        // provides a local pool of warm light.
+        // Reflected room light keeps distant fittings legible at each tier.
         var fill = new GameObject("Reflected basement light").AddComponent<Light>();
         fill.type = LightType.Directional;
         fill.color = new Color(.78f, .84f, .92f);

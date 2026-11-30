@@ -34,11 +34,16 @@ internal sealed class PortSection
 
     public void Shape(Material material, PrimitiveType type, Vector3 center, Vector3 size, Quaternion rotation)
     {
+        Shape(material, Primitive(type), center, size, rotation);
+    }
+
+    public void Shape(Material material, Mesh mesh, Vector3 center, Vector3 size, Quaternion rotation)
+    {
         if (!parts.TryGetValue(material, out var batch))
             parts[material] = batch = new List<CombineInstance>();
         batch.Add(new CombineInstance
         {
-            mesh = Primitive(type),
+            mesh = mesh,
             transform = Matrix4x4.TRS(center, rotation, size)
         });
     }
