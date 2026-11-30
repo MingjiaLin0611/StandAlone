@@ -31,12 +31,14 @@ namespace Nightfall
         readonly Text[] durabilityLabels = new Text[slots.Length];
         readonly Image[] slotIcons = new Image[slots.Length];
         readonly Button[] unequip = new Button[slots.Length];
-        readonly Text targetName, searchText, status, details;
+        readonly Text targetHeading, targetName, searchText, status, details;
         readonly InventoryGridView personalGrid;
         readonly Image progress, dragIcon;
         readonly Button equip;
         InventorySelection selection;
         LootContainer container;
+        LootContents targetLoot;
+        string storageHint;
         bool dragStarted;
         float scrollDistance;
         const float DragThreshold = 8f;
@@ -77,9 +79,9 @@ namespace Nightfall
             var sheet = Ui.Rect("Inventory layout",canvas.transform,Vector2.one*.5f,Vector2.one*.5f);
             sheet.sizeDelta = new Vector2(1600,900);
 
-            var character = Column(sheet,"人物装备",20,566);
-            var storage = Column(sheet,"随身收纳",600,470);
-            var target = Column(sheet,"搜刮目标",1084,496);
+            var character = Column(sheet,"人物装备",20,566, out _);
+            var storage = Column(sheet,"随身收纳",600,470, out _);
+            var target = Column(sheet,"搜刮目标",1084,496, out targetHeading);
             var portraitFrame = Panel(character,"角色立绘",133,78,215,396,insetColor).rectTransform;
             var portrait = Panel(portraitFrame,"人物",0,0,215,396,Color.white);
             portrait.preserveAspect = true;
@@ -158,10 +160,10 @@ namespace Nightfall
             canvas.gameObject.SetActive(false);
         }
 
-        static RectTransform Column(Transform sheet,string caption,int x,int width)
+        static RectTransform Column(Transform sheet,string caption,int x,int width,out Text heading)
         {
             var column = Panel(sheet,caption,x,20,width,705,panelColor).rectTransform;
-            Label(column,caption,18,9,270,51,31);
+            heading = Label(column,caption,18,9,270,51,31);
             Panel(column,"分隔线",16,65,width-32,2,Ui.Line);
             return column;
         }
@@ -205,13 +207,29 @@ namespace Nightfall
         {
             container = box;
             container?.Initialize();
+            storageHint = null;
+            ShowTarget(box ? box.Contents : null, box ? box.displayName : "未选择搜刮目标", weapon);
+        }
+
+        internal void ShowStorage(LootContents contents, string title, string hint, PlayerWeapon weapon)
+        {
+            container = null;
+            storageHint = hint;
+            ShowTarget(contents, title, weapon);
+        }
+
+        void ShowTarget(LootContents contents, string title, PlayerWeapon weapon)
+        {
+            targetLoot = contents;
             activeWeapon = weapon;
-            selection = new InventorySelection(backpack,container?.Contents,equipment,weapons,
+            selection = new InventorySelection(backpack,contents,equipment,weapons,
                 () => activeWeapon && activeWeapon.IsSlotSelectionPending);
             dragStarted = false;
             RebuildTarget();
-            targetName.text = box ? box.displayName : "未选择搜刮目标";
-            status.text = box && !box.Search.Complete ? "搜索会逐件揭示物品，已发现的物品可立即取走。" : "选中装备后可穿戴，或将物品移入收纳格。";
+            targetHeading.text = storageHint == null ? "搜刮目标" : "藏身处寄存";
+            targetName.text = title;
+            status.text = storageHint != null ? "在随身收纳与寄存格之间拖放，可取出或存入物品。" :
+                contents != null && !contents.Search.Complete ? "搜索会逐件揭示物品，已发现的物品可立即取走。" : "选中装备后可穿戴，或将物品移入收纳格。";
             canvas.gameObject.SetActive(true);
             RebuildStorage();
             Render();
@@ -258,7 +276,7 @@ namespace Nightfall
             icon.sprite = Resources.Load<Sprite>(item.Data.IconPath);
             var remove = ActionButton(card,"卸下",3,55,72,28,() => Unequip(slot));
             remove.name = group+"收纳旁卸下";
-            remove.interactable = dropWearable != null;
+            remove.interactable = storageHint != null || dropWearable != null;
             float cell = Mathf.Min(InventoryGridView.Cell, 334f / grid.Width);
             var view = new InventoryGridView(scrollContent,grid,86,top+43,viewport,cell);
             view.Root.name = group+"格子";
@@ -286,11 +304,20 @@ namespace Nightfall
         public bool Unequip(WearableSlot slot)
         {
             if (!IsOpen || equipment.Get(slot) == null) return false;
-            if (dropWearable == null || !dropWearable(slot)) return false;
+            if (storageHint != null)
+            {
+                if (!equipment.TryUnequip(slot, targetLoot.Grid))
+                {
+                    status.text = targetLoot.Grid.AcceptsType(equipment.Get(slot).Data)
+                        ? "寄存格没有足够的连续空位。" : storageHint;
+                    return false;
+                }
+            }
+            else if (dropWearable == null || !dropWearable(slot)) return false;
             selection.Cancel();
             dragStarted = false;
             ItemHandled?.Invoke();
-            status.text = "已将装备放到地面。";
+            status.text = storageHint != null ? "已卸下并存入寄存格。" : "已将装备放到地面。";
             RebuildStorage();
             Render();
             return true;
@@ -301,6 +328,8 @@ namespace Nightfall
             canvas.gameObject.SetActive(false);
             selection = null;
             container = null;
+            targetLoot = null;
+            storageHint = null;
             activeWeapon = null;
         }
         public bool CancelSelection()
@@ -345,7 +374,9 @@ namespace Nightfall
 
         void ShowPlacementFailure(GridInventory grid)
         {
-            if (selection.PlacementWaitsForSearch(grid))
+            if (storageHint != null && grid == targetLoot.Grid && Selected != null && !grid.AcceptsType(Selected.Data))
+                status.text = storageHint;
+            else if (selection.PlacementWaitsForSearch(grid))
                 status.text = "搜索完成后才能向容器放入或换回物品。";
             else if (selection.IsWeaponSlot(grid) || selection.IsWeaponSlot(Selected?.Owner))
                 status.text = activeWeapon && activeWeapon.IsSlotSelectionPending ? "切换武器中，请稍后再试。" :
@@ -495,7 +526,7 @@ namespace Nightfall
                 slotIcons[i].sprite = item == null ? null : Resources.Load<Sprite>(item.Data.IconPath);
                 slotIcons[i].enabled = slotIcons[i].sprite;
                 unequip[i].gameObject.SetActive(item != null);
-                unequip[i].interactable = dropWearable != null;
+                unequip[i].interactable = storageHint != null || dropWearable != null;
             }
             equip.interactable = Selected != null && (Selected.Data.Slot.HasValue ||
                 Selected.Data.Weapon != CarriedWeapon.None && !selection.IsWeaponSlot(Selected.Owner));
@@ -529,6 +560,12 @@ namespace Nightfall
         void UpdateSearch()
         {
             progress.transform.parent.gameObject.SetActive(container && container.Search.Total > 0);
+            if (storageHint != null)
+            {
+                var grid = targetLoot.Grid;
+                searchText.text = $"{storageHint}   ·   {grid.OccupiedCells} / {grid.Width * grid.Height} 格";
+                return;
+            }
             if (!container)
             {
                 searchText.text = "对准物资容器或阵亡敌军，按 F 搜索。";

@@ -70,7 +70,7 @@ namespace Nightfall
         readonly List<GridItem> items = new List<GridItem>();
         public IReadOnlyList<GridItem> Items { get; }
         public int Width { get; }
-        public int Height { get; }
+        public int Height { get; private set; }
         public int OccupiedCells
         {
             get
@@ -128,10 +128,14 @@ namespace Nightfall
                 && CanReceive(item, vacating) && Fits(item, x, y, rotated, vacating);
         }
 
+        internal void EnsureHeight(int minimum) => Height = Math.Max(Height, minimum);
+
+        internal bool AcceptsType(ItemData data) => accepts == null || accepts(data);
+
         // During an equipment swap the incoming item will leave its grid before the outgoing one is stored.
         bool CanReceive(GridItem item, GridItem incoming)
         {
-            if (accepts != null && !accepts(item.Data)) return false;
+            if (!AcceptsType(item.Data)) return false;
             if (WeaponLoadout != null && (!item.Revealed || !Nightfall.WeaponLoadout.Accepts(WeaponSlot, item.Data.Weapon))) return false;
             if (item.Data.Family != AmmoFamily.None && item.AmmoCount <= 0) return false;
             if (items.Count >= maxItems && item.Owner != this && incoming?.Owner != this) return false;
