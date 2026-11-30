@@ -86,7 +86,7 @@ internal sealed class PortSection
         mesh.RecalculateTangents();
     }
 
-    public void Finish(string assetName)
+    public void Finish(string assetName, string folder = Folder)
     {
         var sections = new List<CombineInstance>();
         foreach (var group in parts)
@@ -97,7 +97,7 @@ internal sealed class PortSection
             sections.Add(new CombineInstance { mesh = intermediate, transform = Matrix4x4.identity });
         }
 
-        var path = Folder + "/" + assetName + ".asset";
+        var path = folder + "/" + assetName + ".asset";
         var combined = AssetDatabase.LoadAssetAtPath<Mesh>(path);
         if (!combined) combined = new Mesh { name = assetName };
         combined.Clear();

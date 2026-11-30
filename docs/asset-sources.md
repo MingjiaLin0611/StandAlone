@@ -121,3 +121,6 @@ AKMN 与 MCX SPEAR 的第一人称整枪后坐来自 GCR 的运行时表现层�
 | 旧港与靶场武器补给 | J-Toastie 的枪械硬箱，按场地缩放和转向。CC BY 3.0，Windows 包附作者及许可。[Gun Case](https://poly.pizza/m/MWGrS8iNpC) |
 | 南仓维修工具箱 | CreativeTrio 的敞口提梁工具箱，放在木顶工作台上。CC0。[Toolbox](https://poly.pizza/m/3ImQcIK0Gp) |
 | 北仓建材托盘 | Quaternius 的木托盘，装载使用工程木纹材质的板材和两道钢带。CC0。[Pallet](https://poly.pizza/m/cUAsYHDqfD) |
+## 藏身处床垫面料
+
+Rob Tuytel 的 Fabric Pattern 05 用于休息室的贴地床垫。素材编号 `fabric_pattern_05`，许可 CC0 1.0。采用原始 1K 底色图，包内路径为 `Assets/Art/Hideout/fabric_pattern_05_col_01_1k.jpg`。藏身处配方在 URP 材质中调整了织物的色调、平铺尺寸和粗糙度。[Poly Haven 素材页](https://polyhaven.com/a/fabric_pattern_05) · [许可](https://polyhaven.com/license)

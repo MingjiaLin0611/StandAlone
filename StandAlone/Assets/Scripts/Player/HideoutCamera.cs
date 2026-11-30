@@ -9,7 +9,7 @@ namespace Nightfall
         public Renderer[] cutawayWalls;
         public bool IsFirstPerson { get; private set; }
         public bool Paused { get; private set; }
-        float yaw=25,pitch=43,distance=13;
+        float yaw=15,pitch=52,distance=24;
         void Start(){SetFirstPerson(false);}
         public void SetFirstPerson(bool value)
         {
@@ -27,7 +27,7 @@ namespace Nightfall
             if(Keyboard.current!=null&&Keyboard.current.vKey.wasPressedThisFrame)SetFirstPerson(!IsFirstPerson);
             if(IsFirstPerson)return;
             var m=Mouse.current;
-            if(m!=null){if(m.rightButton.isPressed){var delta=m.delta.ReadValue();yaw+=delta.x*.2f;pitch=Mathf.Clamp(pitch-delta.y*.15f,25,75);} distance=Mathf.Clamp(distance-m.scroll.ReadValue().y*.008f,8,18);}
+            if(m!=null){if(m.rightButton.isPressed){var delta=m.delta.ReadValue();yaw+=delta.x*.2f;pitch=Mathf.Clamp(pitch-delta.y*.15f,25,75);} distance=Mathf.Clamp(distance-m.scroll.ReadValue().y*.008f,12,32);}
             var rotation=Quaternion.Euler(pitch,yaw,0); var target=new Vector3(0,.4f,0);
             orbitCamera.transform.SetPositionAndRotation(target+rotation*new Vector3(0,0,-distance),rotation);
         }
