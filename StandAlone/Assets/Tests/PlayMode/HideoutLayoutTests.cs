@@ -32,7 +32,7 @@ public class HideoutLayoutTests : GameInputFixture
     }
 
     [UnityTest]
-    public IEnumerator PlayerCanWalkThroughAllThreeDoorwaysAndReturn()
+    public IEnumerator PlayerCanSeeAndWalkDirectlyBetweenOpenZones()
     {
         yield return SceneManager.LoadSceneAsync(SceneCatalog.Hideout.Id);
         yield return null;
@@ -43,14 +43,25 @@ public class HideoutLayoutTests : GameInputFixture
         Physics.SyncTransforms();
         Vector3 entry = controller.transform.position;
         Assert.Less(entry.z, -3.5f, "The player should arrive at the entrance.");
-        var junction = new Vector2(0, -2);
-        WalkTo(controller, junction);
-        WalkTo(controller, new Vector2(-3, -2));
-        WalkTo(controller, junction);
-        WalkTo(controller, new Vector2(3, -2));
-        WalkTo(controller, junction);
-        WalkTo(controller, new Vector2(0, 3));
+        // Cross the old side partitions away from their doorways, then cut
+        // diagonally through the former workshop wall into the work area.
+        var storage = new Vector2(-4, -4);
+        var rest = new Vector2(4, -4);
+        var workshop = new Vector2(-4, 4);
+        AssertOpenSightline(storage, rest, room.player.view.transform.position.y);
+        AssertOpenSightline(storage, workshop, room.player.view.transform.position.y);
+        WalkTo(controller, storage);
+        WalkTo(controller, rest);
+        WalkTo(controller, workshop);
         WalkTo(controller, new Vector2(entry.x, entry.z));
+    }
+
+    static void AssertOpenSightline(Vector2 start, Vector2 end, float eyeHeight)
+    {
+        var from = new Vector3(start.x, eyeHeight, start.y);
+        var to = new Vector3(end.x, eyeHeight, end.y);
+        Assert.IsFalse(Physics.Linecast(from, to, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore),
+            $"A partition blocks the view from {start} to {end}.");
     }
 
     static void WalkTo(CharacterController controller, Vector2 destination)
