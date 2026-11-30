@@ -1,5 +1,6 @@
 using System.IO;
 using UnityEditor;
+using UnityEditor.Rendering.Universal.ShaderGUI;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -34,7 +35,8 @@ internal sealed class HideoutLayoutBuilder
         return source;
     }
 
-    static Material Surface(string name, string source, Color tint, float smoothness)
+    static Material Surface(string name, string source, Color tint, float smoothness,
+        Texture2D albedo = null, float tiling = 1f, Color? emission = null)
     {
         var path = Folder + "/" + name + ".mat";
         var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -46,6 +48,17 @@ internal sealed class HideoutLayoutBuilder
         material.CopyPropertiesFromMaterial(PortMaterial(source));
         material.color = tint;
         material.SetFloat("_Smoothness", smoothness);
+        if (albedo)
+        {
+            material.mainTexture = albedo;
+            material.mainTextureScale = Vector2.one * tiling;
+        }
+        if (emission.HasValue)
+        {
+            material.SetColor("_EmissionColor", emission.Value);
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
+        }
+        BaseShaderGUI.SetMaterialKeywords(material, LitGUI.SetMaterialKeywords);
         EditorUtility.SetDirty(material);
         return material;
     }
@@ -197,9 +210,8 @@ internal sealed class HideoutLayoutBuilder
             new Vector3(.10f, .10f, .10f), Quaternion.identity);
         model.Shape(steel, PrimitiveType.Cylinder, new Vector3(0, 2.49f, 0),
             new Vector3(.39f, .025f, .39f), Quaternion.identity);
-        var bulb = Surface("Filament glass", "Chalk white", new Color(1f, .86f, .60f), .3f);
-        bulb.EnableKeyword("_EMISSION");
-        bulb.SetColor("_EmissionColor", new Color(2f, 1.2f, .46f));
+        var bulb = Surface("Filament glass", "Chalk white", new Color(1f, .86f, .60f), .3f,
+            emission: new Color(2f, 1.2f, .46f));
         model.Shape(bulb, PrimitiveType.Sphere, new Vector3(0, 2.405f, 0),
             new Vector3(.13f, .19f, .13f), Quaternion.identity);
         model.Finish("Old wall lamp", Folder);
@@ -219,9 +231,8 @@ internal sealed class HideoutLayoutBuilder
         const string fabricPath = "Assets/Art/Hideout/fabric_pattern_05_col_01_1k.jpg";
         var fabric = AssetDatabase.LoadAssetAtPath<Texture2D>(fabricPath);
         if (!fabric) throw new FileNotFoundException("Missing mattress fabric", fabricPath);
-        var ticking = Surface("Woven mattress ticking", "Chalk white", new Color(.70f, .66f, .59f), .07f);
-        ticking.mainTexture = fabric;
-        ticking.mainTextureScale = Vector2.one * 1.6f;
+        var ticking = Surface("Woven mattress ticking", "Chalk white", new Color(.70f, .66f, .59f),
+            .07f, albedo: fabric, tiling: 1.6f);
         var mattress = new PortSection("Floor mattress", Vector3.zero, ticking);
         var canvas = PortMaterial("Tarpaulin bottle green");
         mattress.Box(ticking, 0, .09f, 0, 1.28f, .18f, 2.12f, true);
