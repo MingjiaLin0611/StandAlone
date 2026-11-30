@@ -33,8 +33,15 @@ public class HideoutLayoutTests : GameInputFixture
         Assert.AreEqual(3, lighting.VisibleLevel);
         var leds = lighting.GetComponentsInChildren<Light>();
         Assert.GreaterOrEqual(leds.Length, 2);
-        Assert.IsTrue(leds.All(led => led.isActiveAndEnabled && led.useColorTemperature &&
-            led.colorTemperature >= 4000 && led.colorTemperature <= 5000));
+        foreach (var led in leds)
+        {
+            Assert.IsTrue(led.isActiveAndEnabled && led.useColorTemperature);
+            Assert.AreEqual(5500f, led.colorTemperature, 25f);
+            Assert.AreEqual(LightType.Spot, led.type);
+            Assert.Less(Vector3.Angle(led.transform.forward, Vector3.down), 1f);
+            Assert.That(led.spotAngle, Is.InRange(118f, 135f));
+            Assert.Less(led.innerSpotAngle, led.spotAngle);
+        }
     }
 
     [UnityTest]

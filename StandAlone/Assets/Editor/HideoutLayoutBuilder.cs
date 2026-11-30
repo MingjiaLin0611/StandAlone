@@ -284,7 +284,7 @@ internal sealed class HideoutLayoutBuilder
             emission: new Color(2f, 1.2f, .46f));
         model.Shape(bulb, PrimitiveType.Sphere, new Vector3(0, 2.405f, 0),
             new Vector3(.13f, .19f, .13f), Quaternion.identity);
-        PointLight(parent, "Incandescent pool", new Vector3(0, 2.25f, 0), 2.3f, 7.4f, 2900f);
+        FixtureLight(parent, "Incandescent pool", new Vector3(0, 2.25f, 0), 2.3f, 7.4f, 2900f, LightType.Point);
     }
 
     void BuildCagedFixture(PortSection model, Transform parent)
@@ -303,39 +303,45 @@ internal sealed class HideoutLayoutBuilder
         }
         model.Shape(steel, PrimitiveType.Cylinder, new Vector3(0, 2.46f, 0),
             new Vector3(.15f, .014f, .15f), Quaternion.identity);
-        PointLight(parent, "Utility pool", new Vector3(0, 2.42f, 0), 3.3f, 9f, 3400f);
+        FixtureLight(parent, "Utility pool", new Vector3(0, 2.42f, 0), 3.3f, 9f, 3400f, LightType.Point);
     }
 
     void BuildLedRows(PortSection model, Transform parent)
     {
-        var diffuser = Surface("LED polycarbonate", "Chalk white", new Color(.99f, .99f, .97f), .18f,
-            emission: new Color(2.2f, 2.14f, 2.04f));
+        var housing = Surface("LED powder coat", "Galvanized steel", new Color(.84f, .84f, .84f), .25f);
+        var diffuser = Surface("LED polycarbonate", "Chalk white", Color.white, .18f,
+            emission: new Color(2f, 2f, 2f));
         // Fixtures are fixed to the hall ceiling. Mesh and light coordinates
         // are relative to the entrance facility for the level switch.
         foreach (float worldX in new[] { -3.5f, 3.5f })
             foreach (float worldZ in new[] { -4.05f, 0f, 4.05f })
             {
                 var center = parent.InverseTransformPoint(new Vector3(worldX, 3.03f, worldZ));
-                model.Box(steel, center.x, center.y, center.z, 1.72f, .14f, .25f);
+                model.Box(housing, center.x, center.y, center.z, 1.72f, .14f, .25f);
                 model.Box(diffuser, center.x, center.y - .08f, center.z, 1.59f, .043f, .198f);
                 foreach (float end in new[] { -.835f, .835f })
                     model.Box(zinc, center.x + end, center.y - .025f, center.z, .067f, .105f, .256f);
-                PointLight(parent, "4300 K batten", center + Vector3.down * .21f, 4.1f, 8.4f, 4300f);
+                var beam = FixtureLight(parent, "5500 K downlight", center + Vector3.down * .16f,
+                    6.4f, 9.5f, 5500f, LightType.Spot);
+                beam.transform.localRotation = Quaternion.Euler(90f, 0, 0);
+                beam.spotAngle = 134f;
+                beam.innerSpotAngle = 100f;
             }
     }
 
-    static void PointLight(Transform parent, string name, Vector3 localPosition, float intensity,
-        float range, float temperature)
+    static Light FixtureLight(Transform parent, string name, Vector3 localPosition, float intensity,
+        float range, float temperature, LightType type)
     {
         var socket = Group(name, parent);
         socket.localPosition = localPosition;
         var light = socket.gameObject.AddComponent<Light>();
-        light.type = LightType.Point;
+        light.type = type;
         light.useColorTemperature = true;
         light.colorTemperature = temperature;
         light.intensity = intensity;
         light.range = range;
         light.shadows = LightShadows.None;
+        return light;
     }
 
     void BuildLocker(Transform parent)
@@ -359,7 +365,7 @@ internal sealed class HideoutLayoutBuilder
         RenderSettings.skybox = null;
         RenderSettings.fog = false;
         RenderSettings.ambientMode = AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(.36f, .38f, .40f);
+        RenderSettings.ambientLight = new Color(.41f, .42f, .43f);
         // Reflected room light keeps distant fittings legible at each tier.
         var fill = new GameObject("Reflected basement light").AddComponent<Light>();
         fill.type = LightType.Directional;
