@@ -316,3 +316,9 @@ Unity 6000.3.28f1 静音全量测试通过，EditMode 143/143、PlayMode 81/81�
 在藏身处实际加载并切换 11 个设施的全部 33 个等级模型，逐一核对模型、材质依赖及空位的碰撞。所有设施升至 3 级后，角色可从储物区直穿休息区、斜穿工作区并返回入口。开局仍有床垫、普通柜子及照明三项设施。临时照明使用六组 5500 K 顶装 LED，向下投光，俯视时保留光照。[模型对照图及预览入口](prototype-3-hideout-checklist.md#功能区与设施位) · [满级陈设实景](screenshots/facility-tiers-hall.jpg)
 
 Unity 6000.3.28f1 静音全量测试通过，EditMode 143/143、PlayMode 82/82。Windows 独立测试程序通过 5/5，覆盖等级切换、满级通行、开局外观、墙顶显隐与跨场景往返。
+
+## 2026-12-01 · 藏身处寄存、改装、制造与分解
+
+Unity 6000.3.28f1 静音全量测试通过，EditMode 157/157、PlayMode 87/87。Windows 独立测试程序通过 9/9 项藏身处验收。正式 Windows 试玩包构建完成，已静音启动并核对运行日志。
+
+从大厅通道对准柜体或空位按 F，实际验证了寄存、冷柜建造及食品筛选、往返场景取回同一件物品、两种配件的装卸，以及从一部手机分解出 3 个电子零件再制造电路板。重复确认建造只扣一次材料。大厅的 12 个设施位、36 个等级模型及满级通行通过场景测试。[制造台](screenshots/hideout-station-assembly.png) · [分解台](screenshots/hideout-station-salvage.png) · [武器台](screenshots/hideout-station-modification.png)
