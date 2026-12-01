@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace Nightfall
 {
@@ -35,20 +34,16 @@ namespace Nightfall
     // Each key denotes one fixed facility in the hideout. Deadlines survive scene unloads.
     internal static class HideoutInstallations
     {
-        static readonly Dictionary<string, double> deadlines = new Dictionary<string, double>();
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() => deadlines.Clear();
-
-        public static bool HasOrder(string id) => deadlines.ContainsKey(id);
-        public static float Remaining(string id) => deadlines.TryGetValue(id, out var finish)
-            ? (float)Math.Max(0, finish - Time.realtimeSinceStartupAsDouble) : 0;
+        static Dictionary<string, long> Orders => InventorySession.Current.InstallationFinishUtc;
+        public static bool HasOrder(string id) => Orders.ContainsKey(id);
+        public static float Remaining(string id) => Orders.TryGetValue(id, out var finish)
+            ? (float)Math.Max(0, (new DateTime(finish, DateTimeKind.Utc) - DateTime.UtcNow).TotalSeconds) : 0;
 
         public static bool TryBegin(string id, HideoutStation station)
         {
-            if (station == null || deadlines.ContainsKey(id) || station.InstallationCost.Count == 0) return false;
+            if (station == null || Orders.ContainsKey(id) || station.InstallationCost.Count == 0) return false;
             if (!FacilityRecipes.TryConsume(station.InstallationCost)) return false;
-            deadlines.Add(id, Time.realtimeSinceStartupAsDouble + HideoutStation.InstallSeconds);
+            Orders.Add(id, DateTime.UtcNow.AddSeconds(HideoutStation.InstallSeconds).Ticks);
             return true;
         }
     }

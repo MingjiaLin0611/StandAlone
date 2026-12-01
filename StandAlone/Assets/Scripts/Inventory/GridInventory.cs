@@ -8,6 +8,7 @@ namespace Nightfall
     public sealed class GridItem
     {
         public ItemData Data { get; }
+        public string InstanceId { get; internal set; } = Guid.NewGuid().ToString("N");
         public bool Revealed { get; internal set; }
         public GridInventory Owner { get; internal set; }
         public GridInventory Contents { get; }
@@ -46,6 +47,13 @@ namespace Nightfall
         public WeaponState Magazine => Data.MagazineCapacity == 0 ? null :
             magazine ?? (magazine = new WeaponState(Data.MagazineFamily, Data.MagazineCapacity,
                 InventorySession.Backpack, InventorySession.Equipment, Data.Weapon));
+        internal void RestoreMagazine(PlayerInventory player, ItemData[] rounds)
+        {
+            magazine = new WeaponState(Data.MagazineFamily, Data.MagazineCapacity,
+                player.Pockets, player.Equipment, Data.Weapon);
+            magazine.RestoreRounds(rounds);
+        }
+
         public int X { get; internal set; }
         public int Y { get; internal set; }
         public bool Rotated { get; internal set; }

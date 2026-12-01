@@ -11,7 +11,7 @@ StandAlone 是 Windows 单机搜打撤原型。用 Unity 6000.3.28f1 打开 `Sta
 | 职责 | 设计与入口 |
 | --- | --- |
 | 场景流程 | `SceneCatalog` 统一登记目的地、启动顺序和构建清单。`NavigationState` 管理加载互斥，`SceneFlow` 执行切换。 |
-| 玩法规则 | 移动速度、装备状态、物品归属和搜索进度由纯 C# 类型管理。背包在进程内跨场景保留，容器和搜索进度属于当前场景。 |
+| 玩法规则 | 移动速度、装备状态、物品归属和搜索进度由纯 C# 类型管理。玩家库存和藏身处仓库通过 InventorySnapshot 持久化。旧港撤离时提交，地图容器和搜索进度属于当前场景。 |
 | 输入与界面 | `FirstPersonMotor`、`PlayerWeapon`、`LootInteraction` 把输入转为玩法操作。背包窗口和拖动预览共用物品放置规则。 |
 | 角色呈现 | `CharacterPresentation` 调度画面更新，`CharacterMeshView` 选择网格。动作采样、握持求解、手臂蒙皮按现有执行顺序运行。玩法坐标独立于镜头和持物偏移。 |
 | 内容与装配 | 模型、音效、配置与场景存放在 `Assets/`。`Assets/Editor/` 负责导入和装配。重建场景会覆盖手工修改，需长期保留的参数应写入预制体或生成配方。 |

@@ -28,6 +28,7 @@ namespace Nightfall
 
         public GridInventory Grid(CarrySlot slot) => (uint)slot < slots.Length ? slots[(int)slot] : null;
         public GridItem Get(CarrySlot slot) => Grid(slot)?.At(0, 0);
+        internal GridInventory ReserveGrid => reserve;
         public GridItem Reserve => reserve.At(0, 0);
 
         public static CarrySlot PreferredSlot(CarriedWeapon weapon)

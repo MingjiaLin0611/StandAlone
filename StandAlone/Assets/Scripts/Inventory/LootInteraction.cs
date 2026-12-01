@@ -22,6 +22,7 @@ namespace Nightfall
             interactionAudio = GameplayFoley.Speaker(gameObject, false);
             Window=new InventoryWindow(InventorySession.Backpack,Close,
                 dropWearable: view.player ? slot => GroundEquipmentDrop.TryDrop(this, slot) : null);
+            Window.ItemHandled += SceneFlow.InventoryChanged;
             Window.ItemHandled += () => GameplayFoley.Play(interactionAudio, "ItemSet", .22f);
             promptCanvas=Ui.Canvas("Loot interaction prompt",5);
             prompt=Ui.Label(promptCanvas.transform,"",new Vector2(.2f,.29f),new Vector2(.8f,.37f),24,Ui.Paper,TextAnchor.MiddleCenter);

@@ -7,6 +7,7 @@ Add-Type -Path @(
     "$scripts/Inventory/GridInventory.cs",
     "$scripts/Inventory/WearableLoadout.cs",
     "$scripts/Inventory/WeaponLoadout.cs",
+    "$scripts/Inventory/HideoutStorage.cs",
     "$scripts/Inventory/InventorySession.cs",
     "$scripts/Inventory/SearchQueue.cs",
     "$scripts/Inventory/HumanoidLoot.cs",

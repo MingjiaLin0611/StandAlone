@@ -153,7 +153,7 @@ namespace Nightfall
             bool near = returnPoint && Vector3.Distance(player.transform.position, returnPoint.position) < 2.4f;
             hint.text = near ? "已到达返回点    F 返回主菜单" : "Enter 切换人称    F 搜索    Tab 背包    Esc 菜单";
             if (near && keyboard != null && keyboard.fKey.wasPressedThisFrame)
-                SceneFlow.Instance.Load(SceneCatalog.MainMenu.Id);
+                SceneFlow.Instance.Extract();
         }
 
         void LateUpdate()

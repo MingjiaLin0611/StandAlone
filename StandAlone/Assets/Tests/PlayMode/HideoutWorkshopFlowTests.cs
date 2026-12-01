@@ -17,7 +17,7 @@ public abstract class HideoutWorkshopFixture : GameInputFixture
 {
     GridInventory previousPockets;
     WearableLoadout previousEquipment;
-    Dictionary<string, double> orders, previousOrders;
+    Dictionary<string, long> orders, previousOrders;
     Keyboard keyboard, previousKeyboard;
 
     [SetUp]
@@ -29,9 +29,9 @@ public abstract class HideoutWorkshopFixture : GameInputFixture
         typeof(InventorySession).GetProperty(nameof(InventorySession.Equipment)).SetValue(null, new WearableLoadout());
 
         var installations = typeof(HideoutStation).Assembly.GetType("Nightfall.HideoutInstallations", true);
-        orders = (Dictionary<string, double>)installations.GetField("deadlines",
+        orders = (Dictionary<string, long>)installations.GetProperty("Orders",
             BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
-        previousOrders = new Dictionary<string, double>(orders);
+        previousOrders = new Dictionary<string, long>(orders);
         orders.Clear();
         previousKeyboard = Keyboard.current;
         keyboard = InputSystem.AddDevice<Keyboard>();

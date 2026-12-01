@@ -77,6 +77,14 @@ namespace Nightfall
             magazine = new Queue<ItemData>(Enumerable.Repeat(initialRound, capacity));
         }
 
+        internal string[] SavedRounds() => magazine.Select(round => round.Id).ToArray();
+
+        internal void RestoreRounds(ItemData[] rounds)
+        {
+            magazine.Clear();
+            foreach (var round in rounds) magazine.Enqueue(round);
+        }
+
         bool CanLoad(GridItem item) => item.Revealed && item.Data.Family == Family && item.AmmoCount > 0;
 
         int CountRounds(GridInventory grid)
