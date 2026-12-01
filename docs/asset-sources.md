@@ -134,3 +134,7 @@ Rob Tuytel 的 Fabric Pattern 05 用于休息区的贴地床垫。素材编号 `
 | `Oak.mat` | 暖棕直纹橡木贴皮。Jenelle van Heerden，`oak_veneer_01`，CC0。[Poly Haven](https://polyhaven.com/a/oak_veneer_01) | 1.8 m | 0 / 0.64 |
 | `Weave.mat` | 带细格纹的橄榄色棉布。Rob Tuytel，`fabric_pattern_05`，CC0。[Poly Haven](https://polyhaven.com/a/fabric_pattern_05) | 0.50 m | 0 / 0.34 |
 | `Brushed metal.mat` | 冷灰色拉丝钢面带浅划痕。ambientCG，`Metal009`，CC0。[ambientCG](https://ambientcg.com/view?id=Metal009) | 0.75 m | 0.88 / 0.82 |
+
+## 藏身处成品家具
+
+冰箱、柜子、床铺和坐具的模型位于 `Assets/Art/Hideout/Furniture/`。选型、工程文件名、原包路径与许可见[藏身处家具模型索引](prototype-3-hideout-assets.md#家具模型库)。

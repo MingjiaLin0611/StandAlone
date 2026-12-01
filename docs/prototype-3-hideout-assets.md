@@ -1,6 +1,33 @@
-# 藏身处首轮素材索引
+# 藏身处素材索引
 
-藏身处开局模型和家具表面共归档 23 个源文件，合计 13,850,265 字节，存放在主工作副本的 `ArtSource/Prototype3/Hideout/`。三套模型均包含 glTF、网格缓冲和纹理。Poly Haven 文件已与官方 MD5 比对，ambientCG 压缩包已检查 ZIP CRC 并记录本地 MD5。工程使用的两套旧港墙地纹理已随仓库提交。[逐文件下载清单](prototype-3-hideout-files.csv)
+主工作副本的 `ArtSource/Prototype3/Hideout/` 归档了 29 个源文件，合计 19,408,165 字节，包括四套 Poly Haven 模型的 glTF、网格缓冲和纹理，家具表面素材，以及 Kenney 的完整家具包。清单按文件记录下载地址、字节数和 MD5，可用于在新机器上恢复原件。两套旧港墙地纹理随工程提交。[逐文件下载清单](prototype-3-hideout-files.csv)
+
+## 家具模型库
+
+在 Unity 的 Project 窗口打开 `Assets/Art/Hideout/Furniture/`，从以下两个子目录拖入 GLB 即可试摆。预览中可按外形对照文件名。[18 款家具预览](screenshots/hideout-furniture-library.jpg)
+
+### Kenney 低模家具
+
+`Kenney/` 收录 Furniture Kit 2.0 中的 16 款模型。工程文件沿用包内文件名，原件位于 `Kenney/kenney_furniture-kit.zip` 的 `Models/GLTF format/` 目录。完整 ZIP 含 140 个 GLB，根目录的 `License.txt` 标明作者 Kenney 和 CC0 1.0 许可。[作者发布页](https://kenney.nl/assets/furniture-kit) · [归档所用镜像](https://github.com/WaviestSun/atelier-packs/releases/download/packs-2/kenney_furniture-kit.zip)
+
+| 类别 | 工程文件名 |
+| --- | --- |
+| 冰箱 | 小冰箱 `kitchenFridgeSmall.glb`、立式冰箱 `kitchenFridge.glb`、大型冰箱 `kitchenFridgeLarge.glb` |
+| 柜子与书架 | 床头抽屉柜 `cabinetBedDrawer.glb`、厨房抽屉柜 `kitchenCabinetDrawer.glb`、带门书柜 `bookcaseClosedDoors.glb`、开放书架 `bookcaseOpen.glb` |
+| 床铺 | 单人床 `bedSingle.glb`、双人床 `bedDouble.glb`、上下铺 `bedBunk.glb` |
+| 坐具 | 扶手椅 `loungeChair.glb`、双人沙发 `loungeSofa.glb`、转角沙发 `loungeSofaCorner.glb` |
+| 桌子与照明 | 书桌 `desk.glb`、茶几 `tableCoffee.glb`、落地灯 `lampRoundFloor.glb` |
+
+工程 GLB 的根层级已将原模型放大 2 倍，并将原点对准家具底面的中心。场景实例保持 `Scale = (1, 1, 1)` 即可按米摆放。例如立式冰箱宽 0.86 × 深 0.58 × 高 1.84 m，单人床宽 1.14 × 长 2.25 × 高 0.75 m，双人沙发宽 1.96 × 深 0.82 × 高 0.92 m。
+
+### Poly Haven 写实家具
+
+`PolyHaven/` 下两款家具均为 Kirill Sannikov 制作，采用原始米制尺寸。各款将归档 glTF、同目录的 `.bin` 和 `textures/` 中的 1K 底色、法线、遮蔽／粗糙度／金属度贴图打包为单个 GLB。[CC0 许可](https://polyhaven.com/license)
+
+| 工程文件 | 归档源模型 | 尺寸（宽 × 深 × 高） |
+| --- | --- | --- |
+| 旧漆木柜 `PaintedWoodenCabinet.glb` | `painted_wooden_cabinet/painted_wooden_cabinet_1k.gltf` | 1.20 × 0.62 × 1.18 m。[作者资源页](https://polyhaven.com/a/painted_wooden_cabinet) |
+| 皮沙发 `LeatherSofa.glb` | `sofa_02/sofa_02_1k.gltf` | 1.81 × 0.82 × 0.71 m。[作者资源页](https://polyhaven.com/a/sofa_02) |
 
 ## 开局设施
 
