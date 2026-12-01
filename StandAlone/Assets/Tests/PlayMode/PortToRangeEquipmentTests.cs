@@ -91,7 +91,7 @@ public class PortToRangeEquipmentTests : GameInputFixture
             motor.GetComponent<HitPoints>().ApplyHit(20f, 1);
             Assert.AreEqual(80f, armor.Durability);
 
-            SceneFlow.Instance.Load(SceneCatalog.MainMenu.Id);
+            SceneFlow.Instance.Extract();
             yield return new WaitUntil(() => !SceneFlow.Instance.IsLoading);
             Assert.AreEqual(SceneCatalog.MainMenu.Id, SceneManager.GetActiveScene().name);
             SceneFlow.Instance.Load(SceneCatalog.Range.Id);

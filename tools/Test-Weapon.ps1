@@ -7,6 +7,10 @@ Add-Type -Path @(
     "$scripts/Inventory/GridInventory.cs",
     "$scripts/Inventory/WearableLoadout.cs",
     "$scripts/Inventory/WeaponLoadout.cs",
+    "$scripts/Inventory/LootContents.cs",
+    "$scripts/Inventory/HumanoidLoot.cs",
+    "$scripts/Inventory/SearchQueue.cs",
+    "$scripts/Inventory/HideoutStorage.cs",
     "$scripts/Inventory/InventorySession.cs"
 )
 $ammo = [Nightfall.GridItem]::new([Nightfall.ItemCatalog]::Get('ammo_556_2'))

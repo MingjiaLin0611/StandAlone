@@ -252,6 +252,7 @@ namespace Nightfall
             if (!IsOpen || lastActionFrame == Time.frameCount) return;
             lastActionFrame = Time.frameCount;
             feedback = operation();
+            SceneFlow.InventoryChanged();
             Redraw();
         }
     }

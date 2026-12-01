@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -8,6 +10,18 @@ namespace Nightfall
     {
         public static SceneFlow Instance { get; private set; }
         public bool IsLoading => state.IsLoading;
+        readonly InventoryPersistence persistence = new(message => Debug.LogError(message));
+        static bool InRaid => SceneManager.GetActiveScene().name == SceneCatalog.TestMap.Id;
+        internal static void InventoryChanged() => Instance?.persistence.Changed(InRaid);
+        void LateUpdate() { if (!IsLoading) persistence.Update(InRaid); }
+        bool SaveBeforeQuit() => persistence.Quit(InRaid);
+        void OnApplicationQuit() => SaveBeforeQuit();
+        void OnGUI()
+        {
+            if (persistence.Notice != null)
+                GUI.Box(new Rect(12, 12, Mathf.Min(460, Screen.width - 24), 36), persistence.Notice);
+        }
+
         readonly NavigationState state = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -30,10 +44,26 @@ namespace Nightfall
             }
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            persistence.Start(SaveDirectory());
+            Application.wantsToQuit += SaveBeforeQuit;
             Application.runInBackground = true;
         }
 
-        public void Load(string scene)
+        static string SaveDirectory()
+        {
+            string directory = Environment.GetEnvironmentVariable("NIGHTFALL_SAVE_DIR");
+            if (!string.IsNullOrEmpty(directory)) return directory;
+            if (Application.isBatchMode || Environment.GetEnvironmentVariable("NIGHTFALL_PLAYER_RESULTS") != null)
+                return Path.Combine(Path.GetTempPath(), "NightfallTests", Guid.NewGuid().ToString("N"));
+            return Application.isEditor ? Path.Combine(Application.persistentDataPath, "Editor")
+                : Application.persistentDataPath;
+        }
+
+        public void Load(string scene) => Load(scene, false);
+
+        public void Extract() => Load(SceneCatalog.MainMenu.Id, true);
+
+        void Load(string scene, bool extracted)
         {
             var destination = SceneCatalog.Find(scene);
             if (destination == null || !Application.CanStreamedLevelBeLoaded(scene))
@@ -41,6 +71,7 @@ namespace Nightfall
                 Debug.LogError("Scene unavailable: " + scene);
                 return;
             }
+            if (IsLoading || !persistence.Transition(InRaid && !extracted)) return;
             if (state.TryBegin(scene)) StartCoroutine(LoadRoutine(destination));
         }
 
@@ -81,6 +112,7 @@ namespace Nightfall
 
         void OnDestroy()
         {
+            Application.wantsToQuit -= SaveBeforeQuit;
             if (Instance == this) Instance = null;
         }
     }
