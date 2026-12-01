@@ -79,14 +79,20 @@ public class AmmunitionSourceTests
             var stack = crate.Grid.Items.Single(item => item.Data.Id == "ammo_68_4");
             var bag = new GridInventory(1, 1);
             Assert.IsTrue(bag.TryPack(stack));
-            var gun = new WeaponState(AmmoFamily.Hybrid68, 2, bag, new WearableLoadout());
+            var loadout = new WeaponLoadout();
+            Assert.IsTrue(loadout.Grid(CarrySlot.Primary).TryPlace(loadout.Reserve, 0, 0, false));
+            var holder = new WeaponCarry(loadout, bag, new WearableLoadout());
+            var gun = holder.HeldItem.Magazine;
             Assert.IsTrue(gun.TryFire(0));
-            Assert.IsTrue(gun.BeginReload(1, 1.6f));
+            Assert.IsTrue(gun.BeginReload(holder, 1, 1.6f));
             gun.Tick(3);
             Assert.AreEqual(29, stack.AmmoCount);
-            Assert.IsTrue(gun.TryFire(3));
-            Assert.AreEqual(1, gun.LastFiredRound.AmmoTier);
-            Assert.IsTrue(gun.TryFire(4));
+            for (int i = 0; i < gun.MagazineCapacity - 1; i++)
+            {
+                Assert.IsTrue(gun.TryFire(3 + i));
+                Assert.AreEqual(1, gun.LastFiredRound.AmmoTier);
+            }
+            Assert.IsTrue(gun.TryFire(3 + gun.MagazineCapacity));
             Assert.AreSame(stack.Data, gun.LastFiredRound);
         }
         yield return SceneManager.LoadSceneAsync("MainMenu");

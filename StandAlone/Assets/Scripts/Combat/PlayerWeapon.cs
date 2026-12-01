@@ -90,7 +90,7 @@ namespace Nightfall
             primaryView = equipmentView;
             primaryMuzzle = muzzle;
             loadout = InventorySession.Weapons;
-            carry = new WeaponCarry(loadout);
+            carry = new WeaponCarry(loadout, InventorySession.Backpack, InventorySession.Equipment);
             loadout.Changed += RefreshHeldItem;
             foreach (var item in new[] { CarriedWeapon.Akmn, CarriedWeapon.McxSpear, CarriedWeapon.Sidearm, CarriedWeapon.Knife })
             {
@@ -327,14 +327,14 @@ namespace Nightfall
             tracer.enabled=active && Time.time<tracerUntil;flash.SetActive(tracer.enabled);
             hud.enabled=motor.InputEnabled && !(SceneFlow.Instance && SceneFlow.Instance.IsLoading);
             ammo.text = IsSwitching ? "切换中…" : Held == CarriedWeapon.Knife ? "近战" :
-                State == null ? "空手" : State.IsReloading ? "换弹中…" : State.Rounds.ToString("00") + " / " + State.AvailableRounds;
+                State == null ? "空手" : State.IsReloading ? "换弹中…" : State.Rounds.ToString("00") + " / " + State.AvailableRounds(carry);
         }
         public bool TryReload()
         {
             if (!InputAvailable || !CanAim || State.Rounds == State.MagazineCapacity) return false;
             bool empty = State.Rounds == 0;
             float duration = equipmentView ? equipmentView.ReloadDuration(empty) : State.Handling.ReloadDuration(empty);
-            if (!State.BeginReload(clock, duration)) return false;
+            if (!State.BeginReload(carry, clock, duration)) return false;
             if (equipmentView) equipmentView.PlayReload(empty);
             return true;
         }

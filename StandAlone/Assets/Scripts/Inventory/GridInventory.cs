@@ -44,8 +44,9 @@ namespace Nightfall
         public int AmmoCount { get; internal set; }
         WeaponState magazine;
         public WeaponState Magazine => Data.MagazineCapacity == 0 ? null :
-            magazine ?? (magazine = new WeaponState(Data.MagazineFamily, Data.MagazineCapacity,
-                InventorySession.Backpack, InventorySession.Equipment, Data.Weapon));
+            magazine ?? (magazine = new WeaponState(Data.MagazineFamily, Data.MagazineCapacity, Data.Weapon));
+        internal void CancelReload() => magazine?.CancelReload();
+
         public int X { get; internal set; }
         public int Y { get; internal set; }
         public bool Rotated { get; internal set; }
@@ -173,6 +174,7 @@ namespace Nightfall
 
         internal void Remove(GridItem item)
         {
+            item.CancelReload();
             items.Remove(item);
             item.Owner = null;
         }
