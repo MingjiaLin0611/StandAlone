@@ -210,7 +210,8 @@ internal sealed partial class PortTerminal
         RenderSettings.ambientSkyColor = Swatch("CEDDE3");
         RenderSettings.ambientEquatorColor = Swatch("A8B3B4");
         RenderSettings.ambientGroundColor = Swatch("959082");
-        var sun = Object.FindFirstObjectByType<Light>();
+        var sun = System.Array.Find(Object.FindObjectsByType<Light>(FindObjectsSortMode.None),
+            light => light.type == LightType.Directional);
         sun.transform.rotation = Quaternion.Euler(44, 32, 0);
         sun.color = Swatch("FFF2DB");
         sun.intensity = 1.25f;

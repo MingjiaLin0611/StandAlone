@@ -138,3 +138,7 @@ Rob Tuytel 的 Fabric Pattern 05 用于休息区的贴地床垫。素材编号 `
 ## 藏身处成品家具
 
 冰箱、柜子、床铺和坐具的模型位于 `Assets/Art/Hideout/Furniture/`。选型、工程文件名、原包路径与许可见[藏身处家具模型索引](prototype-3-hideout-assets.md#家具模型库)。
+
+## 旧港东区
+
+港务办公室的办公桌、五爪转椅、会议桌、接待柜台和复印机由工程场景配方生成。等候沙发、茶几与木柜复用藏身处家具。双语区域标牌、值班屏幕、会议白板和地面纹理保存在 `Assets/Art/Port/` 的 `East terminal signs.png`、`Office operations.png` 和 `Office floor flecks.png`。装卸区复用工程内的叉车、托盘车、木料和线盘，岸边的救生圈、系缆绳与维修棚器材由港区配方生成。

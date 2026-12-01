@@ -12,6 +12,9 @@ internal sealed partial class PortTerminal
         BondedWarehouse();
         FleetParking();
         SupplyDepot();
+        CargoDetails();
+        QuayDetails();
+        PedestrianRoutes();
     }
 
     void EastRoads()
@@ -44,13 +47,14 @@ internal sealed partial class PortTerminal
     {
         var office = new PortSection("Port offices", new Vector3(78, 0, -40), wall, warehouseFloor);
         office.Box(warehouseFloor, 0, .04f, 0, 22, .08f, 16, true);
+        var windows = OfficeFitout.OfficeGlass();
         foreach (int side in new[] { -1, 1 })
         {
             office.Box(wall, side * 10.9f, 1.82f, 0, .2f, 3.64f, 16, true);
             // Leave a four-metre entrance between the two glazed facade bays.
             float x = side * 6.5f;
             office.Box(wall, x, .54f, -7.9f, 9, 1.08f, .20f, true);
-            office.Box(glass, x, 1.93f, -7.9f, 9, 1.70f, .12f, true);
+            office.Box(windows, x, 1.93f, -7.9f, 9, 1.70f, .12f, true);
             foreach (float dx in new[] { -4.46f, 0, 4.46f })
                 office.Box(zinc, x + dx, 1.93f, -7.98f, .09f, 1.74f, .12f);
             office.Box(wall, x, 3.23f, -7.9f, 9, .90f, .2f, true);
@@ -59,16 +63,7 @@ internal sealed partial class PortTerminal
         office.Box(wall, 0, 1.82f, 7.9f, 22, 3.64f, .2f, true);
         office.Box(steel, 0, 3.67f, 0, 22.65f, .20f, 16.7f, true);
         office.Box(blue, 0, 3.22f, -8.75f, 7.8f, .16f, 2.35f);
-        // Two furnished rooms open onto the same reception aisle.
-        office.Box(wall, 0, 1.64f, 4.7f, .18f, 3.15f, 6.4f, true);
-        office.Box(glass, 0, 1.25f, -4.1f, .11f, 2.36f, 3.8f, true);
-        Furniture(office, "Kenney/desk", -7, -1, 180);
-        Furniture(office, "Kenney/loungeChair", -7, -2.45f, 0);
-        Furniture(office, "Kenney/desk", 7, 2, 0);
-        Furniture(office, "Kenney/loungeChair", 7, 3.5f, 180);
-        Furniture(office, "Kenney/bookcaseClosedDoors", -9.9f, 5.7f, 90);
-        Furniture(office, "PolyHaven/PaintedWoodenCabinet", 6, 7.2f, 180);
-        Furniture(office, "PolyHaven/LeatherSofa", 9.8f, -3.6f, -90);
+        FitOutOffice(office);
         DistrictSign(office, 0, new Vector3(0, 3.40f, -9.92f), 5.9f);
         DistrictCrate(office, "Dispatch archive", "港务调度档案箱", "ArchiveCase", -4, .08f, 4,
             "pencil", "usb", "radio", "tape", "mouse");
