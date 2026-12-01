@@ -172,9 +172,18 @@ public class HarborGuardTests : GameInputFixture
         motor.view.transform.LookAt(center);
         Physics.SyncTransforms();
         var loot = guard.scene.inventory;
+        var lid = drop.GetComponentInChildren<ContainerLidView>();
+        Assert.IsNotNull(lid);
+        Assert.AreSame(drop.GetComponent<MeshRenderer>().sharedMaterial,
+            lid.GetComponent<MeshRenderer>().sharedMaterial, "The cover should match the olive timber body.");
+        var closed = lid.transform.localRotation;
         Assert.IsTrue(loot.TryOpenFocusedContainer(), "Aim at the non-solid crate.");
         Assert.AreSame(drop, loot.Window.Container);
+        yield return new WaitForSecondsRealtime(.55f);
+        Assert.Greater(Quaternion.Angle(closed, lid.transform.localRotation), 75f);
         loot.Close();
+        yield return new WaitForSecondsRealtime(.55f);
+        Assert.Less(Quaternion.Angle(closed, lid.transform.localRotation), .1f);
         player.Move(Vector3.forward * 2.6f);
         Assert.Greater(player.bounds.min.z, box.bounds.max.z, "The character can cross the crate.");
     }

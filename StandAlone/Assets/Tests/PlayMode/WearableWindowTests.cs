@@ -171,7 +171,7 @@ public class WearableWindowTests : GameInputFixture
             Assert.IsTrue(interaction.TryOpenFocusedContainer());
             var window = interaction.Window;
             Assert.AreSame(box,window.Container);
-            yield return null;
+            yield return WaitForInventoryInput();
             var crateGrid = (RectTransform)GameObject.Find("目标物品").transform.Find("Grid");
             var storageGrid = (RectTransform)GameObject.Find("背包格子").transform;
             string[] labels = { "", "主武器", "副武器", "手枪", "近战武器" };
@@ -286,7 +286,7 @@ public class WearableWindowTests : GameInputFixture
         Physics.SyncTransforms();
         Assert.IsTrue(interaction.TryOpenFocusedContainer());
         Assert.AreSame(box, interaction.Window.Container);
-        yield return null;
+        yield return WaitForInventoryInput();
 
         var window = interaction.Window;
         var equipment = InventorySession.Equipment;
@@ -389,7 +389,7 @@ public class WearableWindowTests : GameInputFixture
         Physics.SyncTransforms();
         Assert.IsTrue(interaction.TryOpenFocusedContainer());
         Assert.AreSame(ground,window.Container);
-        yield return null;
+        yield return WaitForInventoryInput();
         source = (RectTransform)GameObject.Find("目标物品").transform.Find("Grid");
         DoubleClick(window,chest,source);
         Assert.AreSame(chest,equipment.Get(WearableSlot.ChestRig));

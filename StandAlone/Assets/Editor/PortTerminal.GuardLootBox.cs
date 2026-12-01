@@ -9,17 +9,37 @@ internal sealed partial class PortTerminal
         var box = new GameObject("守卫遗物木箱");
         box.SetActive(false);
         box.transform.SetParent(guard.transform, false);
-        box.transform.localScale = new Vector3(.48f, .38f, .44f);
-        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(PortSection.Folder + "/Braced timber cargo.asset");
-        box.AddComponent<MeshFilter>().sharedMesh = mesh;
-        var wood = Paint("Guard crate olive wood", "869C60");
-        wood.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(
-            "Assets/Art/Port/Surfaces/raw_plank_wall/RawPlankWall.jpg");
-        box.AddComponent<MeshRenderer>().sharedMaterials = new[] { wood, zinc };
-        var trigger = box.AddComponent<BoxCollider>();
-        trigger.center = mesh.bounds.center;
-        trigger.size = mesh.bounds.size;
-        trigger.isTrigger = true;
+        FitGuardCrate(box);
         guard.lootBox = box;
+    }
+
+    internal static void FitGuardCrate(GameObject box)
+    {
+        box.transform.localScale = Vector3.one;
+        var wood = AssetDatabase.LoadAssetAtPath<Material>(PortSection.Folder + "/Guard crate olive wood.mat");
+        var steelBand = AssetDatabase.LoadAssetAtPath<Material>(PortSection.Folder + "/Galvanized steel.mat");
+        var body = AssetDatabase.LoadAssetAtPath<Mesh>(PortSection.Folder + "/Guard timber box.asset");
+        var cover = AssetDatabase.LoadAssetAtPath<Mesh>(PortSection.Folder + "/Guard timber lid.asset");
+
+        if (!box.TryGetComponent<MeshFilter>(out var filter)) filter = box.AddComponent<MeshFilter>();
+        if (!box.TryGetComponent<MeshRenderer>(out var renderer)) renderer = box.AddComponent<MeshRenderer>();
+        filter.sharedMesh = body;
+        renderer.sharedMaterials = new[] { wood };
+
+        var hinge = new GameObject("LidHinge");
+        hinge.transform.SetParent(box.transform, false);
+        hinge.transform.localPosition = new Vector3(0f, .4997f, -.275f);
+        hinge.AddComponent<MeshFilter>().sharedMesh = cover;
+        hinge.AddComponent<MeshRenderer>().sharedMaterials = new[] { wood, steelBand };
+        PortContainerLids.Bind(box);
+
+        var bounds = body.bounds;
+        var closedLid = cover.bounds;
+        closedLid.center += hinge.transform.localPosition;
+        bounds.Encapsulate(closedLid);
+        if (!box.TryGetComponent<BoxCollider>(out var trigger)) trigger = box.AddComponent<BoxCollider>();
+        trigger.size = bounds.size;
+        trigger.center = bounds.center;
+        trigger.isTrigger = true;
     }
 }

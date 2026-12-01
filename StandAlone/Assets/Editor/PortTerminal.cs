@@ -600,6 +600,7 @@ internal sealed partial class PortTerminal
     {
         var root = new GameObject(name);
         var bounds = PlaceCargoModel(root.transform, modelName, Vector3.zero, width);
+        PortContainerLids.Bind(root);
         var collider = root.AddComponent<BoxCollider>();
         collider.size = bounds.size;
         collider.center = bounds.center;

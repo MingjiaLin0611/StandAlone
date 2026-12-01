@@ -126,6 +126,7 @@ public class InventoryFlowTests : GameInputFixture
             yield return null;Assert.AreEqual(elapsed,box.Search.Elapsed);
             motor.view.transform.LookAt(box.transform.position);Physics.SyncTransforms();
             Assert.IsTrue(interaction.TryOpenFocusedContainer());Assert.AreEqual(elapsed,box.Search.Elapsed);
+            yield return WaitForInventoryInput();
             interaction.Window.Tick(.26f);Assert.IsTrue(first.Revealed);Assert.AreEqual(1,box.Search.Found);
             Assert.IsTrue(interaction.Window.SelectAt(box.Grid,first.X,first.Y));
             Assert.IsFalse(interaction.Window.PlaceAt(bag,bag.Width,bag.Height));Assert.AreSame(box.Grid,first.Owner);

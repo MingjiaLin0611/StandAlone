@@ -1,4 +1,5 @@
 using System;
+using Nightfall;
 using UnityEditor;
 using UnityEngine;
 
@@ -32,7 +33,7 @@ internal sealed class HideoutUtilityModels
 
     public static void Build(string slot, int level, Transform parent)
     {
-        string name = slot + " L" + level;
+        string name = slot == "Shelving" && level == 1 ? "Salvaged cabinet" : slot + " L" + level;
         var fixture = new HideoutUtilityModels(name);
         switch (slot)
         {
@@ -67,6 +68,11 @@ internal sealed class HideoutUtilityModels
 
     void Shelving(int level)
     {
+        if (level == 1)
+        {
+            Locker();
+            return;
+        }
         float w = level == 2 ? 1.32f : 2.10f;
         float h = level == 2 ? 1.52f : 1.92f;
         int shelves = level + 1;
@@ -87,13 +93,77 @@ internal sealed class HideoutUtilityModels
         if (level == 3)
         {
             Box(jade, 0, h / 2, .29f, .06f, h, .06f);
-            for (int i = -1; i <= 1; i++)
+            var bin = ShelfBin();
+            foreach (float x in new[] { -.57f, .57f })
             {
-                float x = i * .57f;
-                Box(ochre, x, .37f, .025f, .48f, .36f, .43f);
-                Box(graphite, x, .55f, .025f, .495f, .029f, .445f);
-                Box(white, x, .38f, -.194f, .17f, .063f, .009f);
+                var copy = UnityEngine.Object.Instantiate(bin, model.root.transform, false);
+                copy.name = x < 0 ? "Left storage bin" : "Right storage bin";
+                copy.localPosition += Vector3.right * x;
             }
+        }
+    }
+
+    Transform MovingPart(string name, Transform parent, Vector3 pivot, Vector3 angles,
+        Action<PortSection> draw, Vector3 slide = default)
+    {
+        var part = new PortSection(name, Vector3.zero, oak, brushed);
+        draw(part);
+        part.Finish(name, "Assets/Generated/Hideout");
+        var transform = part.root.transform;
+        transform.SetParent(parent, false);
+        transform.localPosition = pivot;
+        part.root.AddComponent<ContainerLidView>().Configure(angles, slide);
+        return transform;
+    }
+
+    // Bottom, back and sides. The fourth wall or top depends on the opening.
+    static void CabinetShell(PortSection section, Material material, Vector3 center, Vector3 size, float t)
+    {
+        float innerZ = center.z - t / 2;
+        section.Box(material, center.x, center.y - (size.y - t) / 2, innerZ, size.x - 2 * t, t, size.z - t);
+        section.Box(material, center.x, center.y, center.z + (size.z - t) / 2, size.x, size.y, t);
+        foreach (int side in new[] { -1, 1 })
+            section.Box(material, center.x + side * (size.x - t) / 2, center.y, innerZ, t, size.y, size.z - t);
+    }
+
+    Transform ShelfBin()
+    {
+        var bin = MovingPart("Shelf storage bin", model.root.transform, new Vector3(0, .37f, .025f),
+            Vector3.zero, body =>
+            {
+                CabinetShell(body, ochre, Vector3.zero, new Vector3(.48f, .36f, .43f), .018f);
+                body.Box(ochre, 0, 0, -.206f, .48f, .36f, .018f);
+                body.Box(white, 0, .01f, -.219f, .17f, .063f, .009f);
+            }, Vector3.back * .31f);
+        // The cover travels in the guides beneath the next shelf as the bin pulls out.
+        MovingPart("Shelf sliding lid", bin, Vector3.up * .18f, Vector3.zero,
+            lid => lid.Box(graphite, 0, 0, 0, .495f, .029f, .445f), Vector3.forward * .26f);
+        return bin;
+    }
+
+    void Locker()
+    {
+        Envelope(1.38f, 1.8f, .66f);
+        CabinetShell(model, graphite, Vector3.up * .9f, new Vector3(1.38f, 1.8f, .66f), .04f);
+        Box(graphite, 0, 1.78f, -.02f, 1.30f, .04f, .62f);
+        Box(graphite, 0, .065f, -.31f, 1.30f, .05f, .04f);
+        Box(graphite, 0, .925f, -.31f, .034f, 1.67f, .04f);
+        foreach (float y in new[] { .065f, .68f, 1.23f })
+            Box(graphite, 0, y, .008f, 1.31f, .035f, .62f);
+        var zinc = Port("Galvanized steel");
+        foreach (int side in new[] { -1, 1 })
+        {
+            float hinge = side * .655f;
+            float x = side * .335f;
+            MovingPart("Salvaged cabinet " + (side < 0 ? "left door" : "right door"),
+                model.root.transform, new Vector3(hinge, .92f, -.35f), Vector3.up * (-side * 95f),
+                door =>
+                {
+                    door.Box(jade, x - hinge, 0, 0, .64f, 1.66f, .04f);
+                    for (int i = 0; i < 3; i++)
+                        door.Box(graphite, x - hinge, .63f - i * .06f, -.027f, .39f, .025f, .025f);
+                    door.Box(zinc, x * .42f - hinge, .04f, -.048f, .035f, .17f, .06f);
+                });
         }
     }
 
@@ -134,25 +204,49 @@ internal sealed class HideoutUtilityModels
         float d = level == 1 ? .60f : .77f;
         Envelope(w, h, d);
         Box(graphite, 0, .06f, 0, w - .08f, .12f, d - .07f);
-        Box(level == 3 ? brushed : white, 0, h / 2 + .04f, .018f, w, h - .08f, d - .036f);
+        Material finish = level == 3 ? brushed : white;
+        float cabinetTop = level == 1 ? h - .050f : h;
+        float cabinetDepth = d - .036f;
+        float cabinetHeight = cabinetTop - .08f;
+        CabinetShell(model, finish, new Vector3(0, .08f + cabinetHeight / 2, .018f),
+            new Vector3(w, cabinetHeight, cabinetDepth), .035f);
+        float front = .018f - (cabinetDepth - .035f) / 2;
         if (level == 1)
         {
-            Box(rubber, 0, h - .05f, 0, w + .01f, .026f, d);
-            Box(white, 0, h - .018f, 0, w + .018f, .05f, d + .015f);
-            Box(graphite, 0, h - .061f, -d / 2, .27f, .043f, .067f);
+            Box(finish, 0, .08f + cabinetHeight / 2, front, w - .07f, cabinetHeight, .035f);
+            MovingPart("Chest freezer lid", model.root.transform, new Vector3(0, h - .05f, d / 2),
+                Vector3.right * 78f, lid =>
+                {
+                    lid.Box(rubber, 0, 0, -d / 2, w + .01f, .026f, d);
+                    lid.Box(white, 0, .032f, -d / 2, w + .018f, .05f, d + .015f);
+                    lid.Box(graphite, 0, -.011f, -d, .27f, .043f, .067f);
+                });
         }
         else
         {
+            Box(finish, 0, h - .018f, .0005f, w - .07f, .036f, cabinetDepth - .035f);
+            Box(finish, 0, .166f, front, w - .07f, .172f, .035f);
+            foreach (float fraction in new[] { .41f, .67f })
+                Box(white, 0, h * fraction, .025f, w - .07f, .024f, cabinetDepth - .10f);
             int doors = level == 3 ? 2 : 1;
+            if (doors == 2)
+                Box(finish, 0, (h + .25f) / 2, front, .035f, h - .25f, .035f);
             float panel = w / doors;
             for (int i = 0; i < doors; i++)
             {
                 float x = -w / 2 + (i + .5f) * panel;
                 float y = (h + .22f) / 2;
-                Box(rubber, x, y, -d / 2 + .010f, panel - .018f, h - .28f, .032f);
-                Box(level == 3 ? brushed : white, x, y, -d / 2 - .009f, panel - .045f, h - .31f, .039f);
-                float grab = x + (i == 0 ? 1 : -1) * (panel / 2 - .10f);
-                Box(graphite, grab, y, -d / 2 - .058f, .034f, .35f, .052f);
+                int swing = i == 0 ? 1 : -1;
+                float center = swing * (panel - .018f) / 2;
+                float handle = center + swing * (panel / 2 - .10f);
+                MovingPart("Freezer L" + level + (i == 0 ? " left door" : " right door"),
+                    model.root.transform, new Vector3(x - center, y, -d / 2 + .01f),
+                    Vector3.up * (swing * 96f), door =>
+                    {
+                        door.Box(rubber, center, 0, 0, panel - .018f, h - .28f, .032f);
+                        door.Box(finish, center, 0, -.019f, panel - .045f, h - .31f, .039f);
+                        door.Box(graphite, handle, 0, -.068f, .034f, .35f, .052f);
+                    });
             }
             Box(graphite, w / 2 - .14f, .15f, -d / 2, .18f, .072f, .024f);
             Box(jade, w / 2 - .155f, .15f, -d / 2 - .017f, .085f, .036f, .012f);

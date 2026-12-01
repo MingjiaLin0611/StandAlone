@@ -77,6 +77,34 @@ public class GroundEquipmentTests : GameInputFixture
                 var box = drop.GetComponent<LootContainer>();
                 Assert.AreSame(box,interaction.Window.Container);
                 Assert.IsTrue(box.Search.Complete);
+                if (!third)
+                {
+                    var flaps = drop.GetComponentsInChildren<ContainerLidView>();
+                    Assert.AreEqual(2, flaps.Length);
+                    var panels = flaps.Select(flap => flap.GetComponentInChildren<MeshRenderer>().transform).ToArray();
+                    var closedRotations = panels.Select(panel => panel.rotation).ToArray();
+                    var boxPose = drop.transform.localToWorldMatrix;
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                    InputSystem.Update();
+                    yield return new WaitForSecondsRealtime(1f);
+                    for (int flap = 0; flap < flaps.Length; flap++)
+                    {
+                        Assert.AreEqual(1f, flaps[flap].Openness);
+                        Assert.Greater(Quaternion.Angle(closedRotations[flap], panels[flap].rotation), 45f);
+                    }
+                    Assert.IsTrue(boxPose == drop.transform.localToWorldMatrix);
+                    Assert.IsTrue(second.GetComponentsInChildren<ContainerLidView>().All(flap => flap.Openness == 0f));
+                    interaction.Close();
+                    yield return new WaitForSecondsRealtime(1f);
+                    for (int flap = 0; flap < flaps.Length; flap++)
+                    {
+                        Assert.AreEqual(0f, flaps[flap].Openness);
+                        Assert.Less(Quaternion.Angle(closedRotations[flap], panels[flap].rotation), .05f);
+                    }
+                    camera.transform.LookAt(drop.transform);
+                    Physics.SyncTransforms();
+                    Assert.IsTrue(interaction.TryOpenFocusedContainer());
+                }
                 Assert.IsTrue(interaction.Window.SelectAt(box.Grid,item.X,item.Y));
                 Assert.IsTrue(interaction.Window.EquipSelected());
                 Assert.AreSame(item,equipment.Get(item.Data.Slot.Value));

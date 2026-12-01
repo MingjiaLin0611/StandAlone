@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -22,6 +23,9 @@ namespace Nightfall
         readonly WearableLoadout equipment;
         readonly Func<WearableSlot,bool> dropWearable;
         readonly Canvas canvas;
+        readonly CanvasScaler scaler;
+        readonly CanvasGroup page;
+        Coroutine reveal;
         readonly RectTransform viewport, scrollContent, targetContent;
         readonly Scrollbar scrollbar;
         readonly List<InventoryGridView> storageGrids = new List<InventoryGridView>();
@@ -37,6 +41,7 @@ namespace Nightfall
         readonly Button equip;
         InventorySelection selection;
         LootContainer container;
+        readonly List<ContainerLidView> openLids = new List<ContainerLidView>();
         LootContents targetLoot;
         string storageHint;
         bool dragStarted;
@@ -74,7 +79,9 @@ namespace Nightfall
             this.equipment = equipment ?? InventorySession.Equipment;
             this.dropWearable = dropWearable;
             canvas = Ui.Canvas("Backpack and container",20);
-            canvas.GetComponent<CanvasScaler>().screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            scaler = canvas.GetComponent<CanvasScaler>();
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            page = canvas.gameObject.AddComponent<CanvasGroup>();
             Ui.Panel(canvas.transform,Vector2.zero,Vector2.one,Ui.Ink);
             var sheet = Ui.Rect("Inventory layout",canvas.transform,Vector2.one*.5f,Vector2.one*.5f);
             sheet.sizeDelta = new Vector2(1600,900);
@@ -209,13 +216,47 @@ namespace Nightfall
             container?.Initialize();
             storageHint = null;
             ShowTarget(box ? box.Contents : null, box ? box.displayName : "未选择搜刮目标", weapon);
+            SetContainerModel(box);
         }
 
-        internal void ShowStorage(LootContents contents, string title, string hint, PlayerWeapon weapon)
+        internal void ShowStorage(LootContents contents, HideoutFacilityView facility, string hint, PlayerWeapon weapon)
         {
             container = null;
             storageHint = hint;
-            ShowTarget(contents, title, weapon);
+            ShowTarget(contents, facility.DisplayName, weapon);
+            SetContainerModel(facility);
+        }
+
+        void SetContainerModel(Component owner)
+        {
+            if (reveal != null && scaler) scaler.StopCoroutine(reveal);
+            reveal = null;
+            if (page) SetPageVisibility(1f);
+            foreach (var lid in openLids)
+                if (lid) lid.SetOpen(false);
+            openLids.Clear();
+            if (!owner) return;
+            owner.GetComponentsInChildren(false, openLids);
+            foreach (var lid in openLids) lid.SetOpen(true);
+            if (openLids.Count > 0)
+                reveal = scaler.StartCoroutine(RevealOverOpening(openLids[0]));
+        }
+
+        IEnumerator RevealOverOpening(ContainerLidView lid)
+        {
+            // Let the door travel in view before the full-screen inventory covers it.
+            while (lid && lid.isActiveAndEnabled && lid.Openness < 1f)
+            {
+                SetPageVisibility(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.52f, 1f, lid.Openness)));
+                yield return null;
+            }
+            SetPageVisibility(1f);
+        }
+
+        void SetPageVisibility(float alpha)
+        {
+            page.alpha = alpha;
+            page.interactable = alpha >= .85f;
         }
 
         void ShowTarget(LootContents contents, string title, PlayerWeapon weapon)
@@ -324,6 +365,7 @@ namespace Nightfall
         }
         public void Hide()
         {
+            SetContainerModel(null);
             CancelSelection();
             canvas.gameObject.SetActive(false);
             selection = null;
@@ -419,6 +461,7 @@ namespace Nightfall
             }
             UpdateSearch();
 
+            if (!page.interactable) return;
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.rKey.wasPressedThisFrame) RotateSelection();
             var mouse = Mouse.current;
@@ -585,6 +628,7 @@ namespace Nightfall
 
         public void Dispose()
         {
+            SetContainerModel(null);
             if (canvas) UnityEngine.Object.Destroy(canvas.gameObject);
         }
     }

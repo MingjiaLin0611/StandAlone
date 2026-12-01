@@ -19,19 +19,10 @@ namespace Nightfall
             if (!player || InventorySession.Equipment.Get(slot) == null) return false;
             Physics.SyncTransforms();
             if (!FindSpace(player, out Vector3 center)) return false;
-            var parcel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var parcel = new GameObject("地面装备方盒");
             parcel.SetActive(false);
-            parcel.name = "地面装备方盒";
             parcel.transform.position = center;
-            parcel.transform.localScale = Size;
-            var renderer = parcel.GetComponent<MeshRenderer>();
-            var pipeline = GraphicsSettings.currentRenderPipeline;
-            if (pipeline && pipeline.defaultMaterial) renderer.sharedMaterial = pipeline.defaultMaterial;
-            var tint = new MaterialPropertyBlock();
-            var cardboard = new Color32(164, 135, 96, 255);
-            tint.SetColor("_BaseColor", cardboard);
-            tint.SetColor("_Color", cardboard);
-            renderer.SetPropertyBlock(tint);
+            parcel.AddComponent<BoxCollider>().size = Size;
             var drop = parcel.AddComponent<GroundEquipmentDrop>();
             drop.interaction = interaction;
             drop.box = parcel.AddComponent<LootContainer>();
@@ -40,10 +31,53 @@ namespace Nightfall
                 Destroy(parcel);
                 return false;
             }
+            BuildCarton(parcel.transform);
             drop.box.SetContents("地面装备", contents);
             parcel.SetActive(true);
             Physics.SyncTransforms();
             return true;
+        }
+
+        static void BuildCarton(Transform root)
+        {
+            const float thickness = .008f;
+            Vector3 half = Size * .5f;
+            var pipeline = GraphicsSettings.currentRenderPipeline;
+            var material = pipeline ? pipeline.defaultMaterial : null;
+            var tint = new MaterialPropertyBlock();
+            var cardboard = new Color32(164, 135, 96, 255);
+            tint.SetColor("_BaseColor", cardboard);
+            tint.SetColor("_Color", cardboard);
+            Panel(root, "Bottom", Vector3.down * (half.y - thickness / 2),
+                new Vector3(Size.x, thickness, Size.z));
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Panel(root, "End", Vector3.forward * (side * (half.z - thickness / 2)),
+                    new Vector3(Size.x - 2 * thickness, Size.y - thickness, thickness));
+                Panel(root, "Side", Vector3.right * (side * (half.x - thickness / 2)),
+                    new Vector3(thickness, Size.y - thickness, Size.z));
+                var hinge = new GameObject(side < 0 ? "Left flap" : "Right flap").transform;
+                hinge.SetParent(root, false);
+                hinge.localPosition = new Vector3(side * half.x, half.y - thickness / 2, 0);
+                Panel(hinge, "Flap", Vector3.left * (side * half.x / 2),
+                    new Vector3(half.x - .002f, thickness, Size.z));
+                hinge.gameObject.AddComponent<ContainerLidView>().Configure(Vector3.back * (side * 112f));
+            }
+
+            void Panel(Transform parent, string name, Vector3 position, Vector3 size)
+            {
+                var panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                panel.name = name;
+                panel.transform.SetParent(parent, false);
+                panel.transform.localPosition = position;
+                panel.transform.localScale = size;
+                var collider = panel.GetComponent<Collider>();
+                collider.enabled = false;
+                Destroy(collider);
+                var renderer = panel.GetComponent<MeshRenderer>();
+                if (material) renderer.sharedMaterial = material;
+                renderer.SetPropertyBlock(tint);
+            }
         }
 
         static bool FindSpace(FirstPersonMotor player, out Vector3 center)

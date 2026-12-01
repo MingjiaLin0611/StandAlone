@@ -200,19 +200,13 @@ internal sealed class HideoutLayoutBuilder
         Add(rest, "Seating", "坐具", 5.65f, -4.9f, 2f, 1.12f, 180f, 0, HideoutRestModels.Build);
         Add(rest, "Rug", "地毯", 4.4f, -2.7f, 2f, 1.55f, 0, 0, HideoutRestModels.Build);
         Add(rest, "Table", "桌子", 2.6f, -5.35f, 1.32f, .84f, 180f, 0, HideoutRestModels.Build);
-        Add(storage, "Shelving", "货架", -6.48f, .2f, 2.2f, .75f, -90f, 1, BuildStorage);
+        Add(storage, "Shelving", "货架", -6.48f, .2f, 2.2f, .75f, -90f, 1, HideoutUtilityModels.Build);
         Add(storage, "WeaponRack", "武器架", -6.3f, -2.7f, 2.25f, .8f, -90f, 0, HideoutUtilityModels.Build);
         Add(storage, "Freezer", "冷柜", -3.45f, -5.65f, 1.75f, 1f, 180f, 0, HideoutUtilityModels.Build);
         Add(workshop, "WeaponBench", "武器台", -5.1f, 5.6f, 2.55f, 1.1f, 0, 0, HideoutUtilityModels.Build);
         Add(workshop, "AssemblyBench", "制造台", -1.7f, 5.6f, 2.55f, 1.1f, 0, 0, HideoutUtilityModels.Build);
         Add(workshop, "SalvageBench", "分解台", 1.7f, 5.6f, 2.55f, 1.1f, 0, 0, HideoutUtilityModels.Build);
         Add(workshop, "ChemistryBench", "化工台", 5.1f, 5.6f, 2.55f, 1.1f, 0, 0, HideoutUtilityModels.Build);
-    }
-
-    void BuildStorage(string slot, int level, Transform parent)
-    {
-        if (level == 1) BuildLocker(parent);
-        else HideoutUtilityModels.Build(slot, level, parent);
     }
 
     Mesh FootprintMesh()
@@ -343,22 +337,6 @@ internal sealed class HideoutLayoutBuilder
         light.range = range;
         light.shadows = LightShadows.None;
         return light;
-    }
-
-    void BuildLocker(Transform parent)
-    {
-        var cabinet = new PortSection("Salvaged cabinet", Vector3.zero);
-        var enamel = PortMaterial("Freight jade");
-        cabinet.Box(steel, 0, .9f, 0, 1.38f, 1.8f, .66f, true);
-        foreach (float x in new[] { -.335f, .335f })
-        {
-            cabinet.Box(enamel, x, .92f, -.35f, .64f, 1.66f, .04f);
-            for (int i = 0; i < 3; i++)
-                cabinet.Box(steel, x, 1.55f - i * .06f, -.377f, .39f, .025f, .025f);
-            cabinet.Box(zinc, x * .42f, .96f, -.398f, .035f, .17f, .06f);
-        }
-        cabinet.Finish("Salvaged cabinet", Folder);
-        cabinet.root.transform.SetParent(parent, false);
     }
 
     static void LightBasement()

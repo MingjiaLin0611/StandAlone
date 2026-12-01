@@ -89,7 +89,7 @@ namespace Nightfall
             var contents = InventorySession.HideoutStorage.GetContents(slot, facility.Level);
             if (contents == null) return false;
             string hint = slot == "Freezer" ? "仅存放食品和饮品" : "可存放各类物品";
-            Window.ShowStorage(contents, facility.DisplayName, hint,
+            Window.ShowStorage(contents, facility, hint,
                 view.player ? view.player.GetComponent<PlayerWeapon>() : null);
             EnterWindow(false);
             return true;

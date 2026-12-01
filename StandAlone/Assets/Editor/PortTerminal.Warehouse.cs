@@ -139,6 +139,7 @@ internal sealed partial class PortTerminal
         collider.center = Vector3.up * (collider.size.y * .5f);
         ConfigureSupply(equipment.AddComponent<LootContainer>(), "Survey case", "港务测绘器材箱", false, "usb", "pencil", "tape");
         CopyCargo(equipment, 29, .06f, 20);
+        PortContainerLids.Bind(equipment, "lid");
     }
 
     void Pallet(PortSection section)

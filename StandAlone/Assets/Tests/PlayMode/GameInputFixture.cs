@@ -19,6 +19,14 @@ public abstract class GameInputFixture
     [TearDown]
     public void RestoreWeaponSession() => weaponsProperty.SetValue(null, previousWeapons);
 
+    protected static System.Collections.IEnumerator WaitForInventoryInput()
+    {
+        var page = GameObject.Find("Backpack and container").GetComponent<CanvasGroup>();
+        float deadline = Time.realtimeSinceStartup + 3f;
+        while (!page.interactable && Time.realtimeSinceStartup < deadline) yield return null;
+        Assert.IsTrue(page.interactable, "Inventory input should be available once the opening animation reveals the page.");
+    }
+
     // Some regressions measure individual phalanges of the original Saki mesh.
     // Bind that fixture before loading its scene and restore the in-memory selection afterwards.
     protected void UseDetailedSaki()

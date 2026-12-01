@@ -53,8 +53,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.95000005, y: 0.788349, z: 0.5092594}
-  m_Center: {x: 0, y: -0.0558255, z: 0}
+  m_Size: {x: 0.95000005, y: 0.7883489, z: 0.5092592}
+  m_Center: {x: 0, y: -0.0558255, z: 0.000000029802322}
 --- !u!114 &1960000101
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -158,10 +158,32 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: -8614847621719266317, guid: 164a6e4e4bc6f484ebc26b6ca52e52bb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5824734138612156260}
   m_SourcePrefab: {fileID: -3199799093341109342, guid: 164a6e4e4bc6f484ebc26b6ca52e52bb, type: 3}
 --- !u!4 &1665831640410969845 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7881466077556996133, guid: 164a6e4e4bc6f484ebc26b6ca52e52bb, type: 3}
   m_PrefabInstance: {fileID: 8826684385401908944}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &8218866002794104099 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -8614847621719266317, guid: 164a6e4e4bc6f484ebc26b6ca52e52bb, type: 3}
+  m_PrefabInstance: {fileID: 8826684385401908944}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &5824734138612156260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8218866002794104099}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe99714d096c49e29ec91f9503e84b00, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Nightfall.Runtime::Nightfall.ContainerLidView
+  openEuler: {x: -88, y: 0, z: 0}
+  openOffset: {x: 0, y: 0, z: 0}
