@@ -9,58 +9,108 @@ using UnityEngine.AI;
 
 internal sealed partial class PortTerminal
 {
-    public void PlaceGuard(Nightfall.SceneView scene)
+    static void BakePortNavigation()
     {
-        var nav = new GameObject("South shed navigation").AddComponent<NavMeshSurface>();
-        nav.transform.position = new Vector3(32, 0, -30);
+        var nav = new GameObject("Port navigation").AddComponent<NavMeshSurface>();
         nav.collectObjects = CollectObjects.Volume;
-        nav.size = new Vector3(56, 8, 48);
+        nav.center = new Vector3(38, 1, 0);
+        nav.size = new Vector3(196, 8, 144);
+        nav.layerMask = LayerMask.GetMask("Default");
         nav.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
         Physics.SyncTransforms();
         nav.BuildNavMesh();
-        const string path = PortSection.Folder + "/South shed navigation.asset";
+        const string path = PortSection.Folder + "/Port navigation.asset";
         var baked = AssetDatabase.LoadAssetAtPath<NavMeshData>(path);
         if (baked)
         {
             nav.RemoveData();
-            EditorUtility.CopySerialized(nav.navMeshData, baked);
+            var fresh = nav.navMeshData;
+            EditorUtility.CopySerialized(fresh, baked);
             nav.navMeshData = baked;
+            Object.DestroyImmediate(fresh);
             nav.AddData();
             EditorUtility.SetDirty(baked);
         }
         else AssetDatabase.CreateAsset(nav.navMeshData, path);
-
-        PlaceGuardActor(scene);
     }
 
     public static void RefreshGuardInTestMap()
     {
         var map = EditorSceneManager.OpenScene(SceneCatalog.TestMap.AssetPath);
         var scene = Object.FindFirstObjectByType<Nightfall.SceneView>();
-        var oldGuard = Object.FindFirstObjectByType<HarborGuard>();
-        if (oldGuard) Object.DestroyImmediate(oldGuard.gameObject);
-        new PortTerminal().PlaceGuardActor(scene);
+        foreach (var guard in Object.FindObjectsByType<HarborGuard>(FindObjectsSortMode.None))
+            Object.DestroyImmediate(guard.gameObject);
+        foreach (var nav in Object.FindObjectsByType<NavMeshSurface>(FindObjectsSortMode.None))
+            if (nav.name == "Port navigation" || nav.name == "South shed navigation")
+                Object.DestroyImmediate(nav.gameObject);
+        new PortTerminal().PlaceGuards(scene);
         EditorSceneManager.MarkSceneDirty(map);
         EditorSceneManager.SaveScene(map);
+        AssetDatabase.SaveAssets();
     }
 
-    internal void PlaceGuardActor(Nightfall.SceneView scene)
+    // Every guard uses the same actor and owns its own patrol, detection state and dropped inventory.
+    public void PlaceGuards(Nightfall.SceneView scene)
     {
-        var root = new GameObject("南仓巡逻守卫");
-        root.transform.position = new Vector3(27, .1f, -38);
+        BakePortNavigation();
+        var prefab = BuildGuardPrefab();
+        var player = scene.player.GetComponent<CharacterController>();
+        if (!NavMesh.SamplePosition(scene.player.transform.position, out var entrance, 2f, NavMesh.AllAreas))
+            throw new System.InvalidOperationException("Player spawn is outside the port NavMesh.");
+
+        void Patrol(string name, string district, params Vector2[] points)
+        {
+            var route = points.Select(p => ReachablePatrolPoint(p, entrance.position, name)).ToArray();
+            var parent = district == null ? null : GameObject.Find(district).transform;
+            var root = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            root.name = name;
+            root.transform.SetPositionAndRotation(route[0], Quaternion.LookRotation(route[1] - route[0], Vector3.up));
+            var guard = root.GetComponent<HarborGuard>();
+            guard.scene = scene;
+            guard.target = player;
+            guard.patrol = route.Skip(1).Append(route[0]).ToArray();
+            PrefabUtility.RecordPrefabInstancePropertyModifications(root);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(root.transform);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(guard);
+        }
+
+        Patrol("南仓巡逻守卫", null, new(27, -38), new(27, -22), new(34, -28), new(39, -40));
+        Patrol("码头补给巡逻守卫", null, new(-30.5f, -23), new(-30.5f, -31), new(-12, -30), new(-18, -27));
+        Patrol("堆场巡逻守卫", null, new(-28, -9), new(-31, 10), new(-21, 13), new(-20, -12));
+        Patrol("北港巡逻守卫", null, new(-10, 45), new(6, 45), new(22, 39), new(27, 36));
+        Patrol("通道巡逻守卫", null, new(15, -10), new(17, 7), new(9, -6));
+        Patrol("办公区巡逻守卫", "Port offices", new(77, -40), new(75, -39), new(81, -40), new(76.8f, -43), new(78, -48), new(76.8f, -43));
+        Patrol("装卸区巡逻守卫", "Loading apron", new(76, 9.8f), new(81.5f, 11.4f), new(71.6f, 10.8f), new(71, -1));
+        Patrol("保税仓巡逻守卫", "Bonded warehouse", new(116, 12), new(116, 1), new(116, 21));
+        Patrol("停车场巡逻守卫", "Fleet parking", new(115, -54), new(104, -54), new(122, -54), new(129, -47));
+        Patrol("补给区巡逻守卫", "Supply depot", new(95, 44), new(82, 44), new(111, 44));
+    }
+
+    static Vector3 ReachablePatrolPoint(Vector2 point, Vector3 entrance, string name)
+    {
+        var desired = new Vector3(point.x, .1f, point.y);
+        var path = new NavMeshPath();
+        if (NavMesh.SamplePosition(desired, out var sample, 2f, NavMesh.AllAreas) &&
+            Mathf.Abs(sample.position.y - desired.y) < .65f &&
+            NavMesh.CalculatePath(entrance, sample.position, NavMesh.AllAreas, path) &&
+            path.status == NavMeshPathStatus.PathComplete)
+            return sample.position;
+        throw new System.InvalidOperationException($"{name} patrol point {desired} is unreachable from the port entrance.");
+    }
+
+    GameObject BuildGuardPrefab()
+    {
+        var root = new GameObject("Harbor guard");
         var agent = root.AddComponent<NavMeshAgent>();
         agent.speed = 2.4f;
         agent.radius = .3f;
         agent.height = 1.76f;
         agent.stoppingDistance = .22f;
         var guard = root.AddComponent<HarborGuard>();
-        guard.scene = scene;
         guard.shotSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/GcrTrial/WeaponSounds/m4a1_fire.ogg");
-        guard.target = scene.player.GetComponent<CharacterController>();
-        guard.patrol = new[] { new Vector3(27, .1f, -22), new Vector3(34, .1f, -28), root.transform.position };
 
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Generated/Characters/BlockSaki/Character.prefab");
-        var body = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
+        var character = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Generated/Characters/BlockSaki/Character.prefab");
+        var body = (GameObject)PrefabUtility.InstantiatePrefab(character, root.transform);
         guard.model = body.transform;
         var animator = body.GetComponent<Animator>();
         animator.runtimeAnimatorController = Resources.Load<AnimatorOverrideController>("ArmedLocomotion");
@@ -94,6 +144,10 @@ internal sealed partial class PortTerminal
         view.basePose = clips.Single(c => c.name == "base");
         view.firePose = clips.Single(c => c.name == "shoot");
         PlaceGuardLootBox(guard);
+
+        var prefab = PrefabUtility.SaveAsPrefabAsset(root, PortSection.Folder + "/Harbor guard.prefab");
+        Object.DestroyImmediate(root);
+        return prefab;
     }
 
     // Each section of BlockSaki is a rigid cuboid weighted to one joint.

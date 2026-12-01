@@ -36,8 +36,8 @@ public class FootstepFeedbackTests : GameInputFixture
             view.SetPause(true);
             Assert.IsFalse(Object.FindObjectsByType<Button>(FindObjectsSortMode.None).Any(b => b.name == "脚步音色"));
             view.SetPause(false);
-            var guard = Object.FindFirstObjectByType<HarborGuardView>();
-            var sources = motor.GetComponents<AudioSource>().Concat(guard.GetComponents<AudioSource>()).ToArray();
+            var guards = Object.FindObjectsByType<HarborGuardView>(FindObjectsSortMode.None);
+            var sources = motor.GetComponents<AudioSource>().Concat(guards.SelectMany(g => g.GetComponents<AudioSource>())).ToArray();
             float home = motor.view.transform.localPosition.y;
             for (int gait = 0; gait < 2; gait++)
             {

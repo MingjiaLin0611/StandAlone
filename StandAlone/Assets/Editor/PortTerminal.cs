@@ -93,12 +93,13 @@ internal sealed partial class PortTerminal
         FreightStaging();
         Gatehouse();
         Loot();
+        BuildDistricts();
     }
 
     void GroundAndWater()
     {
         var ground = new PortSection("Ground", Vector3.zero, concrete);
-        ground.Box(concrete, 0, -1.5f, 0, 120, 3, 144, true);
+        ground.Box(concrete, 38, -1.5f, 0, 196, 3, 144, true);
         ground.Finish("Quay surface");
         BuildHinterland();
 
@@ -119,7 +120,7 @@ internal sealed partial class PortTerminal
 
     static float HinterlandHeight(float x, float z)
     {
-        float distance = Mathf.Max(0, x - 65, Mathf.Abs(z) - 78);
+        float distance = Mathf.Max(0, x - 142, Mathf.Abs(z) - 78);
         float inland = Mathf.SmoothStep(0, 1, distance / 150);
         float broad = Mathf.PerlinNoise((x + 410) * .009f, (z + 560) * .009f);
         float bank = Mathf.PerlinNoise((x + 220) * .023f, (z + 460) * .023f);
@@ -269,10 +270,17 @@ internal sealed partial class PortTerminal
             p.Box(ochre, -57.3f, .24f, z, .66f, .48f, .68f, true);
             p.Box(ochre, -57.3f, .53f, z, .94f, .14f, .68f);
         }
-        p.Box(concrete, 59.8f, .78f, 0, .4f, 1.56f, 144, true);
+        // The former boundary is a divided verge with three through roads to the east.
+        foreach (var span in new[] { new Vector2(-72,-61), new Vector2(-51,-6),
+            new Vector2(6,51), new Vector2(61,72) })
+        {
+            float z = (span.x + span.y) / 2, length = span.y - span.x;
+            p.Box(concrete, 59.8f, .78f, z, .4f, 1.56f, length, true);
+            p.Box(turf, 56.7f, .055f, z, 5.4f, .11f, length);
+        }
+        p.Box(concrete, 135.8f, .78f, 0, .4f, 1.56f, 144, true);
         foreach (int end in new[] { -72, 72 })
-            p.Box(concrete, 0, .78f, end, 120, 1.56f, .42f, true);
-        p.Box(turf, 56.7f, .055f, 0, 5.4f, .11f, 142);
+            p.Box(concrete, 38, .78f, end, 196, 1.56f, .42f, true);
         for (int z = -52; z < 70; z += 28)
         {
             p.Box(zinc, 10.7f, 3.4f, z, .18f, 6.8f, .18f, true);
@@ -481,7 +489,14 @@ internal sealed partial class PortTerminal
     void Loot()
     {
         PlaceStorageCrates();
-        PrototypeBuilder.PlaceSupplyCrates(new Vector3(-7, .45f, -35.5f), new Vector3(-4.7f, .297f, -35.5f));
+        PrototypeBuilder.PlaceSupplyCrates(new Vector3(-7, .45f, -35.5f), new Vector3(-4.7f, .297f, -35.5f), crate =>
+        {
+            if (crate.name == "WeaponCrate")
+                ConfigureSupply(crate, crate.name, crate.displayName, false, "weapon_m4a1", "weapon_akmn",
+                    "weapon_mcx_spear", "weapon_sidearm", "weapon_knife");
+            else crate.randomizeLoot = true;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(crate);
+        });
         PlaceFallenPatrol();
     }
 
@@ -496,6 +511,7 @@ internal sealed partial class PortTerminal
         {
             var crate = StorageCrate("Loot crate " + (i + 1), models[i % models.Length], positions[i], 1.1f);
             crate.group = i;
+            crate.randomizeLoot = true;
             crate.displayName = "旧港物资箱 " + (i + 1).ToString("00");
         }
 
@@ -591,6 +607,7 @@ internal sealed partial class PortTerminal
         var patrol = body.root.AddComponent<LootContainer>();
         ConfigureSupply(patrol, body.root.name, "阵亡港区巡逻兵", false,
             "dog_tag", "bandage", "mess_tin", "chest_canvas");
+        patrol.randomizeLoot = false;
         var config = new SerializedObject(patrol);
         config.FindProperty("humanoid").boolValue = true;
         config.ApplyModifiedPropertiesWithoutUndo();
@@ -630,6 +647,7 @@ internal sealed partial class PortTerminal
         bool allowsRestrictedLoot, params string[] ids)
     {
         supply.name = objectName;
+        supply.randomizeLoot = true;
         supply.displayName = label;
         supply.group = 5;
         var supplyConfig = new SerializedObject(supply);

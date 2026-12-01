@@ -36,20 +36,23 @@ public class PortTests : GameInputFixture
         Assert.Greater(ground.size.z, 36f);
         Assert.AreEqual(8, objects.Count(t => t.name == "Cargo container"));
         var crates = objects.Select(t => t.GetComponent<LootContainer>()).Where(crate => crate != null);
-        Assert.AreEqual(16, crates.Count(), "Placed searchable containers, including supply and equipment crates");
+        Assert.AreEqual(25, crates.Count(crate => crate.randomizeLoot), "Placed random loot containers across the port");
+        Assert.AreEqual(1, crates.Count(crate => crate.Contents?.Humanoid != null), "Fallen harbor patrol");
         var staging = GameObject.Find("Freight staging");
         Assert.GreaterOrEqual(staging.transform.childCount, 75);
         Assert.IsEmpty(staging.GetComponentsInChildren<LootContainer>(true));
         Assert.GreaterOrEqual(GameObject.Find("Coastal shelterbelts").transform.childCount, 400);
         var supply = crates.Single(crate => crate.name == "Wearable supply crate");
-        Assert.AreEqual(9, supply.Grid.Items.Count);
+        Assert.That(supply.Grid.Items.Count, Is.InRange(2, 4));
         Assert.IsTrue(supply.Grid.Items.All(item => item.Data.Slot.HasValue));
         var provisions = crates.Single(crate => crate.name == "Harbor provisions");
         var archive = crates.Single(crate => crate.name == "Sealed harbor archive");
-        Assert.AreEqual(21, provisions.Grid.Items.Count);
+        Assert.That(provisions.Grid.Items.Count, Is.InRange(2, 4));
+        Assert.IsTrue(crates.Where(crate => crate.GetComponentInChildren<ContainerLidView>())
+            .All(crate => crate.randomizeLoot), "Placed boxes with lids should roll their district or supply pool.");
         Assert.IsTrue(crates.Where(crate => crate != archive).SelectMany(crate => crate.Grid.Items).All(item => !item.Data.Restricted));
-        CollectionAssert.AreEquivalent(ItemCatalog.All.Where(item => item.Restricted),
-            archive.Grid.Items.Select(item => item.Data));
+        Assert.IsNotEmpty(archive.Grid.Items);
+        Assert.IsTrue(archive.Grid.Items.All(item => item.Data.Restricted));
         CollectionAssert.AreEquivalent(Enumerable.Range(0, 6),
             crates.Where(crate => crate.name.StartsWith("Loot crate ")).Select(crate => crate.group));
         var names = objects.Select(t => t.name).ToArray();
@@ -96,8 +99,8 @@ public class PortTests : GameInputFixture
             if (name == "Slatted crate")
             {
                 Assert.AreEqual("建材托盘", searchable.displayName);
-                CollectionAssert.AreEquivalent(new[] { "hex_nut", "cable", "bearing" },
-                    searchable.Grid.Items.Select(item => item.Data.Id));
+                CollectionAssert.IsSubsetOf(searchable.Grid.Items.Select(item => item.Data.Id).Distinct(),
+                    new[] { "hex_nut", "cable", "bearing" });
             }
             Assert.IsTrue(Physics.Raycast(face - Vector3.right, Vector3.right, out var hit, 1.5f), name);
             Assert.AreSame(searchable, hit.collider.GetComponentInParent<LootContainer>());

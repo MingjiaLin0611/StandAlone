@@ -14,7 +14,7 @@ public class HarborGuardViewTests : GameInputFixture
         UseBlockSaki();
         yield return SceneManager.LoadSceneAsync("TestMap");
         yield return null;
-        var guard = Object.FindFirstObjectByType<HarborGuard>();
+        var guard = GameObject.Find("南仓巡逻守卫").GetComponent<HarborGuard>();
         var player = Object.FindFirstObjectByType<PlayerWeapon>();
         var view = guard.model.GetComponent<HarborGuardView>();
         var animator = guard.model.GetComponent<Animator>();

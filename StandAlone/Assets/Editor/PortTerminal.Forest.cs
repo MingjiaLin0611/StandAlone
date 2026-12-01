@@ -59,7 +59,7 @@ internal sealed partial class PortTerminal
         {
             float x = (xCell + .8f * (float)random.NextDouble()) * 10;
             float z = (zCell + .8f * (float)random.NextDouble()) * 10;
-            if (x < 65 && Mathf.Abs(z) < 78) continue;
+            if (x < 142 && Mathf.Abs(z) < 78) continue;
             float density = Mathf.PerlinNoise((x + 510) * .026f, (z + 402) * .026f);
             if (density < .33f || random.NextDouble() > .44f + .5f * density) continue;
             bool broadleaf = density < .56f && random.NextDouble() < .62f;
@@ -71,6 +71,7 @@ internal sealed partial class PortTerminal
         var verge = new GameObject("East verge trees").transform;
         for (int z = -62; z <= 62; z += 15)
         {
+            if (Mathf.Abs(z) < 6 || Mathf.Abs(Mathf.Abs(z) - 56) < 5) continue;
             var tree = Plant(verge, 2 + random.Next(2), 56.8f, .06f, z, .7f + .12f*(float)random.NextDouble());
             var trunk = tree.AddComponent<CapsuleCollider>();
             trunk.radius = .32f;

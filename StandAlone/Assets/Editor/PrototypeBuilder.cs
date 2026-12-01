@@ -164,7 +164,8 @@ public static class PrototypeBuilder
         AssetDatabase.SaveAssets();
     }
 
-    internal static void BuildMap()
+    [MenuItem("StandAlone/Build Old Port Scene")]
+    public static void BuildMap()
     {
         var v = NewScene(SceneCatalog.TestMap);
         var terminal = new PortTerminal();
@@ -174,10 +175,11 @@ public static class PrototypeBuilder
         v.player = Player(PortTerminal.Spawn);
         v.player.transform.rotation = Quaternion.Euler(0, -20, 0);
         terminal.Daylight(v.player.view);
-        terminal.PlaceGuard(v);
+        terminal.PlaceGuards(v);
 
         EquipPlayer(v);
         Save(SceneCatalog.TestMap);
+        AssetDatabase.SaveAssets();
     }
 
     [MenuItem("StandAlone/Build Shooting Range Scene")]
@@ -210,17 +212,18 @@ public static class PrototypeBuilder
         AssetDatabase.SaveAssets();
     }
 
-    internal static void PlaceSupplyCrates(Vector3 ammunitionPosition, Vector3 weaponPosition)
+    internal static void PlaceSupplyCrates(Vector3 ammunitionPosition, Vector3 weaponPosition, System.Action<LootContainer> configure = null)
     {
-        PlaceCrate("Assets/Art/AmmunitionCrate.prefab", ammunitionPosition);
-        PlaceCrate("Assets/Art/WeaponCrate.prefab", weaponPosition);
+        PlaceCrate("Assets/Art/AmmunitionCrate.prefab", ammunitionPosition, configure);
+        PlaceCrate("Assets/Art/WeaponCrate.prefab", weaponPosition, configure);
     }
 
-    static void PlaceCrate(string prefabPath, Vector3 position)
+    static void PlaceCrate(string prefabPath, Vector3 position, System.Action<LootContainer> configure)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
         var crate = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         crate.transform.position = position;
+        configure?.Invoke(crate.GetComponent<LootContainer>());
     }
 
     static void EquipPlayer(SceneView v)

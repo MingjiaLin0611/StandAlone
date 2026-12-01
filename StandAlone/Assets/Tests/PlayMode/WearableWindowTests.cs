@@ -141,7 +141,7 @@ public class WearableWindowTests : GameInputFixture
     [UnityTest]
     public IEnumerator SearchWeaponCrateSwapDragToStorageAndRestoreSlot()
     {
-        yield return SceneManager.LoadSceneAsync("TestMap");
+        yield return SceneManager.LoadSceneAsync(SceneCatalog.Range.Id);
         yield return null;
         var box = Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None)
             .Single(b => b.displayName == "武器箱");
@@ -276,6 +276,8 @@ public class WearableWindowTests : GameInputFixture
         yield return null;
         var interaction = Object.FindFirstObjectByType<SceneView>().inventory;
         var box = Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None).Single(b => b.displayName == "穿戴装备箱");
+        UseLootFixture(box, "chest_canvas", "bag_sling", "armor_duty", "chest_patrol", "bag_hiking",
+            "chest_modular", "armor_patrol", "bag_expedition", "armor_heavy");
         var motor = interaction.view.player;
         motor.enabled = false;
         interaction.enabled = false;

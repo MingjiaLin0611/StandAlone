@@ -5,6 +5,46 @@ using Nightfall;
 public class InventoryTests
 {
     [Test]
+    public void AllQualityTicketsAreWeightedBeforeChoosingAnItem()
+    {
+        string[] pool = { "battery", "tissue", "matches", "soap", "phone", "gpu", "watch", "chip" };
+        int[] counts = new int[6];
+        for (int ticket = 0; ticket < 63; ticket++)
+        {
+            var loot = LootContents.Roll(pool, false, new TicketRoll(ticket));
+            counts[(int)loot.Grid.Items[0].Data.Quality]++;
+            Assert.IsTrue(loot.Grid.Items.All(item => !item.Revealed && pool.Contains(item.Data.Id)));
+            Assert.AreEqual(loot.Grid.Items.Count, loot.Search.Total);
+        }
+        CollectionAssert.AreEqual(new[] { 32, 16, 8, 4, 2, 1 }, counts);
+    }
+
+    sealed class TicketRoll : System.Random
+    {
+        readonly int ticket;
+        public TicketRoll(int ticket) => this.ticket = ticket;
+        public override int Next(int minValue, int maxValue) => minValue;
+        public override int Next(int maxValue) => maxValue == 63 ? ticket : maxValue - 1;
+    }
+
+    [Test]
+    public void SpecialPoolDrawsOnlyItsOwnItemsAndValidatesEvenUnselectedEntries()
+    {
+        var random = new System.Random(2501);
+        string[] ids = { "medal", "sealed_chip", "archive_seal" };
+        var seen = new System.Collections.Generic.HashSet<string>();
+        for (int run = 0; run < 128; run++)
+        {
+            var loot = LootContents.Roll(ids, true, random);
+            Assert.That(loot.Grid.Items.Count, Is.InRange(2, 4));
+            foreach (var item in loot.Grid.Items) seen.Add(item.Data.Id);
+        }
+        CollectionAssert.AreEquivalent(ids, seen);
+        Assert.Throws<System.InvalidOperationException>(() => LootContents.Roll(ids, false, random));
+        Assert.Throws<System.InvalidOperationException>(() => LootContents.Roll(new[] { "battery", "missing-item" }, false, random));
+    }
+
+    [Test]
     public void EmptyHelmetSlotsAcceptOnlyHeadgearAndPreserveItAcrossExchange()
     {
         var loot = LootContents.CreateHumanoid(new[] { "dog_tag" });

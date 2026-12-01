@@ -148,9 +148,11 @@ public class ContainerAnimationTests : HideoutWorkshopFixture
     static IEnumerator WaitForPose(ContainerLidView[] lids, float expected)
     {
         float deadline = Time.realtimeSinceStartup + 3f;
-        while (lids.Any(lid => Mathf.Abs(lid.Openness - expected) > .001f) &&
+        // MoveTowards reaches the exact endpoint. Before that frame a scaled lid can
+        // still have a measurable world-space rotation even very close to zero openness.
+        while (lids.Any(lid => lid.Openness != expected) &&
                Time.realtimeSinceStartup < deadline) yield return null;
-        foreach (var lid in lids) Assert.AreEqual(expected, lid.Openness, .001f, lid.name);
+        foreach (var lid in lids) Assert.AreEqual(expected, lid.Openness, lid.name);
     }
 
     sealed class ModelPose
@@ -179,7 +181,7 @@ public class ContainerAnimationTests : HideoutWorkshopFixture
         public void AssertClosed()
         {
             for (int i = 0; i < moving.Length; i++)
-                Assert.IsTrue(closed[i] == moving[i].localToWorldMatrix, moving[i].name + " should return to rest.");
+                Assert.IsTrue(closed[i] == moving[i].localToWorldMatrix, $"{moving[i].root.name}/{moving[i].name} should return to rest.");
             AssertBodyIsFixed();
         }
 

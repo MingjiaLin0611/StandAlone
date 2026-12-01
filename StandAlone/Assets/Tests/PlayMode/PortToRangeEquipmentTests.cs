@@ -70,6 +70,7 @@ public class PortToRangeEquipmentTests : GameInputFixture
             motor.GetComponent<PlayerPerspective>().SetThirdPerson(false);
             var boxes = Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None);
             var wearables = boxes.Single(box => box.name == "Wearable supply crate");
+            UseLootFixture(wearables, "armor_duty", "armor_patrol");
             var armor = wearables.Grid.Items.Single(item => item.Data.Id == "armor_patrol");
             Assert.IsFalse(armor.Revealed);
             Search(interaction, wearables);
@@ -81,7 +82,8 @@ public class PortToRangeEquipmentTests : GameInputFixture
             interaction.Close();
 
             Assert.AreSame(wearables.Grid, firstArmor.Owner);
-            var supplies = boxes.Single(box => box.Grid.Items.Any(item => item.Data.Id == "ammo_68_3"));
+            var supplies = boxes.Single(box => box.displayName == "弹药补给箱");
+            UseLootFixture(supplies, "ammo_68_3");
             var stack = supplies.Grid.Items.Single(item => item.Data.Id == "ammo_68_3");
             Assert.IsFalse(stack.Revealed);
             Search(interaction, supplies);

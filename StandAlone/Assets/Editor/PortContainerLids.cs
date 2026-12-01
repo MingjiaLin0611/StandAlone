@@ -50,10 +50,10 @@ internal static class PortContainerLids
                 loot.name == "Sealed harbor archive")
                 Bind(loot.gameObject);
         }
-        var guard = Object.FindFirstObjectByType<HarborGuard>();
-        var box = guard.lootBox;
-        if (!box.transform.Find("LidHinge"))
+        foreach (var guard in Object.FindObjectsByType<HarborGuard>(FindObjectsSortMode.None))
         {
+            var box = guard.lootBox;
+            if (box.transform.Find("LidHinge")) continue;
             var previousModel = box.transform.Find("HarborChest");
             if (previousModel) Object.DestroyImmediate(previousModel.gameObject);
             PortTerminal.FitGuardCrate(box);

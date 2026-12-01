@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Nightfall
 {
@@ -16,6 +17,8 @@ namespace Nightfall
         };
 
         public const int GroupCount = 6;
+        static readonly string[] commonItems = defaultGroups.SelectMany(group => group).ToArray();
+        static readonly int[] qualityWeights = { 32, 16, 8, 4, 2, 1 };
         public GridInventory Grid { get; }
         public SearchQueue Search { get; }
         public HumanoidLoot Humanoid { get; }
@@ -37,9 +40,7 @@ namespace Nightfall
             var items = new List<GridItem>();
             foreach (var id in itemIds)
             {
-                var data = ItemCatalog.Get(id);
-                if (data.Restricted && !allowsRestrictedLoot)
-                    throw new InvalidOperationException($"Restricted loot '{id}' requires a designated source.");
+                var data = CheckedItem(id, allowsRestrictedLoot);
                 var item = new GridItem(data, false);
                 var grid = data.Slot.HasValue ? body.Wearable(data.Slot.Value) :
                     data.Weapon != CarriedWeapon.None ? body.Weapon(WeaponLoadout.PreferredSlot(data.Weapon)) : body.Pockets;
@@ -54,15 +55,40 @@ namespace Nightfall
             var grid = new GridInventory(8, 8);
             var ids = itemIds != null && itemIds.Count > 0
                 ? itemIds : defaultGroups[Math.Max(0, Math.Min(group, GroupCount - 1))];
-            foreach (string id in ids)
-            {
-                var data = ItemCatalog.Get(id);
-                if (data.Restricted && !allowsRestrictedLoot)
-                    throw new InvalidOperationException($"Restricted loot '{id}' requires a designated source.");
-                Pack(grid, data);
-            }
+            foreach (string id in ids) Pack(grid, CheckedItem(id, allowsRestrictedLoot));
 
             return new LootContents(grid);
+        }
+
+        public static LootContents Roll(IReadOnlyList<string> itemIds, bool allowsRestrictedLoot, Random random)
+        {
+            var ids = itemIds != null && itemIds.Count > 0 ? itemIds : commonItems;
+            var pools = ids.Distinct().Select(id => CheckedItem(id, allowsRestrictedLoot))
+                .GroupBy(item => item.Quality).OrderBy(pool => pool.Key)
+                .Select(pool => (Weight: qualityWeights[(int)pool.Key], Items: pool.ToArray())).ToArray();
+            int totalWeight = pools.Sum(pool => pool.Weight);
+            var grid = new GridInventory(8, 8);
+            int draws = random.Next(2, 5);
+            for (int i = 0; i < draws; i++)
+            {
+                int roll = random.Next(totalWeight);
+                foreach (var pool in pools)
+                {
+                    roll -= pool.Weight;
+                    if (roll >= 0) continue;
+                    Pack(grid, pool.Items[random.Next(pool.Items.Length)]);
+                    break;
+                }
+            }
+            return new LootContents(grid);
+        }
+
+        static ItemData CheckedItem(string id, bool allowsRestrictedLoot)
+        {
+            var item = ItemCatalog.Get(id);
+            if (item.Restricted && !allowsRestrictedLoot)
+                throw new InvalidOperationException($"Restricted loot '{id}' requires a designated source.");
+            return item;
         }
 
         internal static LootContents FromGuardWeapon(GridItem weapon)

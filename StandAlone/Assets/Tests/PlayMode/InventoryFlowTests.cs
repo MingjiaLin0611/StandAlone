@@ -22,9 +22,9 @@ public class InventoryFlowTests : GameInputFixture
         motor.GetComponent<PlayerPerspective>().SetThirdPerson(false);
         var crate = GameObject.Find("Loot crate 1").GetComponent<LootContainer>();
         var patrol = GameObject.Find("Fallen harbor patrol").GetComponent<LootContainer>();
-        var battery = crate.Grid.Items.First();
+        var firstItem = crate.Grid.Items.First();
         var tag = patrol.Grid.Items.First();
-        Assert.AreEqual("battery", battery.Data.Id);
+        Assert.IsTrue(crate.randomizeLoot);
         Assert.AreEqual("dog_tag", tag.Data.Id);
 
         void AimAndSearch(LootContainer target)
@@ -50,9 +50,9 @@ public class InventoryFlowTests : GameInputFixture
 
         AimAndSearch(crate);
         window.Tick(crate.Search.RemainingSeconds + .125f);
-        CollectionAssert.AreEqual(new[] { battery.Data.Name }, VisibleTargetItems());
+        CollectionAssert.AreEqual(new[] { firstItem.Data.Name }, VisibleTargetItems());
         float crateElapsed = crate.Search.Elapsed;
-        Assert.IsTrue(window.SelectAt(crate.Grid, battery.X, battery.Y));
+        Assert.IsTrue(window.SelectAt(crate.Grid, firstItem.X, firstItem.Y));
         interaction.Close();
 
         AimAndSearch(patrol);
@@ -62,7 +62,7 @@ public class InventoryFlowTests : GameInputFixture
         Assert.IsNotNull(GameObject.Find("目标背包装备格子"));
         Assert.IsNotNull(GameObject.Find("目标头盔格子"));
         Assert.IsEmpty(VisibleTargetItems());
-        Assert.IsFalse(window.SelectAt(crate.Grid, battery.X, battery.Y));
+        Assert.IsFalse(window.SelectAt(crate.Grid, firstItem.X, firstItem.Y));
         Assert.IsFalse(window.SelectAt(patrol.Grid, tag.X, tag.Y));
         window.Tick(patrol.Search.RemainingSeconds + .2f);
         CollectionAssert.AreEqual(new[] { tag.Data.Name }, VisibleTargetItems());
@@ -72,12 +72,20 @@ public class InventoryFlowTests : GameInputFixture
         interaction.Close();
 
         AimAndSearch(crate);
-        CollectionAssert.AreEqual(new[] { battery.Data.Name }, VisibleTargetItems());
+        CollectionAssert.AreEqual(new[] { firstItem.Data.Name }, VisibleTargetItems());
         window.Tick(crate.Search.RemainingSeconds);
         Assert.AreEqual(2, crate.Search.Found);
         Assert.AreEqual(patrolElapsed, patrol.Search.Elapsed);
-        Assert.AreSame(crate.Grid, battery.Owner);
+        Assert.AreSame(crate.Grid, firstItem.Owner);
         Assert.AreSame(patrol.Grid, tag.Owner);
+        var taken = new GridInventory(8, 8);
+        Assert.IsTrue(taken.TryPack(firstItem));
+        var remaining = crate.Grid.Items.ToArray();
+        interaction.Close();
+        AimAndSearch(crate);
+        CollectionAssert.AreEqual(remaining, crate.Grid.Items);
+        Assert.AreSame(taken, firstItem.Owner);
+        Assert.AreEqual(2, crate.Search.Found);
         interaction.Close();
 
         AimAndSearch(patrol);
@@ -111,7 +119,8 @@ public class InventoryFlowTests : GameInputFixture
         {
             yield return SceneManager.LoadSceneAsync("TestMap");yield return null;
             var view=Object.FindFirstObjectByType<SceneView>();var interaction=view.inventory;
-            var box=Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None).First(b=>b.group==0);
+            var box=GameObject.Find("Loot crate 1").GetComponent<LootContainer>();
+            UseLootFixture(box, "battery", "driver");
             var motor=view.player;motor.enabled=false;interaction.enabled=false;
             motor.GetComponent<CharacterController>().enabled=false;
             motor.transform.position=box.transform.position+new Vector3(0,-.4f,-1.5f);

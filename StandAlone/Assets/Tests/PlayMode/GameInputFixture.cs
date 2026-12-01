@@ -19,6 +19,11 @@ public abstract class GameInputFixture
     [TearDown]
     public void RestoreWeaponSession() => weaponsProperty.SetValue(null, previousWeapons);
 
+    // Interaction regressions need known item footprints, reveal order or ammo tier.
+    protected static void UseLootFixture(LootContainer box, params string[] items) =>
+        typeof(LootContainer).GetProperty(nameof(LootContainer.Contents))
+            .SetValue(box, LootContents.Create(0, items));
+
     protected static System.Collections.IEnumerator WaitForInventoryInput()
     {
         var page = GameObject.Find("Backpack and container").GetComponent<CanvasGroup>();

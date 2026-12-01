@@ -39,7 +39,7 @@ public class AmmunitionSourceTests
                 Physics.SyncTransforms();
                 Assert.IsTrue(interaction.TryOpenFocusedContainer(), scene);
 
-                var rifle = weapons.Grid.Items.Single(item => item.Data.Id == "weapon_m4a1");
+                var rifle = weapons.Grid.Items.First(item => item.Data.Weapon != CarriedWeapon.None);
                 Assert.IsFalse(interaction.Window.SelectAt(weapons.Grid, rifle.X, rifle.Y));
                 interaction.Window.Tick(120f);
                 Assert.IsTrue(weapons.Search.Complete);
@@ -72,16 +72,30 @@ public class AmmunitionSourceTests
             var crate = matches[0];
             Assert.IsNotNull(crate.GetComponent<Collider>(), scene);
             Assert.IsTrue(crate.GetComponent<Collider>().enabled, scene);
-            CollectionAssert.AreEquivalent(ItemCatalog.Ammunition, crate.Grid.Items.Select(item => item.Data));
+            if (scene == SceneCatalog.Range.Id)
+                CollectionAssert.AreEquivalent(ItemCatalog.Ammunition, crate.Grid.Items.Select(item => item.Data));
+            else
+            {
+                Assert.IsTrue(crate.randomizeLoot);
+                Assert.That(crate.Grid.Items.Count, Is.InRange(2, 4));
+                Assert.IsTrue(crate.Grid.Items.All(item => ItemCatalog.Ammunition.Contains(item.Data)));
+            }
             Assert.IsTrue(crate.Grid.Items.All(item => !item.Revealed && item.AmmoCount == 30));
             crate.Search.Tick(120);
             Assert.IsTrue(crate.Search.Complete);
-            var stack = crate.Grid.Items.Single(item => item.Data.Id == "ammo_68_4");
+            var stack = scene == SceneCatalog.Range.Id
+                ? crate.Grid.Items.Single(item => item.Data.Id == "ammo_68_4") : crate.Grid.Items[0];
             var bag = new GridInventory(1, 1);
             Assert.IsTrue(bag.TryPack(stack));
             var loadout = new WeaponLoadout();
-            Assert.IsTrue(loadout.Grid(CarrySlot.Primary).TryPlace(loadout.Reserve, 0, 0, false));
             var holder = new WeaponCarry(loadout, bag, new WearableLoadout());
+            if (stack.Data.Family != AmmoFamily.Nato556)
+            {
+                var slot = stack.Data.Family == AmmoFamily.Pistol9 ? CarrySlot.Sidearm : CarrySlot.Secondary;
+                Assert.IsTrue(holder.Select(slot, stack.Data.Family == AmmoFamily.Hybrid68));
+                holder.Handoff();
+                holder.FinishDraw();
+            }
             var gun = holder.HeldItem.Magazine;
             Assert.IsTrue(gun.TryFire(0));
             Assert.IsTrue(gun.BeginReload(holder, 1, 1.6f));

@@ -90,7 +90,7 @@ public class CharacterRigTests : GameInputFixture
         yield return SceneManager.LoadSceneAsync("TestMap"); yield return null;
         var view = Object.FindFirstObjectByType<SceneView>();
         actor = view.player.GetComponent<CharacterPresentation>().Animator;
-        var box = Object.FindObjectsByType<LootContainer>(FindObjectsSortMode.None).First(b => b.group == 0);
+        var box = GameObject.Find("Loot crate 1").GetComponent<LootContainer>();
         view.player.enabled = false;
         view.player.transform.position = box.transform.position + new Vector3(0, -.4f, -2.15f);
         view.player.view.transform.LookAt(box.transform.position);

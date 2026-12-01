@@ -13,7 +13,7 @@ public class HarborGuardTests : GameInputFixture
     {
         yield return SceneManager.LoadSceneAsync("TestMap");
         yield return null;
-        var guard = Object.FindFirstObjectByType<HarborGuard>();
+        var guard = GameObject.Find("南仓巡逻守卫").GetComponent<HarborGuard>();
         var gun = Object.FindFirstObjectByType<PlayerWeapon>();
         guard.enabled = false;
         guard.GetComponent<NavMeshAgent>().isStopped = true;
@@ -78,7 +78,7 @@ public class HarborGuardTests : GameInputFixture
     {
         yield return SceneManager.LoadSceneAsync("TestMap");
         yield return null;
-        var guard = Object.FindFirstObjectByType<HarborGuard>();
+        var guard = GameObject.Find("南仓巡逻守卫").GetComponent<HarborGuard>();
         var agent = guard.GetComponent<NavMeshAgent>();
         Assert.IsTrue(agent.isOnNavMesh);
         foreach (var point in guard.patrol)
