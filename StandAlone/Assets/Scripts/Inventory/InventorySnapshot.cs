@@ -105,7 +105,7 @@ namespace Nightfall
                 {
                     var rounds = entry.Rounds.Select(ItemCatalog.Get).ToArray();
                     Require(rounds.All(r => r.Family == data.MagazineFamily));
-                    item.RestoreMagazine(player, rounds);
+                    item.Magazine.RestoreRounds(rounds);
                 }
                 if (entry.Parent == "worn")
                 {

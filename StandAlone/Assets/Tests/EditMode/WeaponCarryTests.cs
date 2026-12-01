@@ -8,7 +8,7 @@ public class WeaponCarryTests
     {
         var loadout = new WeaponLoadout();
         Assert.IsTrue(new GridInventory(5, 2).TryPack(loadout.Get(CarrySlot.Primary)));
-        var carry = new WeaponCarry(loadout);
+        var carry = new WeaponCarry(loadout, new GridInventory(4, 1), new WearableLoadout());
         Assert.AreEqual(CarrySlot.Unarmed, carry.Active);
         Assert.IsFalse(carry.Select(CarrySlot.Primary));
         Assert.IsFalse(carry.Select(CarrySlot.Unarmed));
@@ -30,7 +30,7 @@ public class WeaponCarryTests
         var loadout = new WeaponLoadout();
         var standby = loadout.Reserve;
         Assert.IsTrue(new GridInventory(5, 2).TryPack(loadout.Get(CarrySlot.Secondary)));
-        var carry = new WeaponCarry(loadout);
+        var carry = new WeaponCarry(loadout, new GridInventory(4, 1), new WearableLoadout());
         Assert.IsTrue(carry.Select(CarrySlot.Secondary, true));
         carry.Handoff();
         carry.FinishDraw();
@@ -47,7 +47,7 @@ public class WeaponCarryTests
     public void SecondaryExchangeCommitsOnlyWhenTheOldWeaponHasHolstered()
     {
         var loadout = new WeaponLoadout();
-        var carry = new WeaponCarry(loadout);
+        var carry = new WeaponCarry(loadout, new GridInventory(4, 1), new WearableLoadout());
         Assert.IsTrue(carry.Select(CarrySlot.Secondary));
         Assert.AreEqual(CarrySlot.Primary, carry.Active);
         carry.Handoff();

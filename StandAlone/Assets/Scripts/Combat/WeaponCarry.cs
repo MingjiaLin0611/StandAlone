@@ -17,9 +17,17 @@ namespace Nightfall
         public bool IsSlotSelectionPending => phase == Phase.Holstering || phase == Phase.Drawing;
         public bool IsHolstering => phase == Phase.Holstering;
 
-        public WeaponCarry(WeaponLoadout loadout)
+        internal GridInventory Pockets { get; }
+        internal WearableLoadout Equipment { get; }
+
+        internal bool Holds(WeaponState magazine) =>
+            !IsSwitching && HeldItem != null && HeldItem == loadout.Get(Active) && HeldItem.Magazine == magazine;
+
+        public WeaponCarry(WeaponLoadout loadout, GridInventory pockets, WearableLoadout equipment)
         {
-            this.loadout = loadout;
+            this.loadout = loadout ?? throw new System.ArgumentNullException(nameof(loadout));
+            Pockets = pockets ?? throw new System.ArgumentNullException(nameof(pockets));
+            Equipment = equipment ?? throw new System.ArgumentNullException(nameof(equipment));
             SetActive(CarrySlot.Primary);
         }
 
@@ -37,6 +45,7 @@ namespace Nightfall
                 if (loadout.Reserve == null && loadout.Get(slot) == null) return false;
             }
             else if (slot == Active || (slot != CarrySlot.Unarmed && loadout.Get(slot) == null)) return false;
+            HeldItem?.CancelReload();
             destination = slot;
             swapReserve = swapSecondary;
             phase = Phase.Holstering;

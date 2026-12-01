@@ -65,7 +65,10 @@ public class InventorySaveTests
 
         var loaded = new InventorySaveFile(path).Read();
         var restored = loaded.Weapons.Get(CarrySlot.Primary);
-        Assert.AreEqual(7, restored.Magazine.AvailableRounds);
+        var holder = new WeaponCarry(loaded.Weapons, loaded.Pockets, loaded.Equipment);
+        Assert.AreEqual(7, restored.Magazine.AvailableRounds(holder));
+        var previousHolder = new WeaponCarry(player.Weapons, player.Pockets, player.Equipment);
+        Assert.AreEqual(0, restored.Magazine.AvailableRounds(previousHolder));
         Assert.AreEqual(gun.InstanceId, restored.InstanceId);
         Assert.AreEqual(grip.InstanceId, restored.Part(WeaponPartSlot.Grip).InstanceId);
         Assert.AreSame(restored, restored.Part(WeaponPartSlot.Grip).MountedOn);

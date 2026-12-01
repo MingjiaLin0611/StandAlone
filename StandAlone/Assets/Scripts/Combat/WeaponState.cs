@@ -48,8 +48,7 @@ namespace Nightfall
         public const float ShotInterval = 60f / RoundsPerMinute;
         public const float ReloadSeconds = 1.6f;
         readonly Queue<ItemData> magazine;
-        readonly GridInventory pockets;
-        readonly WearableLoadout equipment;
+        WeaponCarry reloadHolder;
         public AmmoFamily Family { get; }
         public int MagazineCapacity { get; }
         public int Rounds => magazine.Count;
@@ -57,22 +56,21 @@ namespace Nightfall
         bool semiPressConsumed;
         internal bool AwaitingSprintShot => !float.IsNegativeInfinity(sprintFireReadyAt);
         public ItemData LastFiredRound { get; private set; }
-        public int AvailableRounds => CountRounds(pockets) +
-            CountRounds(equipment.Get(WearableSlot.ChestRig)?.Contents) +
-            CountRounds(equipment.Get(WearableSlot.Backpack)?.Contents);
+        public int AvailableRounds(WeaponCarry holder)
+        {
+            if (holder == null || !holder.Holds(this)) return 0;
+            return CountRounds(holder.Pockets) +
+                CountRounds(holder.Equipment.Get(WearableSlot.ChestRig)?.Contents) +
+                CountRounds(holder.Equipment.Get(WearableSlot.Backpack)?.Contents);
+        }
 
-        public WeaponState(AmmoFamily family = AmmoFamily.Nato556, int capacity = Capacity)
-            : this(family, capacity, InventorySession.Backpack, InventorySession.Equipment) { }
-
-        public WeaponState(AmmoFamily family, int capacity, GridInventory pockets, WearableLoadout equipment,
+        public WeaponState(AmmoFamily family = AmmoFamily.Nato556, int capacity = Capacity,
             CarriedWeapon weapon = CarriedWeapon.M4A1)
         {
             if (capacity < 1) throw new ArgumentOutOfRangeException(nameof(capacity));
             Handling = WeaponHandling.For(weapon);
             Family = family;
             MagazineCapacity = capacity;
-            this.pockets = pockets ?? throw new ArgumentNullException(nameof(pockets));
-            this.equipment = equipment ?? throw new ArgumentNullException(nameof(equipment));
             var initialRound = ItemCatalog.Ammunition.First(item => item.Family == family && item.AmmoTier == 1);
             magazine = new Queue<ItemData>(Enumerable.Repeat(initialRound, capacity));
         }
@@ -99,9 +97,10 @@ namespace Nightfall
             return count;
         }
 
-        IEnumerable<GridItem> CompatibleStacks() => equipment.CarriedGrids(pockets).SelectMany(grid => grid.Items).Where(CanLoad);
+        IEnumerable<GridItem> CompatibleStacks(WeaponCarry holder) =>
+            holder.Equipment.CarriedGrids(holder.Pockets).SelectMany(grid => grid.Items).Where(CanLoad);
 
-        public bool IsReloading { get; private set; }
+        public bool IsReloading => reloadHolder != null;
         float nextShot, reloadEnd;
         const float SprintFireDelay = .5f;
         float sprintFireReadyAt = float.NegativeInfinity;
@@ -142,21 +141,25 @@ namespace Nightfall
             LastFiredRound = magazine.Dequeue();
             return true;
         }
-        public bool BeginReload(float now) => BeginReload(now, Handling.ReloadDuration(Rounds == 0));
+        public bool BeginReload(WeaponCarry holder, float now) => BeginReload(holder, now, Handling.ReloadDuration(Rounds == 0));
 
-        public bool BeginReload(float now, float duration)
+        public bool BeginReload(WeaponCarry holder, float now, float duration)
         {
-            if (IsReloading || Rounds == MagazineCapacity || AvailableRounds == 0) return false;
-            IsReloading = true; reloadEnd = now + duration; return true;
+            if (IsReloading || Rounds == MagazineCapacity || AvailableRounds(holder) == 0) return false;
+            reloadHolder = holder;
+            reloadEnd = now + duration;
+            return true;
         }
-        public void CancelReload() => IsReloading = false;
+        public void CancelReload() => reloadHolder = null;
 
         public void Tick(float now)
         {
             if (!IsReloading || now < reloadEnd) return;
-            IsReloading = false;
+            var holder = reloadHolder;
+            CancelReload();
+            if (!holder.Holds(this)) return;
             // Recheck what is still carried at completion. Removing an empty stack changes its grid.
-            foreach (var stack in CompatibleStacks().ToArray())
+            foreach (var stack in CompatibleStacks(holder).ToArray())
             {
                 int count = Math.Min(MagazineCapacity - Rounds, stack.AmmoCount);
                 for (int i = 0; i < count; i++) magazine.Enqueue(stack.Data);
