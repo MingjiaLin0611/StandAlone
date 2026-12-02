@@ -7,31 +7,30 @@ namespace Nightfall
     public sealed class EnemyBrain
     {
         public GuardState State { get; private set; }
-        public Vector3 LastSeen { get; private set; }
+        public Vector3 LastKnownPosition { get; private set; }
         float visibleTime;
         float searchTime;
+        bool playerNearby;
 
-        public void Observe(bool visible, Vector3 observedPosition, float delta)
+        public void Observe(bool visible, Vector3 observedPosition, float delta, bool nearby = false)
         {
-            if (visible)
+            playerNearby = nearby;
+            visibleTime = visible ? visibleTime + delta : 0f;
+            if (!visible && !nearby)
             {
-                visibleTime += delta;
-                if (State != GuardState.Patrol || visibleTime >= .4f)
-                {
-                    LastSeen = observedPosition;
-                    State = GuardState.Engage;
-                    searchTime = 0f;
-                }
+                if (State == GuardState.Engage) State = GuardState.Investigate;
                 return;
             }
+            if (!nearby && State == GuardState.Patrol && visibleTime < .4f) return;
 
-            visibleTime = 0f;
-            if (State == GuardState.Engage) State = GuardState.Investigate;
+            LastKnownPosition = observedPosition;
+            State = visible ? GuardState.Engage : GuardState.Investigate;
+            searchTime = 0f;
         }
 
         public void Investigate(bool arrived, bool reachable, float delta)
         {
-            if (State != GuardState.Investigate) return;
+            if (State != GuardState.Investigate || playerNearby) return;
             if (arrived) searchTime += delta;
             if (!reachable || searchTime >= 1.5f) State = GuardState.Patrol;
         }

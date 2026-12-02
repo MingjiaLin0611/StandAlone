@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -35,6 +36,33 @@ namespace Nightfall
         void OnDisable() => guard.ShotFired -= PlayShot;
         void PlayShot() => shotTime = 0;
 
+        internal Transform Equip(CarriedWeapon weapon)
+        {
+            if (weapon == CarriedWeapon.M4A1) return guard.muzzle;
+
+            // The alternate models share the player's forward-facing, rear-grip origin.
+            receiver.SetActive(false);
+            var path = "Phase2Weapons/" + weapon;
+            receiver = Instantiate(Resources.Load<GameObject>(path), mount, false);
+            mount.name = weapon.ToString();
+            rearGrip = mount;
+            firingPalm = AddPalm("Firing palm", CarriedModelView.FiringPalm, CarriedModelView.FiringArm);
+            supportPalm = AddPalm("Support palm", CarriedModelView.SupportPalm(weapon), CarriedModelView.SupportArm);
+            foreach (var anim in receiver.GetComponentsInChildren<Animation>(true)) anim.enabled = false;
+            foreach (var anim in receiver.GetComponentsInChildren<Animator>(true)) anim.enabled = false;
+            basePose = null;
+            firePose = Resources.LoadAll<AnimationClip>(path).SingleOrDefault(clip => clip.name == "shoot");
+            return CarriedModelView.CreateActionPoint(mount, receiver);
+        }
+
+        Transform AddPalm(string label, Vector3 position, Quaternion rotation)
+        {
+            var palm = new GameObject(label).transform;
+            palm.SetParent(mount, false);
+            palm.SetLocalPositionAndRotation(position, rotation);
+            return palm;
+        }
+
         void Update()
         {
             bool paused = guard.scene.IsPaused;
@@ -53,16 +81,18 @@ namespace Nightfall
         void LateUpdate()
         {
             if (guard.scene.IsPaused) return;
-            basePose.SampleAnimation(receiver, 0);
+            if (basePose) basePose.SampleAnimation(receiver, 0);
+            float clipLength = firePose ? firePose.length : 0f;
+            if (firePose && !float.IsPositiveInfinity(shotTime))
+                firePose.SampleAnimation(receiver, Mathf.Min(shotTime, clipLength));
             float recoil = 0;
-            if (shotTime < Mathf.Max(firePose.length, .20f))
+            if (shotTime < Mathf.Max(clipLength, .20f))
             {
-                if (shotTime < firePose.length) firePose.SampleAnimation(receiver, shotTime);
                 recoil = shotTime < .032f ? Mathf.SmoothStep(0, 1, shotTime / .032f) :
                     1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.032f, .20f, shotTime));
                 shotTime += Time.deltaTime;
             }
-            // Use the same authored palm tracks as the player's third-person M4.
+            else shotTime = float.PositiveInfinity;
             // Place the rear grip within reach before solving either arm.
             mount.localRotation = Quaternion.Euler(-1.25f * recoil, 0, 0) * carryRotation;
             var gripOffset = new Vector3(-.065f, -.155f, .17f - .032f * recoil);

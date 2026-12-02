@@ -10,6 +10,29 @@ using UnityEngine.TestTools;
 public class CharacterWearableTests : GameInputFixture
 {
     [UnityTest]
+    public IEnumerator GuardShowsTheRigAndBackpackFoundOnItsBody()
+    {
+        yield return SceneManager.LoadSceneAsync("TestMap");
+        yield return null;
+        var guard = GameObject.Find("南仓巡逻守卫").GetComponent<HarborGuard>();
+        var view = guard.model.GetComponent<CharacterWearables>();
+        var slots = new[] { WearableSlot.ChestRig, WearableSlot.Backpack };
+        foreach (var slot in slots)
+            Assert.IsNotNull(view.MountFor(slot).GetComponentInChildren<MeshRenderer>(), slot.ToString());
+
+        guard.ApplyHit(1000f, 6);
+        yield return null;
+        var body = guard.lootBox.GetComponent<LootContainer>().Contents.Humanoid;
+        foreach (var slot in slots)
+        {
+            var worn = body.Worn(slot);
+            var prefab = Resources.Load<GameObject>(worn.Data.ModelPath);
+            var displayed = view.MountFor(slot).GetComponentInChildren<MeshFilter>(true);
+            Assert.AreSame(prefab.GetComponentInChildren<MeshFilter>(true).sharedMesh, displayed.sharedMesh);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator BothCharactersHideWornEquipmentMountsInFirstPerson()
     {
         for (int i = 0; i < 2; i++)

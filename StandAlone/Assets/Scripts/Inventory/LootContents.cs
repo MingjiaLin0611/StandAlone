@@ -16,6 +16,12 @@ namespace Nightfall
             new[] { "bandage", "powerbank", "explosive", "secure_drive", "navigation" },
         };
 
+        static readonly string[] guardProvisions = { "water", "can", "biscuits", "beans", "bread", "juice", "soda" };
+        static readonly string[] guardCommonItems = { "battery", "tissue", "matches", "hex_nut", "tape", "cards" };
+        static readonly string[] guardValuables = { "cpu", "watch", "secure_drive", "pearl" };
+        const int GuardCommonChancePercent = 15;
+        const int GuardValuableChancePercent = 1;
+
         public const int GroupCount = 6;
         static readonly string[] commonItems = defaultGroups.SelectMany(group => group).ToArray();
         static readonly int[] qualityWeights = { 32, 16, 8, 4, 2, 1 };
@@ -91,14 +97,32 @@ namespace Nightfall
             return item;
         }
 
-        internal static LootContents FromGuardWeapon(GridItem weapon)
+        public static LootContents RollGuardLoadout(GridItem weapon, Random random)
         {
             var body = new HumanoidLoot();
-            weapon.Magazine.EndUse();
+            var bag = new GridItem(ItemCatalog.Get("bag_sling"));
+            var rig = new GridItem(ItemCatalog.Get("chest_canvas"), false);
+            var ammo = ItemCatalog.Ammunition.First(data =>
+                data.Family == weapon.Data.MagazineFamily && data.AmmoTier == 1);
+            Pack(bag.Contents, new GridItem(ammo, false, weapon.Data.MagazineCapacity));
+            PackRandom(bag.Contents, guardProvisions, random.Next(1, 3), random);
+            if (random.Next(100) < GuardCommonChancePercent)
+                PackRandom(bag.Contents, guardCommonItems, random.Next(1, 3), random);
+            if (random.Next(100) < GuardValuableChancePercent)
+                PackRandom(bag.Contents, guardValuables, 1, random);
+
+            bag.Revealed = false;
             weapon.Revealed = false;
-            var grid = body.Weapon(CarrySlot.Primary);
-            if (!grid.TryPack(weapon)) throw new InvalidOperationException("Guard weapon does not fit.");
-            return new LootContents(body.Pockets, body, grid.Items);
+            Pack(body.Wearable(WearableSlot.Backpack), bag);
+            Pack(body.Wearable(WearableSlot.ChestRig), rig);
+            Pack(body.Weapon(WeaponLoadout.PreferredSlot(weapon.Data.Weapon)), weapon);
+            return new LootContents(body.Pockets, body, new[] { bag, rig, weapon }.Concat(bag.Contents.Items));
+        }
+
+        static void PackRandom(GridInventory grid, string[] pool, int count, Random random)
+        {
+            for (int i = 0; i < count; i++)
+                Pack(grid, CheckedItem(pool[random.Next(pool.Length)], false));
         }
 
         public static bool TryCreateGroundDrop(WearableLoadout loadout, WearableSlot slot, out LootContents contents)
@@ -122,10 +146,12 @@ namespace Nightfall
             return true;
         }
 
-        static void Pack(GridInventory grid, ItemData data)
+        static void Pack(GridInventory grid, ItemData data) => Pack(grid, new GridItem(data, false));
+
+        static void Pack(GridInventory grid, GridItem item)
         {
-            if (!grid.TryPack(new GridItem(data, false)))
-                throw new InvalidOperationException($"Loot item '{data.Id}' does not fit in the container.");
+            if (!grid.TryPack(item))
+                throw new InvalidOperationException($"Loot item '{item.Data.Id}' does not fit in the container.");
         }
     }
 }

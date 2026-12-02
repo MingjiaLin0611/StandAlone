@@ -5,6 +5,21 @@ using NUnit.Framework;
 public class WeaponLoadoutTests
 {
     [Test]
+    public void PatrolLoadoutsCanDrawEachFirearmWithItsMatchingLoadedMagazine()
+    {
+        var random = new System.Random(572);
+        var weapons = Enumerable.Range(0, 64)
+            .Select(_ => new GridItem(ItemCatalog.RollFirearm(random))).ToArray();
+        CollectionAssert.AreEquivalent(new[] { CarriedWeapon.M4A1, CarriedWeapon.Akmn,
+            CarriedWeapon.McxSpear, CarriedWeapon.Sidearm }, weapons.Select(gun => gun.Data.Weapon).Distinct());
+        foreach (var gun in weapons)
+        {
+            Assert.AreEqual(gun.Data.MagazineCapacity, gun.Magazine.Rounds);
+            Assert.AreEqual(gun.Data.MagazineFamily, gun.Magazine.Family);
+        }
+    }
+
+    [Test]
     public void AllFiveModelsUseTenCellsAndFourSlotsStartWithOneItemEach()
     {
         var loadout = new WeaponLoadout();

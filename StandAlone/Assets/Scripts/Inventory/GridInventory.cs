@@ -12,6 +12,7 @@ namespace Nightfall
         public bool Revealed { get; internal set; }
         public GridInventory Owner { get; internal set; }
         public GridInventory Contents { get; }
+        internal bool FullySearched => Revealed && (Contents == null || Contents.ItemsFullySearched);
         public WearableLoadout EquippedBy { get; internal set; }
         public GridItem MountedOn { get; private set; }
         GridItem grip, charm;
@@ -71,6 +72,7 @@ namespace Nightfall
     {
         readonly List<GridItem> items = new List<GridItem>();
         public IReadOnlyList<GridItem> Items { get; }
+        internal bool ItemsFullySearched => items.TrueForAll(item => item.FullySearched);
         public int Width { get; }
         public int Height { get; private set; }
         public int OccupiedCells
@@ -126,7 +128,7 @@ namespace Nightfall
 
         internal bool CanPlaceReplacing(GridItem item, int x, int y, bool rotated, GridItem vacating)
         {
-            return item != null && item.EquippedBy == null && item.MountedOn == null && (item.Owner == null || item.Revealed)
+            return item != null && item.EquippedBy == null && item.MountedOn == null && (item.Owner == null || item.FullySearched)
                 && CanReceive(item, vacating) && Fits(item, x, y, rotated, vacating);
         }
 
@@ -195,7 +197,7 @@ namespace Nightfall
 
         public bool TryPack(GridItem item)
         {
-            if (item == null || item.EquippedBy != null || (item.Owner != null && !item.Revealed)) return false;
+            if (item == null || item.EquippedBy != null || (item.Owner != null && !item.FullySearched)) return false;
             if (!FindSpace(item, null, out int x, out int y, out bool rotated)) return false;
             return TryPlace(item, x, y, rotated);
         }
