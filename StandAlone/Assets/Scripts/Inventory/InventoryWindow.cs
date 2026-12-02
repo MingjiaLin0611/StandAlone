@@ -385,7 +385,14 @@ namespace Nightfall
         }
         public bool SelectAt(GridInventory grid,int x,int y)
         {
-            if (selection == null || !selection.SelectAt(grid, x, y)) return false;
+            if (selection == null) return false;
+            if (!selection.SelectAt(grid, x, y))
+            {
+                var item = grid?.At(x, y);
+                if (item?.Revealed == true && !item.FullySearched)
+                    status.text = "包内仍有物资待搜索，可先取走已发现的物资。";
+                return false;
+            }
             Render();
             return true;
         }

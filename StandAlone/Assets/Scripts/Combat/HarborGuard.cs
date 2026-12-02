@@ -6,6 +6,7 @@ namespace Nightfall
     [RequireComponent(typeof(NavMeshAgent))]
     public sealed class HarborGuard : HitPoints
     {
+        const float AwarenessRadius = 8f;
         public CharacterController target;
         public Transform model;
         public Transform muzzle;
@@ -16,7 +17,9 @@ namespace Nightfall
         public SceneView scene;
         public EnemyBrain Brain { get; } = new();
         protected override GridItem Armor => null;
-        readonly GridItem rifle = new(ItemCatalog.Get("weapon_m4a1"));
+        static readonly System.Random random = new();
+        public GridItem HeldWeapon { get; private set; }
+        LootContents guardLoot;
         public AudioClip shotSound;
         AudioSource gunAudio;
         BodyHitZone[] zones;
@@ -31,8 +34,19 @@ namespace Nightfall
         float dwell, repath, flashUntil;
         GuardState previous;
 
+        void EquipLoadout(ItemData firearm)
+        {
+            HeldWeapon = new GridItem(firearm);
+            guardLoot = LootContents.RollGuardLoadout(HeldWeapon, random);
+            CharacterWearables.Ensure(model.GetComponent<Animator>(), model).Refresh(guardLoot.Humanoid);
+            muzzle = model.GetComponent<HarborGuardView>().Equip(firearm.Weapon);
+            var clip = GcrWeaponAudio.Shot(firearm.Weapon);
+            if (clip) shotSound = clip;
+        }
+
         void Start()
         {
+            EquipLoadout(ItemCatalog.RollFirearm(random));
             zones = GetComponentsInChildren<BodyHitZone>();
             shotMask = (Physics.DefaultRaycastLayers | (1 << target.gameObject.layer)) & ~(1 << zones[0].gameObject.layer);
             gunAudio = muzzle.gameObject.AddComponent<AudioSource>();
@@ -57,7 +71,8 @@ namespace Nightfall
                 shotFlash.enabled = false;
                 model.gameObject.SetActive(false);
                 var loot = lootBox.AddComponent<LootContainer>();
-                loot.SetContents("阵亡南仓守卫", LootContents.FromGuardWeapon(rifle));
+                HeldWeapon.Magazine.EndUse();
+                loot.SetContents("阵亡" + name, guardLoot);
                 lootBox.SetActive(true);
                 enabled = false;
                 return;
@@ -76,14 +91,18 @@ namespace Nightfall
             var chest = target.bounds.center + Vector3.up * (target.height * .18f);
             var eye = transform.position + Vector3.up * 1.56f;
             var sight = chest - eye;
-            bool visible = playerHealth && playerHealth.Current > 0f && sight.sqrMagnitude <= 24f * 24f
+            var playerPosition = target.transform.position;
+            bool alive = playerHealth && playerHealth.Current > 0f;
+            bool nearby = alive && (playerPosition - transform.position).sqrMagnitude <= AwarenessRadius * AwarenessRadius;
+            bool visible = alive && sight.sqrMagnitude <= 24f * 24f
                 && Vector3.Angle(transform.forward, sight) <= 60f && HitsPlayer(eye, chest, out _);
-            Brain.Observe(visible, visible ? target.transform.position : default, Time.deltaTime);
+            Brain.Observe(visible, playerPosition, Time.deltaTime, nearby);
             if (previous != Brain.State)
             {
                 firePattern.Interrupt(Time.time);
                 agent.ResetPath();
                 hasDestination = false;
+                repath = 0f;
                 dwell = 0f;
                 previous = Brain.State;
             }
@@ -107,21 +126,19 @@ namespace Nightfall
                     if (sight.sqrMagnitude > 12f * 12f)
                     {
                         firePattern.Interrupt(Time.time);
-                        WalkTo(Brain.LastSeen);
+                        WalkTo(Brain.LastKnownPosition);
                         break;
                     }
                     agent.isStopped = true;
                     var heading = Vector3.ProjectOnPlane(sight, Vector3.up);
-                    if (heading.sqrMagnitude > .001f)
-                        transform.rotation = Quaternion.RotateTowards(transform.rotation,
-                            Quaternion.LookRotation(heading), 240f * Time.deltaTime);
+                    Face(heading);
                     var breech = transform.position + Vector3.up * (muzzle.position.y - transform.position.y);
                     if (Vector3.Angle(transform.forward, heading) < 10f
                         && !Physics.Linecast(breech, muzzle.position, shotMask, QueryTriggerInteraction.Ignore)
                         && HitsPlayer(muzzle.position, chest, out var hit))
                     {
-                        if (!firePattern.TryFire(rifle.Magazine, Time.time)) break;
-                        playerHealth.ApplyWeaponHit(hit, WeaponState.BulletDamage, rifle.Magazine.LastFiredRound.AmmoTier);
+                        if (!firePattern.TryFire(HeldWeapon.Magazine, Time.time)) break;
+                        playerHealth.ApplyWeaponHit(hit, WeaponState.BulletDamage, HeldWeapon.Magazine.LastFiredRound.AmmoTier);
                         if (shotSound) gunAudio.PlayOneShot(shotSound);
                         flashUntil = Time.time + .08f;
                         shotFlash.enabled = true;
@@ -130,10 +147,20 @@ namespace Nightfall
                     else firePattern.Interrupt(Time.time);
                     break;
                 case GuardState.Investigate:
-                    bool foundPath = WalkTo(Brain.LastSeen);
-                    Brain.Investigate(Arrived(), foundPath, Time.deltaTime);
+                    bool foundPath = WalkTo(Brain.LastKnownPosition);
+                    bool arrived = Arrived();
+                    if (nearby && (arrived || !foundPath))
+                        Face(Vector3.ProjectOnPlane(Brain.LastKnownPosition - transform.position, Vector3.up));
+                    Brain.Investigate(arrived, foundPath, Time.deltaTime);
                     break;
             }
+        }
+
+        void Face(Vector3 heading)
+        {
+            if (heading.sqrMagnitude > .001f)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation,
+                    Quaternion.LookRotation(heading), 240f * Time.deltaTime);
         }
 
         bool HitsPlayer(Vector3 origin, Vector3 chest, out RaycastHit hit)
@@ -152,6 +179,8 @@ namespace Nightfall
             agent.isStopped = false;
             if (hasDestination && ((destination - goal).sqrMagnitude < .16f || Time.time < repath))
                 return true;
+            // A close player may remain on an unreachable surface. Retry at the normal pursuit interval.
+            if (Brain.State == GuardState.Investigate && Time.time < repath) return false;
             repath = Time.time + .25f;
             if (NavMesh.SamplePosition(goal, out var sample, 1.2f, agent.areaMask)
                 && agent.CalculatePath(sample.position, path) && path.status == NavMeshPathStatus.PathComplete

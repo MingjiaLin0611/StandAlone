@@ -186,6 +186,9 @@ namespace Nightfall
                 weapon: weapon, magazineFamily: family, magazineCapacity: capacity);
         static readonly IReadOnlyDictionary<string, ItemData> byId =
             All.ToDictionary(item => item.Id, StringComparer.Ordinal);
+        static readonly ItemData[] firearms = All.Where(item => item.MagazineCapacity > 0).ToArray();
+
+        public static ItemData RollFirearm(Random random) => firearms[random.Next(firearms.Length)];
 
         public static bool TryGet(string id, out ItemData item)
         {

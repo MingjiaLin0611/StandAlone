@@ -53,11 +53,39 @@ namespace Nightfall
         string emptyReload;
         int emptyCount;
         float elapsed;
-        Vector3 supportPalm, firingPalm;
-        static readonly Quaternion SupportArm = ArmRotation(new Vector3(-.37f, -.45f, -.81f));
-        static readonly Quaternion FiringArm = ArmRotation(new Vector3(.23f, -.50f, -.84f));
+        Vector3 supportPalm;
+        internal static readonly Vector3 FiringPalm = new(.015f, -.035f, -.01f);
+        internal static readonly Quaternion SupportArm = ArmRotation(new Vector3(-.37f, -.45f, -.81f));
+        internal static readonly Quaternion FiringArm = ArmRotation(new Vector3(.23f, -.50f, -.84f));
         static Quaternion ArmRotation(Vector3 elbow) =>
             Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.up, elbow), elbow);
+
+        internal static Vector3 SupportPalm(CarriedWeapon weapon) => weapon switch
+        {
+            CarriedWeapon.McxSpear => new Vector3(-.022f, .051f, .33f),
+            CarriedWeapon.Akmn => new Vector3(-.018f, .027f, .30f),
+            CarriedWeapon.Sidearm => new Vector3(-.033f, -.032f, .022f),
+            _ => new Vector3(-.16f, -.10f, .04f)
+        };
+
+        internal static Transform CreateActionPoint(Transform origin, GameObject model)
+        {
+            var tip = new GameObject("Action point").transform;
+            tip.SetParent(origin, false);
+            float front = 0;
+            foreach (var renderer in model.GetComponentsInChildren<Renderer>())
+            {
+                var bounds = renderer.localBounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var sign = new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1);
+                    var corner = renderer.transform.TransformPoint(bounds.center + Vector3.Scale(bounds.extents, sign));
+                    front = Mathf.Max(front, origin.InverseTransformPoint(corner).z);
+                }
+            }
+            tip.localPosition = new Vector3(0, .06f, front);
+            return tip;
+        }
 
         public Transform Tip { get; private set; }
         public override bool Paused { get; set; }
@@ -89,28 +117,8 @@ namespace Nightfall
             right = mount.Find("Right wrist");
             leftContact = left.Find("Palm contact");
             rightContact = right.Find("Palm contact");
-            firingPalm = new Vector3(.015f, -.035f, -.01f);
-            switch (item)
-            {
-                case CarriedWeapon.McxSpear: supportPalm = new Vector3(-.022f, .051f, .33f); break;
-                case CarriedWeapon.Akmn: supportPalm = new Vector3(-.018f, .027f, .30f); break;
-                case CarriedWeapon.Sidearm: supportPalm = new Vector3(-.033f, -.032f, .022f); break;
-                default: supportPalm = new Vector3(-.16f, -.10f, .04f); break;
-            }
-            Tip = new GameObject("Action point").transform;
-            Tip.SetParent(modelMount, false);
-            float front = 0;
-            foreach (var renderer in modelMount.GetComponentsInChildren<Renderer>())
-            {
-                var bounds = renderer.localBounds;
-                for (int i = 0; i < 8; i++)
-                {
-                    var sign = new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1);
-                    var corner = renderer.transform.TransformPoint(bounds.center + Vector3.Scale(bounds.extents, sign));
-                    front = Mathf.Max(front, modelMount.InverseTransformPoint(corner).z);
-                }
-            }
-            Tip.localPosition = new Vector3(0, .06f, front);
+            supportPalm = SupportPalm(item);
+            Tip = CreateActionPoint(modelMount, model);
             if (item != CarriedWeapon.McxSpear && item != CarriedWeapon.Akmn) return;
 
             // Sampling is explicit so the gameplay clock, hand solve and sound timeline stay ordered.
@@ -127,7 +135,7 @@ namespace Nightfall
             bindPose = nodes.Select(n => new BindPose {node = n, position = n.localPosition,
                 rotation = n.localRotation, scale = n.localScale}).ToArray();
             leftTrack = new HandTrack(nodes.First(n => n.name == "L_MALE"), modelMount.TransformPoint(supportPalm), modelMount.rotation);
-            rightTrack = new HandTrack(nodes.First(n => n.name == "R_MALE"), modelMount.TransformPoint(firingPalm), modelMount.rotation);
+            rightTrack = new HandTrack(nodes.First(n => n.name == "R_MALE"), modelMount.TransformPoint(FiringPalm), modelMount.rotation);
             motionAudio = gameObject.AddComponent<GcrMotionAudio>();
             motionAudio.Bind(item);
             weapon = presentation.GetComponent<PlayerWeapon>();
@@ -221,7 +229,7 @@ namespace Nightfall
             }
             if (!grip && actor && actor.Animator) grip = actor.Animator.GetComponent<CharacterGrip>();
             var leftPose = clip ? leftTrack.Evaluate() : new Pose(modelMount.TransformPoint(supportPalm), modelMount.rotation);
-            var rightPose = clip ? rightTrack.Evaluate() : new Pose(modelMount.TransformPoint(firingPalm), modelMount.rotation);
+            var rightPose = clip ? rightTrack.Evaluate() : new Pose(modelMount.TransformPoint(FiringPalm), modelMount.rotation);
             SetPalm(false, left, leftContact, leftPose, SupportArm);
             SetPalm(true, right, rightContact, rightPose, FiringArm);
         }

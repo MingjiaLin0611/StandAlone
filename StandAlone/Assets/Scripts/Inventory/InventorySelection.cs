@@ -39,7 +39,7 @@ namespace Nightfall
         public bool SelectAt(GridInventory grid, int x, int y)
         {
             var item = Contains(grid) ? grid.At(x, y) : null;
-            if (item == null || !item.Revealed) return false;
+            if (item == null || !item.FullySearched) return false;
 
             Item = item;
             Rotated = item.Rotated;

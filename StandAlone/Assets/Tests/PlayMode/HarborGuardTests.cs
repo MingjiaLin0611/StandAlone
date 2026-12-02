@@ -74,7 +74,63 @@ public class HarborGuardTests : GameInputFixture
     }
 
     [UnityTest]
-    public IEnumerator GuardUsesSightAndSearchesOnlyTheLastSeenPosition()
+    public IEnumerator NearbyGuardTurnsTowardAPlayerBehindItAndTracksAroundTheShedWall()
+    {
+        yield return SceneManager.LoadSceneAsync("TestMap");
+        yield return null;
+        var guard = GameObject.Find("南仓巡逻守卫").GetComponent<HarborGuard>();
+        var agent = guard.GetComponent<NavMeshAgent>();
+        var player = guard.target;
+        player.GetComponent<FirstPersonMotor>().SetInputEnabled(false);
+
+        Assert.IsTrue(agent.Warp(new Vector3(27f, .1f, -39f)));
+        agent.updateRotation = false;
+        guard.transform.rotation = Quaternion.identity;
+        PlacePlayer(player, new Vector3(27f, .12f, -42f));
+        yield return null;
+        yield return null;
+        Assert.AreEqual(GuardState.Investigate, guard.Brain.State);
+        Assert.AreEqual(player.transform.position, guard.Brain.LastKnownPosition);
+        agent.updateRotation = true;
+        float deadline = Time.time + 3f;
+        while (guard.Brain.State != GuardState.Engage && Time.time < deadline) yield return null;
+        Assert.AreEqual(GuardState.Engage, guard.Brain.State, "The guard turns to acquire the player behind it.");
+
+        Assert.IsTrue(agent.Warp(new Vector3(23f, .1f, -34.5f)));
+        guard.transform.rotation = Quaternion.LookRotation(Vector3.left);
+        PlacePlayer(player, new Vector3(18.5f, .12f, -34.5f));
+        var start = guard.transform.position;
+        Assert.IsTrue(Physics.Linecast(start + Vector3.up, player.transform.position + Vector3.up,
+            LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore), "The west shed wall blocks sight.");
+        Assert.IsTrue(NavMesh.Raycast(start, player.transform.position, out _, agent.areaMask),
+            "A straight walk to the player crosses the wall.");
+        int shots = 0;
+        guard.ShotFired += () => shots++;
+        yield return new WaitForSeconds(.45f);
+        Assert.AreEqual(GuardState.Investigate, guard.Brain.State);
+        Assert.AreEqual(player.transform.position, guard.Brain.LastKnownPosition);
+        Assert.IsTrue(agent.hasPath);
+        Assert.AreEqual(NavMeshPathStatus.PathComplete, agent.pathStatus);
+        Assert.Greater(Vector3.Distance(start, guard.transform.position), .1f);
+
+        PlacePlayer(player, new Vector3(18.5f, .12f, -33.5f));
+        yield return null;
+        yield return null;
+        Assert.AreEqual(GuardState.Investigate, guard.Brain.State);
+        Assert.AreEqual(player.transform.position, guard.Brain.LastKnownPosition);
+        Assert.AreEqual(0, shots, "Tracking across a wall must not allow firing through it.");
+    }
+
+    static void PlacePlayer(CharacterController player, Vector3 position)
+    {
+        player.enabled = false;
+        player.transform.position = position;
+        player.enabled = true;
+        Physics.SyncTransforms();
+    }
+
+    [UnityTest]
+    public IEnumerator GuardUsesSightAndSearchesOnlyTheLastKnownPosition()
     {
         yield return SceneManager.LoadSceneAsync("TestMap");
         yield return null;
@@ -90,15 +146,8 @@ public class HarborGuardTests : GameInputFixture
 
         var player = guard.target;
         player.GetComponent<FirstPersonMotor>().SetInputEnabled(false);
-        void Move(Vector3 pos)
-        {
-            player.enabled = false;
-            player.transform.position = pos;
-            player.enabled = true;
-            Physics.SyncTransforms();
-        }
         var start = guard.transform.position;
-        Move(start - Vector3.forward * 3f);
+        PlacePlayer(player, start - Vector3.forward * 11f);
         yield return new WaitForSeconds(.6f);
         Assert.AreEqual(GuardState.Patrol, guard.Brain.State);
         Assert.Greater(Vector3.Distance(start, guard.transform.position), .1f);
@@ -106,7 +155,7 @@ public class HarborGuardTests : GameInputFixture
         // Face the west loading door from inside the south shed.
         Assert.IsTrue(agent.Warp(new Vector3(27, .1f, -39)));
         guard.transform.rotation = Quaternion.LookRotation(Vector3.left);
-        Move(new Vector3(19.5f, .12f, -39));
+        PlacePlayer(player, new Vector3(19.5f, .12f, -39));
         var health = player.GetComponent<HitPoints>();
         float before = health.Current;
         int shots = 0;
@@ -129,15 +178,15 @@ public class HarborGuardTests : GameInputFixture
         yield return new WaitForSeconds(.38f);
         Assert.AreEqual(3, shots, "There must be a break after a short burst.");
         Assert.Less(health.Current, before);
-        var last = guard.Brain.LastSeen;
+        var last = guard.Brain.LastKnownPosition;
         float after = health.Current;
-        Move(new Vector3(19.5f, .12f, -34.5f));
+        PlacePlayer(player, new Vector3(18f, .12f, -34.5f));
         yield return null;
         yield return null;
         Assert.AreEqual(GuardState.Investigate, guard.Brain.State);
-        Move(new Vector3(-7f, .12f, -38f));
+        PlacePlayer(player, new Vector3(-7f, .12f, -38f));
         yield return new WaitForSeconds(1.3f);
-        Assert.AreEqual(last, guard.Brain.LastSeen);
+        Assert.AreEqual(last, guard.Brain.LastKnownPosition);
         Assert.AreEqual(after, health.Current);
         float deadline = Time.time + 12f;
         while (guard.Brain.State != GuardState.Patrol && Time.time < deadline) yield return null;
@@ -153,19 +202,24 @@ public class HarborGuardTests : GameInputFixture
         var box = drop.GetComponent<BoxCollider>();
         Assert.IsTrue(box.isTrigger);
         Assert.IsEmpty(drop.Grid.Items);
-        var weapons = drop.Contents.Humanoid.Weapon(CarrySlot.Primary).Items;
+        var body = drop.Contents.Humanoid;
+        Assert.AreEqual("chest_canvas", body.Worn(WearableSlot.ChestRig).Data.Id);
+        var bag = body.Worn(WearableSlot.Backpack);
+        Assert.AreEqual("bag_sling", bag.Data.Id);
+        Assert.GreaterOrEqual(bag.Contents.Items.Count, 2, "The guard carries rations and spare ammunition.");
+        var weapons = body.Weapon(WeaponLoadout.PreferredSlot(guard.HeldWeapon.Data.Weapon)).Items;
         Assert.AreEqual(1, weapons.Count);
-        Assert.AreEqual("weapon_m4a1", weapons[0].Data.Id);
+        Assert.AreSame(guard.HeldWeapon, weapons[0]);
         Assert.IsFalse(weapons[0].Revealed);
         var magazine = weapons[0].Magazine;
-        Assert.AreEqual(AmmoFamily.Nato556, magazine.Family);
+        Assert.AreEqual(guard.HeldWeapon.Data.MagazineFamily, magazine.Family);
         Assert.Less(magazine.Rounds, magazine.MagazineCapacity);
         if (InventorySession.Equipment.Get(WearableSlot.Armor) == null)
             Assert.AreEqual((magazine.MagazineCapacity - magazine.Rounds) * 24f, before - after);
         Assert.IsFalse(guard.enabled);
 
         var center = box.bounds.center;
-        Move(new Vector3(center.x, guard.transform.position.y, center.z - 1.25f));
+        PlacePlayer(player, new Vector3(center.x, guard.transform.position.y, center.z - 1.25f));
         var motor = player.GetComponent<FirstPersonMotor>();
         motor.GetComponent<PlayerPerspective>().SetThirdPerson(false);
         motor.SetInputEnabled(true);

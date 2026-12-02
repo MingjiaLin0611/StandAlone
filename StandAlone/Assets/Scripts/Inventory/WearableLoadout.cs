@@ -24,7 +24,7 @@ namespace Nightfall
         // Items selected from a container can only be exchanged with that same container.
         public bool TryEquip(GridItem item, GridInventory returnDestination)
         {
-            if (item == null || !item.Data.Slot.HasValue || !item.Revealed || item.EquippedBy != null)
+            if (item == null || !item.Data.Slot.HasValue || !item.FullySearched || item.EquippedBy != null)
                 return false;
 
             if (item.Owner != null && returnDestination != null && returnDestination != item.Owner)

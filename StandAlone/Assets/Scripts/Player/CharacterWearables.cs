@@ -86,30 +86,44 @@ namespace Nightfall
             for (int i = 0; i < displayed.Length; i++)
             {
                 var slot = (WearableSlot)i;
-                var mount = MountFor(slot);
-                if (mount.gameObject.activeSelf == firstPerson) mount.gameObject.SetActive(!firstPerson);
-                var item = loadout.Get(slot);
-                if (item == displayed[i]) continue;
-                displayed[i] = item;
-                if (models[i])
-                {
-                    models[i].SetActive(false);
-                    Destroy(models[i]);
-                    models[i] = null;
-                }
-                if (string.IsNullOrEmpty(item?.Data.ModelPath)) continue;
-                var prefab = (loadModel ?? ResourceModel)(item.Data.ModelPath);
-                if (!prefab) continue;
-                var model = Instantiate(prefab, mount, false);
-                if (slot != WearableSlot.Helmet)
-                {
-                    model.transform.localScale = Vector3.Scale(model.transform.localScale, modelScale);
-                    model.transform.localPosition += Vector3.up * modelHeightOffset;
-                }
-                if (slot == WearableSlot.Armor)
-                    model.transform.localPosition += Vector3.forward * armorDepthOffset;
-                models[i] = model;
+                RefreshSlot(slot, loadout.Get(slot), firstPerson, loadModel);
             }
+        }
+
+        internal void Refresh(HumanoidLoot body)
+        {
+            for (int i = 0; i < displayed.Length; i++)
+            {
+                var slot = (WearableSlot)i;
+                RefreshSlot(slot, body.Worn(slot), false, ResourceModel);
+            }
+        }
+
+        void RefreshSlot(WearableSlot slot, GridItem item, bool firstPerson, Func<string, GameObject> loadModel)
+        {
+            int i = (int)slot;
+            var mount = MountFor(slot);
+            if (mount.gameObject.activeSelf == firstPerson) mount.gameObject.SetActive(!firstPerson);
+            if (item == displayed[i]) return;
+            displayed[i] = item;
+            if (models[i])
+            {
+                models[i].SetActive(false);
+                Destroy(models[i]);
+                models[i] = null;
+            }
+            if (string.IsNullOrEmpty(item?.Data.ModelPath)) return;
+            var prefab = (loadModel ?? ResourceModel)(item.Data.ModelPath);
+            if (!prefab) return;
+            var model = Instantiate(prefab, mount, false);
+            if (slot != WearableSlot.Helmet)
+            {
+                model.transform.localScale = Vector3.Scale(model.transform.localScale, modelScale);
+                model.transform.localPosition += Vector3.up * modelHeightOffset;
+            }
+            if (slot == WearableSlot.Armor)
+                model.transform.localPosition += Vector3.forward * armorDepthOffset;
+            models[i] = model;
         }
     }
 }
